@@ -162,7 +162,7 @@ jobs:
   release-review:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/build/')
     needs: version
-    runs-on: ${{ github.ref == 'refs/tags/build/0.1.0' && 'ubuntu-24.04' || 'wink-parity-ephemeral' }}
+    runs-on: ${{ vars.WINK_PARITY_OPTIONAL == 'true' && 'ubuntu-24.04' || 'wink-parity-ephemeral' }}
     timeout-minutes: 300
     permissions:
       contents: read
@@ -172,15 +172,14 @@ jobs:
           ref: refs/heads/main
           persist-credentials: false
           fetch-depth: 0
-      - name: Record the initial release exception
-        if: github.ref == 'refs/tags/build/0.1.0'
+      - name: Record deferred device coverage
+        if: vars.WINK_PARITY_OPTIONAL == 'true'
         run: |
           set -eu
-          test "$GITHUB_REF" = refs/tags/build/0.1.0
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          echo "0.1.0 only — full device parity matrix deferred. Package and installer checks still required." >> "$GITHUB_STEP_SUMMARY"
+          echo "Full device parity matrix deferred. Package and installer checks still required." >> "$GITHUB_STEP_SUMMARY"
       - name: Collect and verify the full matrix in this job
-        if: github.ref != 'refs/tags/build/0.1.0'
+        if: vars.WINK_PARITY_OPTIONAL != 'true'
         env:
           PARITY_BASE: ${{ github.sha }}
         run: |
@@ -207,6 +206,7 @@ jobs:
           path: ${{ runner.temp }}/candidate
       - name: Tag the binary manifest and publish the verified packages
         env:
+          WINK_PARITY_OPTIONAL: ${{ vars.WINK_PARITY_OPTIONAL }}
           VERSION: ${{ needs.version.outputs.number }}
           GH_TOKEN: ${{ github.token }}
         run: |

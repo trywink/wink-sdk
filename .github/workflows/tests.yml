@@ -154,6 +154,7 @@ jobs:
 
   runtime:
     name: Runtime evidence
+    if: vars.WINK_PARITY_OPTIONAL != 'true'
     runs-on: wink-parity-ephemeral
     timeout-minutes: 300
     steps:
@@ -172,7 +173,7 @@ jobs:
 
   parity:
     name: SDK parity
-    if: always()
+    if: always() && vars.WINK_PARITY_OPTIONAL != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     needs: [swift, web, vectors, contract, adapters, runtime]

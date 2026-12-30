@@ -82,16 +82,11 @@ esac
                 self.assertFalse((self.work / "output").exists())
                 obj[key] = previous
 
-    def test_recovery_is_main_only_and_version_specific(self):
-        self.env.update(GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/main",
-                        WINK_RECOVER_010="52824462750")
-        def source():
-            return subprocess.run(["bash", "-c", "source scripts/release/source.sh; release_source 0.1.0"],
-                                  cwd=ROOT, env=self.env, capture_output=True, text=True)
-        self.assertEqual(source().stdout.strip(), "959dcdbdf5659b3e392788706cfa01031e03645c")
+    def test_manual_runs_cannot_publish(self):
+        self.env.update(GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/main")
         self.assertNotEqual(self.command().returncode, 0)
-        self.env["GITHUB_REF"] = "refs/heads/another"
-        self.assertNotEqual(source().returncode, 0)
+        self.env["GITHUB_REF"] = "refs/tags/build/" + VERSION
+        self.assertNotEqual(self.command().returncode, 0)
 
     def test_verification_and_publish_require_both_files_before_side_effects(self):
         self.dist.mkdir()
