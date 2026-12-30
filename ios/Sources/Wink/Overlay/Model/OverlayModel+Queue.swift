@@ -5,6 +5,11 @@ import Foundation
 extension OverlayModel {
     /// Sends now an instruction that was written without a connection.
     func sendNow(_ item: QueueItem) {
+        // A second tap can arrive before SwiftUI removes the previous row.
+        guard item.offersSend, Wink.items().contains(where: { $0.id == item.id && $0.offersSend }) else {
+            state.reload()
+            return
+        }
         finishSending()
         Wink.courier.requestDelivery(item.id)
         state.reload()

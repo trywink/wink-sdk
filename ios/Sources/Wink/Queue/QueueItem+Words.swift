@@ -82,7 +82,7 @@ extension QueueItem {
     var deliveryText: String? {
         switch activity {
         case .sending: L("Sending")
-        case .awaitingHost: L("Waiting for your computer")
+        case .awaitingHost: L("Queued in Wink Cloud")
         case nil: nil
         }
     }

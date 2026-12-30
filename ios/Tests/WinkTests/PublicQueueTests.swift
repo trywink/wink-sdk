@@ -26,6 +26,29 @@ final class PublicQueueTests: XCTestCase {
         try body()
     }
 
+    @MainActor func testSendDisappearsDuringUploadAndWhileQueuedInCloud() async throws {
+        try withLocalQueue {
+            let id = try task("Upload")
+            let courier = Wink.courier
+            defer {
+                courier.handing.remove(id)
+                courier.record.remove(id, from: .sent)
+            }
+            @MainActor func row() throws -> QueueItem { try XCTUnwrap(Wink.items().first { $0.id == id }) }
+            XCTAssertTrue(try row().offersSend)
+            courier.handing.insert(id)
+            XCTAssertFalse(try row().offersSend)
+            XCTAssertEqual(try row().activity, .sending)
+            courier.handing.remove(id)
+            XCTAssertTrue(try row().offersSend)
+            let data = try XCTUnwrap(courier.record.manifestData(of: id))
+            XCTAssertTrue(courier.record.write(data, of: id, in: .sent))
+            XCTAssertFalse(try row().offersSend)
+            XCTAssertTrue(try row().isInProgress)
+            XCTAssertEqual(try row().deliveryText, L("Queued in Wink Cloud"))
+        }
+    }
+
     @MainActor func testDiscardTakesOnlyThatTaskOutOfThePublicQueue() async throws {
         try withLocalQueue {
             let removed = try task("Remove")
