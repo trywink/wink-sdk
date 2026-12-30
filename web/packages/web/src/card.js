@@ -239,7 +239,8 @@ export function saveDraft(whole) {
   }
   if (whole) store.put(DRAFT, { pending, answering: answering ? answering.id : null });
   const words = text.value;
-  draftTimer = setTimeout(() => store.put(DRAFT_TEXT, words), whole ? 0 : 400);
+  if (whole) store.put(DRAFT_TEXT, words);
+  else draftTimer = setTimeout(() => store.put(DRAFT_TEXT, words), 400);
 }
 
 export async function restoreDraft() {
