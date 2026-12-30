@@ -30,9 +30,10 @@ import WinkProtocol
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let courier = Courier(folder: folder)
         let id = WinkProtocol.makeID()
-        for (code, detail) in [("cancelled", String(repeating: "a", count: 3000)), ("", "cancelled"),
-            ("cancelled\nother", "x"), ("cancelled", "branch"), ("agent_stopped", "cancelled")]
-        {
+        for (code, detail) in [
+            ("cancelled", String(repeating: "a", count: 3000)), ("", "cancelled"),
+            ("cancelled\nother", "x"), ("cancelled", "branch"), ("agent_stopped", "cancelled"),
+        ] {
             let receipt = Receipt(id: id, state: .failed, reason: "Cancelled", code: code, detail: detail)
             #expect(courier.take(.receipts([receipt])))
             #expect(courier.record.wasCancelled(id) == (code == "cancelled"))

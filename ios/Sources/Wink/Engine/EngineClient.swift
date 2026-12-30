@@ -971,10 +971,12 @@ private final class EngineClient {
     // A cancellation can still be in the outbox when a new client opens the same profile.
     private func cancellationTargets(in ids: [String]) -> Set<String> {
         let record = courier.record
-        return Set(ids.compactMap { key in
-            guard let item = record.instruction(key), item.kind == .cancellation else { return nil }
-            return item.refersTo
-        })
+        return Set(
+            ids.compactMap { key in
+                guard let item = record.instruction(key), item.kind == .cancellation else { return nil }
+                return item.refersTo
+            }
+        )
     }
 
     func snapshot() {
@@ -1154,7 +1156,10 @@ private final class EngineClient {
             guard entry.kind == .reply || entry.kind == .step || entry.kind == .note else { continue }
             let key = entry.about ?? entry.thread
             let state = entry.kind == .reply ? "done" : "progress"
-            if state == "progress" && (states[key] == "done" || states[key] == "failed" || states[key] == "cancelled" || replies[key]?.hasPrefix("done") == true) {
+            if state == "progress"
+                && (states[key] == "done" || states[key] == "failed" || states[key] == "cancelled"
+                    || replies[key]?.hasPrefix("done") == true)
+            {
                 continue
             }
             if replies[key] != state + entry.text {
