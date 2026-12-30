@@ -3,10 +3,16 @@
 set -euo pipefail
 version=${1:?version}
 dist=${2:?asset directory}
-[[ "$GITHUB_REPOSITORY" == trywink/wink-sdk && "$GITHUB_REF" == "refs/tags/build/$version" ]]
-[[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+[[ "$GITHUB_REPOSITORY" == trywink/wink-sdk && "$GITHUB_REF" == "refs/tags/build/$version" ]] || exit 1
+[[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
+# Fail before creating a tag or draft even when invoked outside the verification job.
+for file in Wink.dmg Wink-FFmpeg-source.tar.gz; do
+    [[ -s "$dist/$file" && ! -L "$dist/$file" ]] || exit 1
+    digest=$(shasum -a 256 "$dist/$file" | cut -d' ' -f1)
+    grep -Fx "$digest  $file" "$dist/SHA256SUMS" >/dev/null
+done
 source_commit=$(git rev-parse HEAD)
-[[ "$source_commit" == "$(git rev-parse "$GITHUB_SHA^{commit}")" ]]
+[[ "$source_commit" == "$(git rev-parse "$GITHUB_SHA^{commit}")" ]] || exit 1
 main=$(git ls-remote --exit-code origin refs/heads/main)
 [[ "$main" == "$source_commit"$'\trefs/heads/main' ]] || {
     echo "The build tag must still point to the tip of main." >&2
@@ -23,8 +29,8 @@ git config user.name 'github-actions[bot]'
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 git add -- Package.swift
 git commit --only -m "Pin Wink SDK $version to its prebuilt iOS binary" -- Package.swift
-[[ "$(git diff --name-only "$source_commit" HEAD)" == Package.swift ]]
-notes="Prebuilt SwiftPM, Web, Vite and Next.js packages, and the folder for a script tag. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$version/docs/INSTALLATION.md). Source: $source_commit."
+[[ "$(git diff --name-only "$source_commit" HEAD)" == Package.swift ]] || exit 1
+notes="Wink.dmg for Mac (Apple silicon and Intel), corresponding FFmpeg source, prebuilt SwiftPM, Web, Vite and Next.js packages, and the folder for a script tag. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$version/docs/INSTALLATION.md). Source: $source_commit."
 # Upload to an unpublished draft first. Never move a tag or update an existing release.
 endpoint="repos/$GITHUB_REPOSITORY/releases"
 matching_releases() {
@@ -45,5 +51,5 @@ jq -er '.[0].assets[] | select(.state == "uploaded") | (.digest | sub("^sha256:"
 diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/uploaded"
 git push origin "HEAD:refs/tags/$version"
 final=$(git rev-parse HEAD)
-[[ "$(git ls-remote origin "refs/tags/$version")" == "$final"$'\t'"refs/tags/$version" ]]
+[[ "$(git ls-remote origin "refs/tags/$version")" == "$final"$'\t'"refs/tags/$version" ]] || exit 1
 gh api --method PATCH "$endpoint/$id" -f target_commitish="$final" -F draft=false --silent

@@ -69,6 +69,9 @@ jobs:
         run: |
           command -v xcodegen || brew install xcodegen
           echo "DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Check installer handoff and rejection paths
+        if: matrix.name == 'web'
+        run: python3 -IB scripts/release/test_installer.py
       - name: Check the frozen vectors
         if: matrix.name == 'web'
         run: node scripts/sealed-vectors/frozen.mjs
@@ -90,11 +93,41 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  installer:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/build/')
+    needs: [version, release-review]
+    runs-on: ubuntu-24.04
+    environment: mac-installer
+    timeout-minutes: 115
+    outputs:
+      host: ${{ steps.fetch.outputs.host }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: fetch
+        name: Request the signed Mac installer for this tag
+        env:
+          GH_TOKEN: ${{ secrets.WINK_INSTALLER_TOKEN }}
+          VERSION: ${{ needs.version.outputs.number }}
+        run: bash scripts/release/installer.sh "$VERSION" "$RUNNER_TEMP/mac/dist"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sdk-mac
+          path: ${{ runner.temp }}/mac/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
   android:
     uses: ./.github/workflows/android.yml
 
   verify:
-    needs: [version, packages, android]
+    needs: [version, packages, android, installer]
+    if: >-
+      always() && !cancelled() && needs.version.result == 'success' && needs.packages.result == 'success' && needs.android.result == 'success' &&
+      (needs.installer.result == 'success' ||
+      (needs.installer.result == 'skipped' && !startsWith(github.ref, 'refs/tags/build/')))
     runs-on: macos-26
     timeout-minutes: 10
     steps:
@@ -106,8 +139,9 @@ jobs:
           pattern: sdk-*
           merge-multiple: true
           path: ${{ runner.temp }}/candidate
-      - name: Verify the SwiftPM manifest and release checksums
+      - name: Verify the installer, SwiftPM manifest and checksums
         env:
+          WINK_HOST_SHA: ${{ needs.installer.outputs.host }}
           VERSION: ${{ needs.version.outputs.number }}
         run: bash scripts/release/verify.sh "$VERSION" "$RUNNER_TEMP/candidate"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -145,7 +179,7 @@ jobs:
 
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/build/')
-    needs: [version, verify, release-review]
+    needs: [version, verify, release-review, installer]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

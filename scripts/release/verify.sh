@@ -8,6 +8,10 @@ dist="$candidate/dist"
 manifest="$candidate/apple-package/Package.swift"
 zip="$dist/WinkRuntime.xcframework.zip"
 assets=(WinkRuntime.xcframework.zip "wink-web-$version.tgz" "wink-vite-$version.tgz" "wink-next-$version.tgz" "wink-script-$version.zip")
+if [[ ${GITHUB_REF:-} == refs/tags/build/* ]]; then
+  assets+=(Wink.dmg Wink-FFmpeg-source.tar.gz)
+  bash scripts/release/verify-installer.sh "$version" "$dist"
+fi
 (
   cd "$dist"
   diff -u <(printf '%s\n' "${assets[@]}" | LC_ALL=C sort) <(ls -1A | LC_ALL=C sort)

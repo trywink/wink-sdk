@@ -1,6 +1,6 @@
 # Install Wink SDK
 
-Open [Wink](https://trywink.dev/) on your Mac and choose a channel for your project. If you need access, [join the beta](https://trywink.dev/).
+On macOS 26 or later, download [Wink.dmg](https://github.com/trywink/wink-sdk/releases/latest/download/Wink.dmg) or choose the [release](https://github.com/trywink/wink-sdk/releases) matching your SDK. Open the disk image, copy Wink to Applications and follow the setup assistant. Choose a channel for your project. Once your development app is running, choose **Add Device…** in Wink to pair it.
 
 | Platform | Requirements |
 |---|---|
