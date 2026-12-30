@@ -36,7 +36,8 @@ class InstallerTests(unittest.TestCase):
         gh.write_text("""#!/bin/bash
 set -eu
 case "$*" in
-    *workflows/mac-installer.yml/dispatches*ref=main*"inputs[version]=1.2.3"*"inputs[sdk_commit]=$GITHUB_SHA"*) echo 5 ;;
+    *POST*|*PATCH*|*DELETE*|*PUT*) exit 99 ;;
+    *workflows/mac-installer.yml/runs*) printf '{"workflow_runs":[{"id":6,"display_title":"other"},{"id":5,"display_title":"Wink 1.2.3 for %s"}]}' "$GITHUB_SHA" ;;
     *actions/runs/5) cat "$HOME/run" ;;
     *actions/runs/5/artifacts) cat "$HOME/assets" ;;
     *actions/artifacts/9/zip) cat "$HOME/file.zip" ;;
@@ -48,7 +49,7 @@ esac
             mock = self.work / command
             mock.write_text('#!/bin/bash\ntouch "$HOME/unexpected"\nexit 99\n')
             mock.chmod(0o700)
-        self.run_info = dict(id=5, path=".github/workflows/mac-installer.yml", event="workflow_dispatch",
+        self.run_info = dict(id=5, display_title=f"Wink {VERSION} for {SDK}", path=".github/workflows/mac-installer.yml", event="workflow_dispatch",
                              head_branch="main", head_sha=HOST, status="completed", conclusion="success")
         self.asset = dict(id=9, name=f"wink-mac-{VERSION}-{SDK}", expired=False, workflow_run=dict(id=5, head_sha=HOST))
         self.bundle(["Wink.dmg", "Wink-FFmpeg-source.tar.gz"])
@@ -75,7 +76,7 @@ esac
     def test_rejects_stale_failed_or_tampered_builds(self):
         for obj, key, wrong in [
             (self.run_info, "id", 4), (self.run_info, "conclusion", "failure"), (self.run_info, "head_branch", "other"),
-            (self.asset, "name", "wink-mac-old"), (self.asset, "expired", True), (self.asset, "digest", "sha256:" + "0" * 64),
+            (self.asset, "name", "wink-mac-old"), (self.asset, "expired", True), (self.run_info, "display_title", "wrong version"), (self.asset, "digest", "sha256:" + "0" * 64),
             (self.asset["workflow_run"], "head_sha", SDK), (self.asset["workflow_run"], "id", 4),
             (self.env, "GITHUB_REF", "refs/heads/main"), (self.env, "GH_TOKEN", ""),
         ]:

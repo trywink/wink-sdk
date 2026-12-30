@@ -1,27 +1,30 @@
 #!/bin/bash
-# Dispatch the private build and take artifacts only from the run GitHub assigned to this request.
+# Only read artifacts from the private workflow for this SDK commit and version.
 set -euo pipefail
 version=${1:?version}
 dist=${2:?asset directory}
 [[ "$GITHUB_REPOSITORY" == trywink/wink-sdk && "$GITHUB_REF" == "refs/tags/build/$version" ]] || exit 1
 [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
-: "${GH_TOKEN:?Set WINK_INSTALLER_TOKEN with Actions write access to the build repository}"
+: "${GH_TOKEN:?Set WINK_INSTALLER_TOKEN with Actions read access to the build repository}"
 api() { gh api -H 'X-GitHub-Api-Version: 2026-03-10' "$@"; }
 actions=repos/trywink/wink-local/actions
 workflow=mac-installer.yml
 name=wink-mac-$version-$GITHUB_SHA
-run=$(api --method POST "$actions/workflows/$workflow/dispatches" -f ref=main \
-    -f "inputs[version]=$version" -f "inputs[sdk_commit]=$GITHUB_SHA" --jq .workflow_run_id)
-[[ "$run" =~ ^[1-9][0-9]*$ ]] || { echo "::error::GitHub did not return an installer run ID"; exit 1; }
-endpoint="$actions/runs/$run"
-echo "Waiting for the Mac installer for $version"
+title="Wink $version for $GITHUB_SHA"
+echo "Waiting for the private Mac build for $version"
 for ((attempt=0; attempt<330; attempt++)); do
+    run=$(api "$actions/workflows/$workflow/runs?branch=main&event=workflow_dispatch&per_page=100" |
+        jq -r --arg title "$title" '[.workflow_runs[] | select(.display_title == $title)] | max_by(.id) | .id // empty')
+    if [[ -z "$run" ]]; then sleep 20; continue; fi
+    [[ "$run" =~ ^[1-9][0-9]*$ ]] || exit 1
+    endpoint="$actions/runs/$run"
     result=$(api "$endpoint")
     if [[ $(jq -er .status <<< "$result") == completed ]]; then break; fi
     sleep 20
 done
-host=$(jq -er --arg path ".github/workflows/$workflow" --arg id "$run" '
-    select((.id|tostring) == $id and .event == "workflow_dispatch" and .path == $path and .head_branch == "main"
+[[ -n "${run:-}" && -n "${result:-}" ]] || { echo "::error::Private installer not found"; exit 1; }
+host=$(jq -er --arg path ".github/workflows/$workflow" --arg id "$run" --arg title "$title" '
+    select((.id|tostring) == $id and .display_title == $title and .event == "workflow_dispatch" and .path == $path and .head_branch == "main"
         and .status == "completed" and .conclusion == "success") | .head_sha' <<< "$result") || {
     echo "::error::Mac installer failed, was cancelled or timed out. Check the private workflow."
     exit 1

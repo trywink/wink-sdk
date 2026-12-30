@@ -106,7 +106,7 @@ jobs:
         with:
           persist-credentials: false
       - id: fetch
-        name: Request the signed Mac installer for this tag
+        name: Retrieve the signed Mac installer for this tag
         env:
           GH_TOKEN: ${{ secrets.WINK_INSTALLER_TOKEN }}
           VERSION: ${{ needs.version.outputs.number }}
