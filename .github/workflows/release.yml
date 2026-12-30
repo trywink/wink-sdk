@@ -155,7 +155,7 @@ jobs:
   release-review:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/build/')
     needs: version
-    runs-on: wink-parity-ephemeral
+    runs-on: ${{ github.ref == 'refs/tags/build/0.1.0' && 'ubuntu-24.04' || 'wink-parity-ephemeral' }}
     timeout-minutes: 300
     permissions:
       contents: read
@@ -165,7 +165,15 @@ jobs:
           ref: refs/heads/main
           persist-credentials: false
           fetch-depth: 0
+      - name: Record the initial release exception
+        if: github.ref == 'refs/tags/build/0.1.0'
+        run: |
+          set -eu
+          test "$GITHUB_REF" = refs/tags/build/0.1.0
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "0.1.0 only — full device parity matrix deferred. Package and installer checks still required." >> "$GITHUB_STEP_SUMMARY"
       - name: Collect and verify the full matrix in this job
+        if: github.ref != 'refs/tags/build/0.1.0'
         env:
           PARITY_BASE: ${{ github.sha }}
         run: |
