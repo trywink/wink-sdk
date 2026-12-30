@@ -90,8 +90,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  android:
+    uses: ./.github/workflows/android.yml
+
   verify:
-    needs: [version, packages]
+    needs: [version, packages, android]
     runs-on: macos-26
     timeout-minutes: 10
     steps:
