@@ -171,6 +171,7 @@ namespace TryWink
             if (reader == null || Event.current.type != EventType.Repaint) return;
             string detail = "Connections. Wink Cloud " + (info.Outdated ? "update needed" : info.Cloud ? "connected" : "not verified") +
                 ". Computer " + (info.Computer ? "verified" : "not verified") + ". Agent " + info.AgentStatus;
+            if (activity == "resting" && Paired && info.Notice.Length > 0) detail += ". " + info.Notice;
             string quota = info.Percent(System.DateTimeOffset.UtcNow);
             if (quota != null)
                 detail += ". Weekly quota remaining: " + quota + ". Media " + info.Media.Remaining + " of " + info.Media.Limit + " remaining. Text only " +

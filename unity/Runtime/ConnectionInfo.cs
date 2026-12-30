@@ -57,7 +57,11 @@ namespace TryWink
             if (kind == "channel") Channel = value;
         }
 
-        internal void ForgetIdentifiers() => Channel = Device = "";
+        internal void ForgetIdentifiers()
+        {
+            Channel = Device = Notice = "";
+            SetLight("checking", "", "");
+        }
         internal string Notice { get; private set; } = "";
         internal void InboxNotice(string state, string time, string text)
         {
@@ -135,6 +139,11 @@ namespace TryWink
             Time(date, out Checked);
         }
 
+        // The bridge supplies a light scoped to this pairing. Its colour may persist,
+        // but only a live connection can animate the path.
+        internal bool ShowLight(bool paired, string activity) => paired && !Outdated &&
+            (activity == "live" || activity == "resting") && (Cloud || Light == "red");
+        internal bool Animate(bool paired, string activity) => activity == "live" && ShowLight(paired, activity) && Cloud;
         internal bool Cloud => Computer || Light == "orange";
         internal bool Computer => Light == "green" || Light == "yellow" || Light == "waitingForStatus" || Light == "echo";
         internal bool Agent => Light == "green";

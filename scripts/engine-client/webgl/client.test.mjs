@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { client } from "./client.mjs";
+import { panel } from "./events.mjs";
 
 async function until(check) {
   for (let n = 0; n < 200; n++) {
@@ -14,6 +15,7 @@ async function until(check) {
 function fixture() {
   let count = 0;
   const f = { calls: [], journal: null, cancels: [], attempts: [], responses: [], history: [] };
+  f.paths = new Map();
   const media = {
     voice_cancel: () => f.cancels.push("voice"),
     video_cancel: () => f.cancels.push("video"),
@@ -25,9 +27,18 @@ function fixture() {
     setClockOffset() {},
     outcomeOf: r => (typeof r === "string" ? { is: r } : r),
     referenceChannel: ref => ref,
-    channelStore: () => ({
-      get: async () => structuredClone(f.journal),
+    channelStore: scope => ({
+      get: async key => structuredClone(key === "lastPath" ? f.paths.get(scope) : f.journal),
+      del: async key => {
+        assert.equal(key, "lastPath");
+        f.paths.delete(scope);
+      },
       put: async (k, data) => {
+        if (k === "lastPath") {
+          if (f.full) throw Error();
+          f.paths.set(scope, structuredClone(data));
+          return;
+        }
         f.entered = true;
         if (f.block) await f.block;
         if (f.failOnce) {
@@ -49,7 +60,7 @@ function fixture() {
     sealedTransport: () => ({
       connect(receive) {
         f.receive = receive;
-        receive({ pairing: f.journal ? "paired" : "unpaired", deviceID: "dev" });
+        receive({ pairing: f.journal ? "paired" : "unpaired", deviceID: f.device || "dev" });
       },
       async pair() {
         f.early = await f.receive({ entries: [{ id: "uncommitted", kind: "note" }] });
@@ -418,4 +429,78 @@ test("failure text alone cannot reopen a failed task", async t => {
   f.api.action("reply", id, "Continue", "", -1);
   await f.wait("error", "reply");
   assert.equal(f.calls.length, 1);
+});
+
+test("resting shows only the same pairing’s last confirmed path and time", () => {
+  const view = {};
+  const emit = (kind, ...data) => (view[kind] = data);
+  const f = { id: "channel" };
+  const since = Date.now() - 15000;
+  const stamp = new Date(since).toISOString();
+  panel(emit, f, { pairing: "paired", deviceID: "one", resting: true });
+  assert.deepEqual(view.light, ["checking", "", ""]);
+  assert.deepEqual(view.inboxNotice, ["lastConnection", "", ""]);
+  panel(emit, f, {
+    resting: false,
+    link: { reached: true, since },
+    host: { connected: true, attendance: { agent: "Editor", attended: true, heard: Date.now() } },
+  });
+  panel(emit, f, { resting: true, link: { reached: false, trying: false }, presence: null });
+  assert.deepEqual(view.activity, ["resting"]);
+  assert.deepEqual(view.light, ["green", stamp, "Editor"]);
+  assert.deepEqual(view.inboxNotice, ["lastConnection", stamp, ""]);
+  panel(emit, f, { resting: false, link: { reached: true }, host: { connected: false } });
+  panel(emit, f, { resting: true });
+  assert.deepEqual(view.light, ["orange", "", ""]);
+  panel(emit, f, { pairing: "paired", deviceID: "two", resting: true });
+  assert.deepEqual(view.light, ["checking", "", ""]);
+  panel(emit, f, { pairing: "revoked" });
+  assert.equal(view.inboxNotice[0], "revoked");
+  panel(emit, f, { pairing: "paired", deviceID: "one", resting: true });
+  assert.deepEqual(view.light, ["checking", "", ""]);
+});
+
+test("idle WebGL reload restores only presentation for the same server, profile, channel and device", async t => {
+  const f = fixture(), a = f.api;
+  t.after(() => a.close());
+  f.journal = { rows: [], entries: [], channel: "first" };
+  const server = "https://relay.invalid";
+  const checked = Date.now();
+  const stamp = new Date(checked).toISOString();
+  async function reopen(origin = server, directory = "game") {
+    a.close();
+    await delay(5);
+    assert.equal(a.open(directory, origin), 1);
+    await f.wait("status", "paired");
+    f.receive({ resting: true });
+    await f.wait("activity", "resting");
+    return f.wait("light");
+  }
+  assert.equal((await reopen()).state, "checking");
+  f.receive({
+    resting: false,
+    link: { reached: true, since: checked },
+    host: { connected: true, attendance: { agent: "Private", attended: true, heard: checked } },
+  });
+  await until(() => f.paths.size === 1);
+  assert.deepEqual([...f.paths.values()], [{ channel: "first", device: "dev", light: "green", checked: stamp }]);
+  assert.deepEqual(await reopen(), { type: "light", state: "green", id: stamp, text: "" });
+  assert.equal((await f.wait("inboxNotice", "lastConnection")).id, stamp);
+  assert.equal((await reopen("https://other.invalid")).state, "checking");
+  assert.equal((await reopen(server, "another")).state, "checking");
+  f.journal.channel = "other";
+  assert.equal((await reopen()).state, "checking");
+  f.journal.channel = "first";
+  f.device = "other";
+  assert.equal((await reopen()).state, "checking");
+  f.device = "dev";
+  await reopen();
+  for (const pairing of ["revoked", "unpaired"]) {
+    f.receive({ resting: false, link: { reached: true, since: checked }, host: { connected: false } });
+    await until(() => f.paths.size === 1);
+    f.receive({ pairing });
+    await until(() => f.paths.size === 0);
+    assert.equal((await reopen()).state, "checking");
+  }
+  assert.equal(f.calls.length, 0);
 });

@@ -31,6 +31,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
       enabled: true,
       metadata: {},
       saved: Promise.resolve(),
+      savingPath: Promise.resolve(),
       operations: Promise.resolve(),
     };
     function emit(type, state = "", id = "", text = "", extra = {}) {
@@ -68,9 +69,21 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
       s.saved = next.catch(() => {});
       return next;
     }
+    // Separate from the journal and its acknowledgements. Never persist an agent name.
+    function keepPath(path) {
+      s.savingPath = s.savingPath.then(() => {
+        if (!path) return store.del("lastPath");
+        const { channel, device, light, checked } = path;
+        return store.put("lastPath", { channel, device, light, checked });
+      }).catch(() => {});
+    }
     function receive(t, said) {
       if (!s.live || t !== s.transport) return false;
+      const previous = s.facts.lastPath;
       panel(emit, s.facts, said);
+      const path = s.facts.lastPath;
+      if (said.pairing === "revoked" || said.pairing === "unpaired" || previous?.light !== path?.light ||
+          previous?.checked !== path?.checked) keepPath(path);
       if (said.policy) s.policy = said.policy;
       if (said.pairing === "revoked") {
         clearTimeout(s.echoTimer);
@@ -119,10 +132,16 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
       return id ? sealedTransport({ relay: origin, channel: id, label: "Unity" }) : unlinkedTransport(origin);
     }
     async function start() {
-      const journal = await store.get("journal");
+      const [journal, path] = await Promise.all([store.get("journal"), store.get("lastPath").catch(() => null)]);
       if (!s.live) return;
       s.data = journal || empty();
       s.facts = { id: s.data.channel };
+      if (path && path.channel === s.data.channel && typeof path.device === "string" &&
+          ["orange", "waitingForStatus", "yellow", "echo", "green"].includes(path.light) &&
+          typeof path.checked === "string" && (!path.checked || Number.isFinite(Date.parse(path.checked)))) {
+        const { channel, device, light, checked } = path;
+        s.facts.lastPath = { channel, device, light, checked };
+      }
       const t = (s.transport = transport(s.data.channel));
       for (const row of s.data.rows) task(emit, row);
       for (const e of s.data.entries) if (!find(e.about || e.thread)?.echo) entry(emit, e);
@@ -184,6 +203,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
           candidate = null;
           s.data = data;
           s.facts = { id: channel };
+          keepPath(null);
           for (const said of pending) await receive(via, said);
         } finally {
           candidate?.stop();
@@ -358,7 +378,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
           const released = new Promise(resolve => (s.release = resolve));
           s.run("open", s.start);
           await released;
-          await s.saved;
+          await Promise.all([s.saved, s.savingPath]);
         })
         .catch(() => s.emit("error", "open"));
       return 1;

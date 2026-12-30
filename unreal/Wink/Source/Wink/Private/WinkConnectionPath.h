@@ -13,10 +13,15 @@ namespace WinkConnection
     enum class State { Unknown, Offline, Online, Checking, Inactive, Echo, Ready };
     struct Nodes { State Cloud, Computer, Agent; };
 
-    // Rest hides the last known light. Waiting for the agent still confirms the computer.
+    // The bridge scopes this light to the paired device. Only live links pulse.
+    inline bool CanPulse(std::string_view Activity, Nodes Path)
+    {
+        return Activity == "live" && Path.Cloud == State::Online;
+    }
+
     inline Nodes Path(std::string_view Activity, std::string_view Light, bool Outdated)
     {
-        if (Activity == "resting" || Light == "checking" || Light.empty())
+        if (Light == "checking" || Light.empty())
             return {State::Unknown, State::Unknown, State::Unknown};
         if (Outdated || Activity == "offline" || Light == "red")
             return {State::Offline, State::Unknown, State::Unknown};

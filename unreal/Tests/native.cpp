@@ -64,7 +64,16 @@ int main()
     const auto Waiting = Path("live", "waitingForStatus", false);
     assert(Waiting.Cloud == LinkState::Online && Waiting.Computer == LinkState::Online && Waiting.Agent == LinkState::Checking);
     const auto Resting = Path("resting", "green", false);
-    assert(Resting.Cloud == LinkState::Unknown && Resting.Computer == LinkState::Unknown && Resting.Agent == LinkState::Unknown);
+    assert(Resting.Cloud == LinkState::Online && Resting.Computer == LinkState::Online && Resting.Agent == LinkState::Ready);
+    assert(!WinkConnection::CanPulse("resting", Resting));
+    assert(WinkConnection::CanPulse("live", Path("live", "green", false)));
+    assert(!WinkConnection::CanPulse("live", Path("live", "red", false)));
+    assert(Path("resting", "orange", false).Computer == LinkState::Offline);
+    assert(Path("resting", "yellow", false).Agent == LinkState::Inactive);
+    assert(Path("resting", "echo", false).Agent == LinkState::Echo);
+    assert(Path("resting", "checking", false).Cloud == LinkState::Unknown);
+    assert(Path("resting", "", false).Agent == LinkState::Unknown);
+    assert(Path("resting", "green", true).Cloud == LinkState::Offline);
     assert(Path("checking", "red", false).Cloud == LinkState::Offline);
     assert(Path("live", "checking", false).Cloud == LinkState::Unknown);
     assert(Path("live", "orange", false).Computer == LinkState::Offline);
