@@ -3,7 +3,8 @@
 set -euo pipefail
 version=${1:?version}
 dist=${2:?asset directory}
-[[ "$GITHUB_REPOSITORY" == trywink/wink-sdk && "$GITHUB_REF" == "refs/tags/build/$version" ]] || exit 1
+source "$(dirname "$0")/source.sh"
+approved=$(release_source "$version")
 [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
 # Fail before creating a tag or draft even when invoked outside the verification job.
 for file in Wink.dmg Wink-FFmpeg-source.tar.gz; do
@@ -12,10 +13,10 @@ for file in Wink.dmg Wink-FFmpeg-source.tar.gz; do
     grep -Fx "$digest  $file" "$dist/SHA256SUMS" >/dev/null
 done
 source_commit=$(git rev-parse HEAD)
-[[ "$source_commit" == "$(git rev-parse "$GITHUB_SHA^{commit}")" ]] || exit 1
+[[ "$source_commit" == "$approved" ]] || exit 1
 main=$(git ls-remote --exit-code origin refs/heads/main)
-[[ "$main" == "$source_commit"$'\trefs/heads/main' ]] || {
-    echo "The build tag must still point to the tip of main." >&2
+[[ "$main" == "$GITHUB_SHA"$'\trefs/heads/main' ]] || {
+    echo "The checkout that authorized the release must still be current." >&2
     exit 1
 }
 refs=$(git ls-remote origin "refs/tags/$version" "refs/tags/build/$version" "refs/tags/build/$version^{}")
