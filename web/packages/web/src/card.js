@@ -237,10 +237,11 @@ export function saveDraft(whole) {
     store.del(DRAFT_TEXT);
     return;
   }
-  if (whole) store.put(DRAFT, { pending, answering: answering ? answering.id : null });
+  // A reload can abort an idle IndexedDB transaction. Commit the words before copying the attachment.
   const words = text.value;
-  if (whole) store.put(DRAFT_TEXT, words);
+  if (whole || pending) store.put(DRAFT_TEXT, words, true);
   else draftTimer = setTimeout(() => store.put(DRAFT_TEXT, words), 400);
+  if (whole) store.put(DRAFT, { pending, answering: answering ? answering.id : null }, true);
 }
 
 export async function restoreDraft() {
