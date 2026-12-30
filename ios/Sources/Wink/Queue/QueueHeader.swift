@@ -29,8 +29,13 @@ struct QueueHeader: View {
                 .fixedSize(horizontal: !isCompact, vertical: false)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            QueueConnection(light: state.light, isCompact: isCompact, quota: Wink.weekLeft(heard: nil))
-                .fixedSize()
+            QueueConnection(
+                light: state.light,
+                isCompact: isCompact,
+                quota: Wink.weekLeft(heard: nil),
+                lastCheck: state.inboxNotice
+            )
+            .fixedSize()
             CloseButton(identifier: "wink.close-queue") { model.panel = nil }
         }
         .frame(minWidth: fit == .whole ? 356 : nil)

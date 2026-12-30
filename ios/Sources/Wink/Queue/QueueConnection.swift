@@ -9,6 +9,12 @@ struct QueueConnection: View {
     let isCompact: Bool
     /// What is left of the week.
     let quota: WeeklyUsage?
+    var lastCheck: InboxNotice? = nil
+
+    var isResting: Bool {
+        if case .lastConnection = lastCheck { return true }
+        return false
+    }
 
     var body: some View {
         if #available(iOS 26, *) {
@@ -27,7 +33,6 @@ struct QueueConnection: View {
 
     /// The light, which is red while this device is not paired.
     private var shownLight: ChannelLight {
-        if Wink.courier.resting { return .checking }
         guard let pair = Wink.shownPair, pair != .enrolled else { return light }
         return .red
     }
@@ -40,6 +45,7 @@ struct QueueConnection: View {
             "\(L("Computer")), \(path.computer.label).",
             "\(L("Agent")), \(path.agent.label).",
         ]
+        if isResting, let lastCheck { sentences.insert(lastCheck.text + ".", at: 0) }
         if let quota { sentences.append("\(L("Weekly quota remaining")): \(quota.remainingPercent)") }
         return sentences.joined(separator: " ")
     }
@@ -55,9 +61,9 @@ extension QueueConnection {
         let reachesAgent = path.agent == .ready
         return HStack(spacing: isCompact ? 3 : 4) {
             node("ipad", isActive: reachesCloud)
-            QueueLink(isActive: reachesCloud, idleColor: idleColor, isCompact: isCompact)
+            QueueLink(isActive: reachesCloud, idleColor: idleColor, isResting: isResting, isCompact: isCompact)
             cloud(isActive: reachesCloud)
-            QueueLink(isActive: reachesCloud && reachesComputer, idleColor: idleColor, isCompact: isCompact)
+            QueueLink(isActive: reachesCloud && reachesComputer, idleColor: idleColor, isResting: isResting, isCompact: isCompact)
             HStack(spacing: 2) {
                 node("desktopcomputer", isActive: reachesComputer)
                 QueueLink(isActive: reachesAgent, idleColor: idleColor, isGrouped: true)
@@ -111,6 +117,7 @@ extension QueueConnection {
 private struct QueueLink: View {
     let isActive: Bool
     let idleColor: Color
+    var isResting = false
     /// It is between the computer and its agent.
     var isGrouped = false
     var isCompact = false
@@ -119,7 +126,7 @@ private struct QueueLink: View {
 
     var body: some View {
         Group {
-            if isActive, !isGrouped, !reducesMotion, !isVoiceOverOn {
+            if isActive, !isResting, !isGrouped, !reducesMotion, !isVoiceOverOn {
                 QueuePulse(reach: isCompact ? 2 : 4)
             } else {
                 Image(systemName: "arrow.left.and.right")
