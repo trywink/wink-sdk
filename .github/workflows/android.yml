@@ -29,6 +29,10 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           gradle --no-daemon --max-workers=3 -p android :wink:verifyWink :wink:testDebugUnitTest :example:assembleDebug :example:assembleRelease :example:assembleDebugAndroidTest
           gradle --no-daemon --max-workers=3 -p android/development testDebugUnitTest bundleDebugAar
-          python3 -IB scripts/parity/aar.py --rebuilt android/wink/build/outputs/aar/wink-debug.aar --rebuilt-development android/development/build/outputs/aar/wink-debug.aar
+          rebuild=$(mktemp -d "$RUNNER_TEMP/rebuild.XXXXXXXX")
+          git archive HEAD android LICENSE.md | tar -xf - -C "$rebuild"
+          gradle --offline --no-daemon --no-build-cache --max-workers=3 -p "$rebuild/android" :wink:bundleDebugAar
+          gradle --offline --no-daemon --no-build-cache --max-workers=3 -p "$rebuild/android/development" bundleDebugAar
+          python3 -IB scripts/parity/aar.py --rebuilt "$rebuild/android/wink/build/outputs/aar/wink-debug.aar" --rebuilt-development "$rebuild/android/development/build/outputs/aar/wink-debug.aar"
           python3 -IB android/test/test_manifest.py
           python3 -IB android/test/verify-apks.py
