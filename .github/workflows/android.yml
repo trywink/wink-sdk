@@ -1,6 +1,7 @@
 name: Android consumer
 on:
   workflow_call:
+  workflow_dispatch:
   pull_request:
   merge_group:
 
@@ -17,7 +18,7 @@ jobs:
           persist-credentials: false
       - name: Install Android SDK and pinned Gradle
         run: |
-          sdkmanager "platforms;android-36.1" "build-tools;36.1.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36.1" "build-tools;36.1.0"
           cd "$RUNNER_TEMP"
           curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o gradle.zip
           echo "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06  gradle.zip" | sha256sum -c -
