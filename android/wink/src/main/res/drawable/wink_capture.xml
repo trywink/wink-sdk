@@ -1,0 +1,6 @@
+<!-- Wink artwork from ui/icons.json -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#16161D" android:strokeWidth="2" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:pathData="M 4 8.5 C 4 7.672 4.672 7 5.5 7 L 7.5 7 L 9 5 L 15 5 L 16.5 7 L 18.5 7 C 19.328 7 20 7.672 20 8.5 L 20 17.5 C 20 18.328 19.328 19 18.5 19 L 5.5 19 C 4.672 19 4 18.328 4 17.5 Z M 8.5 13 C 8.5 11.067 10.067 9.5 12 9.5 C 13.933 9.5 15.5 11.067 15.5 13 C 15.5 14.933 13.933 16.5 12 16.5 C 10.067 16.5 8.5 14.933 8.5 13 Z" />
+</vector>

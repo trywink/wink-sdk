@@ -1,0 +1,10 @@
+<!-- Wink mark from ui/icons.json -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp" android:viewportWidth="100" android:viewportHeight="100">
+    <group android:pivotX="50" android:scaleX="-1">
+        <path android:fillColor="#FF3D8B" android:pathData="M 11 8 L 70 8 C 82 8 92 18 92 30 L 92 70 C 92 82 82 92 70 92 L 30 92 C 18 92 8 82 8 70 L 8 11 C 8 9 9 8 11 8 Z" />
+    </group>
+    <path android:strokeColor="#16161D" android:strokeWidth="8" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:pathData="M 38 38 L 64 64 M 64 38 L 38 64" />
+
+</vector>

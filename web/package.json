@@ -1,0 +1,21 @@
+{
+  "name": "trywink-web",
+  "private": true,
+  "description": "Everything of Wink for the web, as one npm workspace: its packages are in packages/.",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "lint": "biome check --error-on-warnings .",
+    "pretest": "npm run build -w @trywink/web",
+    "test": "npm test --workspaces",
+    "pretest:sealed": "npm run build -w @trywink/web",
+    "test:sealed": "node packages/web/test/run-sealed.mjs && node packages/web/test/resume.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0",
+    "vite": "8.4.1"
+  }
+}

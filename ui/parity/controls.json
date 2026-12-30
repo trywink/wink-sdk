@@ -1,0 +1,392 @@
+[
+  {
+    "id": "control.mark",
+    "action": "On a paired device with one waiting task and no question, drag the mark across the screen, tap it, then tap its X.",
+    "expect": "The mark stays on the new side with badge 1. The tap opens the toolbar and X folds it back to the mark."
+  },
+  {
+    "id": "control.capture",
+    "action": "Draw across a red tile next to a blue tile. Choose Capture, drag around just the red tile and open the preview.",
+    "expect": "The card previews the red tile with the stroke in place. The blue tile and Wink tools are outside the picture."
+  },
+  {
+    "id": "control.record",
+    "action": "Choose Record, drag around a digit, grant access, change it twice one second apart, stop and play the card preview.",
+    "expect": "Playback shows both changes in the chosen area. On mobile web the page recording replays the same changes."
+  },
+  {
+    "id": "control.zone-whole",
+    "action": "Label opposite corners. Choose Whole screen for Capture, then for Record. Stop the recording and inspect both previews.",
+    "expect": "Both previews include both corner labels across the full app or page viewport."
+  },
+  {
+    "id": "control.zone-cancel",
+    "action": "From a conversation with draft 'Hold', open Capture and cancel area selection. Repeat with Record.",
+    "expect": "Both pickers close back to the conversation with 'Hold' intact. There is no recording, attachment or sent message."
+  },
+  {
+    "id": "control.draw",
+    "action": "Turn on Draw, trace a circle over a button, reopen the bar and turn off Draw. Tap the button.",
+    "expect": "The pink circle stays aligned. The stroke did not press the button, and the final tap reaches the app."
+  },
+  {
+    "id": "control.erase",
+    "action": "Draw two strokes, choose Erase strokes and drag over the app. Capture the same view and open its preview.",
+    "expect": "Both strokes disappear. The drag leaves no new stroke, and the fresh preview shows no ink."
+  },
+  {
+    "id": "control.chat",
+    "action": "With no saved draft, open Chat from the bar, type 'Check title' and send.",
+    "expect": "The host receives one new task with that text, no attachment and no thread reference."
+  },
+  {
+    "id": "control.queue",
+    "action": "Seed one unsent, one working and one finished task without questions. Check the Inbox badge and open Inbox.",
+    "expect": "The badge counts two pending tasks. Inbox lists all three with their respective delivery states."
+  },
+  {
+    "id": "control.voice",
+    "action": "On a fresh card, allow the microphone, record 'alpha', stop and preview the attached note.",
+    "expect": "The preview plays 'alpha'. The text stays empty, no second mic is offered and nothing was sent."
+  },
+  {
+    "id": "control.voice-stop",
+    "action": "On a capture card type 'Before', record a note, choose Stop and append ' after' in the editor.",
+    "expect": "The draft reads 'Before after' and still previews the capture and note. The host received no task."
+  },
+  {
+    "id": "control.voice-send",
+    "action": "On a capture card type 'Inspect', record 'top left' and press Send while recording.",
+    "expect": "Recording ends and the host receives one task with 'Inspect', the capture and playable 'top left' audio."
+  },
+  {
+    "id": "control.send",
+    "action": "Type 'Fix label' on a marked capture card and press Send once. Acknowledge it at the test host.",
+    "expect": "One task carries 'Fix label' and the marked image. The card folds, strokes clear and Inbox tracks the same task."
+  },
+  {
+    "id": "control.discard",
+    "action": "Add text and a stopped note to a marked capture, choose Discard and reopen Chat. Repeat with a recording.",
+    "expect": "The card reopens empty each time, with no strokes or media left on screen and no new task at the host."
+  },
+  {
+    "id": "control.close-card",
+    "action": "Type 'Keep', start a voice note, press the card X, let it finish saving, press X again and reopen Chat.",
+    "expect": "The first X stops the mic for review. The second closes the card. Chat restores 'Keep' and the unsent note."
+  },
+  {
+    "id": "control.tab-all",
+    "action": "Seed one waiting, one working and one finished task. Switch from To send to All in Inbox.",
+    "expect": "All is selected with count 3. Each task appears once in its corresponding section."
+  },
+  {
+    "id": "control.tab-to-send",
+    "action": "Seed one unsent, one working and one finished task. Select To send, deliver the unsent task and acknowledge it.",
+    "expect": "Only the waiting task is listed with count 1. Acknowledgement removes it from this tab and changes the count to 0."
+  },
+  {
+    "id": "control.tab-working",
+    "action": "Seed one working task, one done with a pending reply, one idle done and one unsent task. Select In progress.",
+    "expect": "Count 2 covers the working task and the reopened thread once each. The idle and unsent tasks are absent."
+  },
+  {
+    "id": "control.send-now",
+    "action": "Hold automatic delivery of offline task A, reconnect, then press Send on A in Inbox. Accept A at the test host.",
+    "expect": "The host gets A once under its original ID and text. A leaves To send when acknowledged."
+  },
+  {
+    "id": "control.view-reply",
+    "action": "Seed two finished tasks with distinct replies. Choose View on A, go back, then tap B's row.",
+    "expect": "Each conversation displays its own instruction and reply. Opening either leaves the other thread unchanged."
+  },
+  {
+    "id": "control.reply",
+    "action": "Open a conversation with an agent reply, move focus away from the editor, choose Reply and type 'Next'.",
+    "expect": "The conversation composer receives 'Next'. No new task or reply is submitted until Send."
+  },
+  {
+    "id": "control.close-reply",
+    "action": "On a wide display, move the open thread's task to To send in the test fixture, outside the pager. Tap its X.",
+    "expect": "The conversation and Inbox close and the bar folds to the mark. The waiting task remains unsent."
+  },
+  {
+    "id": "control.view-attachment",
+    "action": "In a conversation open the thumbnail of a marked capture. Repeat with a video showing a counter.",
+    "expect": "The viewer overlays the conversation and shows the original marks or plays the changing counter for that task."
+  },
+  {
+    "id": "control.close-attachment",
+    "action": "Open a conversation video, start playback and close the viewer with X. Reopen it and tap the backdrop.",
+    "expect": "Each dismissal stops playback and returns to the same conversation with its messages intact."
+  },
+  {
+    "id": "control.back-reply",
+    "action": "Open task A from Inbox, type 'Later', choose Back and reopen A.",
+    "expect": "Back returns to Inbox. A still has the unsent draft 'Later' and the host has no reply."
+  },
+  {
+    "id": "control.previous-reply",
+    "action": "Open the second of three ordered conversations, choose Previous and try to go back again at the first.",
+    "expect": "The first thread replaces the second with its own messages. Previous cannot wrap to the last thread."
+  },
+  {
+    "id": "control.next-reply",
+    "action": "Open the middle of three conversations, choose Next and try to advance again at the last.",
+    "expect": "The third thread shows its own messages. Next cannot wrap to the first thread."
+  },
+  {
+    "id": "control.talk-send",
+    "action": "In task A type 'More', attach a stopped voice note and press the conversation Send button.",
+    "expect": "The host gets one message with thread A, text 'More' and the note. A stays open with an empty composer."
+  },
+  {
+    "id": "control.talk-voice",
+    "action": "In task A allow the mic, record 'detail' and stop. Once saved, switch to B, then back to A and play the note.",
+    "expect": "Only A has the playable note. A second mic is unavailable there until the draft is sent or discarded."
+  },
+  {
+    "id": "control.talk-voice-stop",
+    "action": "In a conversation type 'Before', record a note, press Stop, then append ' after'.",
+    "expect": "The composer contains 'Before after' beside the playable note. No message has been delivered."
+  },
+  {
+    "id": "control.talk-voice-send",
+    "action": "In A type 'Here', start a voice note, say 'below' and choose Send while recording.",
+    "expect": "The mic stops. One message with thread A carries 'Here' and the playable note. No separate task is created."
+  },
+  {
+    "id": "control.talk-capture",
+    "action": "In task A type 'Here', choose its Capture tool, select a region, check the card destination and send.",
+    "expect": "The card names A. One message with thread A contains 'Here' and the selected region."
+  },
+  {
+    "id": "control.talk-record",
+    "action": "Use task A's Record tool, select the whole view, change a label, stop, then send the recording card.",
+    "expect": "The host receives the label change in a playable recording attached to a message in A, with no new root task."
+  },
+  {
+    "id": "control.talk-draw",
+    "action": "In A choose Draw, circle a label, tap the mark, capture the label from the restored conversation and send.",
+    "expect": "The mark returns to A. The host sees the circled label in A's message and the strokes clear from the app."
+  },
+  {
+    "id": "control.talk-option",
+    "action": "In A, answer single-choice question Q with options Red and Blue by tapping Blue once.",
+    "expect": "One message goes immediately with thread A, answers Q, option 1 and text 'Blue'. The choices become disabled."
+  },
+  {
+    "id": "control.talk-answer",
+    "action": "For multiple-choice question Q with Red, Green and Blue, check Blue then Red. Press the question's Send button.",
+    "expect": "Nothing goes before Send. One answer to Q carries 'Red, Blue' in list order and no single option index."
+  },
+  {
+    "id": "control.retry",
+    "action": "Give task A with a retained capture a failed receipt. Choose Retry in Inbox and accept the next delivery.",
+    "expect": "One new ID carries A's text and capture with retryOf set to A. A cannot start another retry."
+  },
+  {
+    "id": "control.edit",
+    "action": "Long-press a waiting task A, choose Edit, replace 'Old' with 'New' and submit before the host takes A.",
+    "expect": "The host receives 'New' under ID A once. No separate correction is posted."
+  },
+  {
+    "id": "control.cancel",
+    "action": "Hold delivery of a never-sent task A. Long-press its row, choose Cancel, release delivery and reconnect.",
+    "expect": "A leaves To send. The host gets neither A nor a cancellation for it, even after reconnecting."
+  },
+  {
+    "id": "control.resolve-follow-up",
+    "action": "Resolve a finished follow-up with its circle, then inject a new note. Repeat from inside the conversation.",
+    "expect": "Resolving moves it to Done without deleting history. Each new note returns the task to Follow-ups once."
+  },
+  {
+    "id": "control.upgrade",
+    "action": "Simulate an exhausted weekly text quota. Tap Upgrade on the held task and intercept the outgoing link.",
+    "expect": "The link targets https://trywink.dev/ and the task stays queued without another submission."
+  },
+  {
+    "id": "control.close-queue",
+    "action": "Pause delivery, open Inbox with one unsent task, close it with X and reopen Inbox.",
+    "expect": "The panel dismisses. The same task returns once in its original state and no delivery is triggered by closing."
+  },
+  {
+    "id": "control.cloud-pair",
+    "action": "On an unpaired test device open Connections, choose Wink Cloud (web .pairAction) and enter the first digit.",
+    "expect": "A six-digit form accepts the digit. The device remains unpaired and no exchange starts yet."
+  },
+  {
+    "id": "control.pairing-code",
+    "action": "Enter five digits of a test invitation in the code field (web .digits), pause, then add the sixth digit.",
+    "expect": "Five digits start no exchange. After the sixth, exactly one request uses the complete test code."
+  },
+  {
+    "id": "control.pairing-number",
+    "action": "Enter a valid test invitation and compare the displayed number (web .match b) with the test computer's number.",
+    "expect": "Both show the same eight digits. Without confirmation the device remains unpaired."
+  },
+  {
+    "id": "control.pairing-matches",
+    "action": "For matching test numbers select They match (web .match .agree), wait, then confirm on the test computer.",
+    "expect": "The device waits for the second approval. Both approvals link the test channel and show its device ID."
+  },
+  {
+    "id": "control.pairing-differs",
+    "action": "With different comparison numbers on the two test screens, choose Cancel (web .match .refuse).",
+    "expect": "The pairing attempt ends without linking. The device remains unpaired and can start a fresh attempt."
+  },
+  {
+    "id": "control.close-pairing",
+    "action": "Enter three digits, close pairing with X (web .pairClose), then reopen it from Connections.",
+    "expect": "Connections remains open behind the form. Reopening shows an empty code field and no exchange was initiated."
+  },
+  {
+    "id": "control.copy-channel",
+    "action": "Set distinct test IDs in Connections. Tap Copy channel ID (web .copyID on Channel) and paste into a test field.",
+    "expect": "The pasted text exactly matches the full channel ID, including any characters omitted from the row."
+  },
+  {
+    "id": "control.copy-device",
+    "action": "Set distinct test IDs and a device alias. Tap Copy device ID (web .copyID on Device ID) and paste into a test field.",
+    "expect": "The pasted text exactly matches the device ID, with no alias or channel ID appended."
+  },
+  {
+    "id": "control.edit-device-alias",
+    "action": "In Connections edit this device (web .deviceAlias), save 'Lab', reopen, then save an empty name.",
+    "expect": "The confirmed alias reads 'Lab' and then clears. Account alias, pairing and device ID remain unchanged."
+  },
+  {
+    "id": "control.close-connections",
+    "action": "Open Connections over Inbox and dismiss with X (web .dismiss). Select a completed task in Inbox.",
+    "expect": "The sheet releases input to Inbox and the chosen task opens without a new pairing or submission."
+  },
+  {
+    "id": "control.queue-connection",
+    "action": "Set weekly balances to 1 of 4 media and 5 of 6 text remaining. Tap the Inbox status path (web .presence).",
+    "expect": "The path shows 60% remaining. Connections opens with the two matching balances and the current link state."
+  },
+  {
+    "id": "control.inbox-notice",
+    "action": "In a paired test session make Wink Cloud unreachable. Refresh Inbox, then restore the link and a ready agent.",
+    "expect": "The notice below the title (web .why) identifies the Cloud outage and clears when the ready state returns."
+  },
+  {
+    "id": "control.offline-connections",
+    "action": "Go offline while paired. Use the warning in a card, a conversation, a multiple-choice question and a waiting row.",
+    "expect": "Each opens Connections without sending. Web uses send-help, talk-send-help, answer-help and connections respectively."
+  },
+  {
+    "id": "control.queue-attachment",
+    "action": "In Inbox open thumbnails of a retained capture, recording and voice note in turn (web view-attachment).",
+    "expect": "Each shows its own image or plays its own video or sound. Closing each viewer returns to Inbox."
+  },
+  {
+    "id": "control.discard-media",
+    "action": "Give a capture task a permanent media refusal. Choose Discard in its row (web discard) and confirm.",
+    "expect": "The prompt identifies the task. Its row and local capture disappear without a retry or remote cancellation."
+  },
+  {
+    "id": "control.conversation-discard-media",
+    "action": "In a delivered task, discard a refused video reply from its conversation (web discard) and confirm.",
+    "expect": "Only that reply and its local video disappear. The original task and other replies remain in the conversation."
+  },
+  {
+    "id": "control.conversation-retry",
+    "action": "Give a reply in A a failed receipt. Choose Retry on the reply in the conversation (web retry).",
+    "expect": "One new message preserves the original text and thread A. Its retryOf identifies the failed reply."
+  },
+  {
+    "id": "control.draft-attachment",
+    "action": "On a capture card type 'Hold', open its thumbnail (web .hthumb), inspect the image and dismiss the viewer.",
+    "expect": "The preview matches the unsent capture. The card retains 'Hold' and its attachment, with no task at the host."
+  },
+  {
+    "id": "control.talk-voice-preview",
+    "action": "Record 'sample' in A's composer, press Stop, open the voice preview, play it and close the viewer.",
+    "expect": "Playback says 'sample'. A's composer keeps the note ready to send and the host has received no message."
+  },
+  {
+    "id": "control.talk-discard",
+    "action": "With text and a stopped note in A, choose conversation Discard (iOS discard). Reopen A.",
+    "expect": "The composer is empty, the mic is available again and neither draft text nor note was sent."
+  },
+  {
+    "id": "control.voice-time",
+    "action": "Record for three seconds in a card and again in a conversation. Watch elapsed time (web .voice-clock .time).",
+    "expect": "Each clock starts at zero and advances with recording. The displayed maximum stays at the configured voice limit."
+  },
+  {
+    "id": "control.characters-remaining",
+    "action": "With a 280-character limit, enter 279, 280 and 281 ASCII letters in both composers. Check the counter (web .remaining).",
+    "expect": "The counters read 1, 0 and -1. Send is blocked at 281 and becomes available again after deleting one letter."
+  },
+  {
+    "id": "control.reply-position",
+    "action": "Seed three finished tasks and one waiting task. Open the first conversation, advance twice and read the count (web .count).",
+    "expect": "The count moves from 1/3 to 2/3 to 3/3 in Inbox order. The waiting task takes no position."
+  },
+  {
+    "id": "control.recording-pill",
+    "action": "Record a changing label, keep the bar folded, wait for the elapsed time to advance and tap the timer (web .pill).",
+    "expect": "The timer advances beside the mark, stops on tap and gives way to a card that plays back the label change."
+  },
+  {
+    "id": "control.recording-error",
+    "action": "Start a recording and make the test recorder return an empty, unreadable file on Stop.",
+    "expect": "The error (web .record-error) reports an unreadable attachment. No recording stays active or appears in a new card."
+  },
+  {
+    "id": "control.close-recording-error",
+    "action": "After an unreadable recording, dismiss the error on iOS or wait five seconds on web. Record and stop a valid clip.",
+    "expect": "The notice clears. A new recording can start and stop, and only the successful recording reaches the card."
+  },
+  {
+    "id": "control.more",
+    "action": "Use the web ellipsis on a waiting row and a working row (iOS long press). Choose Edit, then close without saving.",
+    "expect": "Each menu offers Edit and Cancel. Edit loads the chosen row's text and closing leaves both original tasks intact."
+  },
+  {
+    "id": "control.row-edit",
+    "action": "On a touch screen hold a working row A, choose inline Edit (iOS edit), change its text to 'Correction' and submit.",
+    "expect": "The host receives one correction with text 'Correction' and refersTo A. The original task keeps its identity."
+  },
+  {
+    "id": "control.row-cancel",
+    "action": "On a touch screen hold a working row A and choose inline Cancel (iOS cancel).",
+    "expect": "The host receives a single cancellation with refersTo A. No other working task is targeted."
+  },
+  {
+    "id": "control.resend",
+    "action": "Refuse a stored capture task as idTooOld. From its conversation choose Send again (iOS conversation-retry).",
+    "expect": "The task waits for consent, then sends once under a fresh ID with its original text and retained media."
+  },
+  {
+    "id": "control.send-help",
+    "action": "Type 'Hold' in a card, go offline, open the Send warning (iOS offline-connections), close Connections and reconnect.",
+    "expect": "The card still has 'Hold'. No task was submitted and reconnecting restores Send."
+  },
+  {
+    "id": "control.talk-send-help",
+    "action": "Type 'Later' in A, go offline, open the Send warning (iOS offline-connections), close Connections and reconnect.",
+    "expect": "Connections opens without posting. A still holds 'Later' and reconnecting restores its Send action."
+  },
+  {
+    "id": "control.answer-help",
+    "action": "Check two options offline, open the question warning (iOS offline-connections), close Connections and reconnect.",
+    "expect": "Connections opens without sending an answer. Both choices remain checked and the question's Send action returns."
+  },
+  {
+    "id": "control.connections",
+    "action": "Go offline and use the warning on a waiting Inbox row and a failed task in its conversation (iOS offline-connections).",
+    "expect": "Both open Connections. Neither the waiting task nor the failed one is sent or retried by opening the sheet."
+  },
+  {
+    "id": "control.ask-yes",
+    "action": "Add a second queued task, choose Discard for refused test media and confirm Discard in the prompt (iOS system dialog).",
+    "expect": "The prompt closes and removes only the named task and its files. An unrelated queued task remains intact."
+  },
+  {
+    "id": "control.ask-no",
+    "action": "Choose Discard for a refused capture and select Cancel in the prompt (iOS system dialog). Reopen its thumbnail.",
+    "expect": "The prompt closes. The same row and preview remain available, with no delivery, withdrawal or deletion."
+  }
+]

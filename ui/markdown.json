@@ -1,0 +1,89 @@
+{
+  "about": "The Markdown of what the agent says, in every SDK: `lines` are what `text` is drawn as. Each run has its words, their styles and the address that they open.",
+  "cases": [
+    { "text": "**What it does**\nPlain words.\n\n• Hindi: von → yutu\n- a **b *c* d** e\n  goes on\n    - inside\n- [x] done\n- [ ] not yet\n\n  still of it\n1. one\n2) two\n   - under two\n\nThe end.", "lines": [
+      {"kind":"text","runs":[["What it does","bold"]]},
+      {"kind":"text","runs":[["Plain words."]]},
+      {"kind":"item","marker":"•","depth":0,"gap":true,"runs":[["Hindi: von → yutu"]]},
+      {"kind":"item","marker":"•","depth":0,"runs":[["a "],["b ","bold"],["c","bold","italic"],[" d","bold"],[" e"]]},
+      {"kind":"item","marker":"","depth":0,"runs":[["goes on"]]},
+      {"kind":"item","marker":"•","depth":1,"runs":[["inside"]]},
+      {"kind":"item","marker":"☑","depth":0,"runs":[["done"]]},
+      {"kind":"item","marker":"☐","depth":0,"runs":[["not yet"]]},
+      {"kind":"item","marker":"","depth":0,"gap":true,"runs":[["still of it"]]},
+      {"kind":"item","marker":"1.","depth":0,"runs":[["one"]]},
+      {"kind":"item","marker":"2.","depth":0,"runs":[["two"]]},
+      {"kind":"item","marker":"•","depth":1,"runs":[["under two"]]},
+      {"kind":"text","gap":true,"runs":[["The end."]]}
+    ] },
+    { "text": "5 * 3 * 2, snake_case_name, a_b_ c, *.swift and *.js, **/*.ts, 2 ** 3 ** 4", "lines": [
+      {"kind":"text","runs":[["5 * 3 * 2, snake_case_name, a_b_ c, *.swift and *.js, **/*.ts, 2 ** 3 ** 4"]]}
+    ] },
+    { "text": "`a*b*` and ``x`y`` \\*no\\* ***both*** __bold__ _italic_ ~~gone~~ ~a~ `open", "lines": [
+      {"kind":"text","runs":[["a*b*","code"],[" and "],["x`y","code"],[" *no* "],["both","bold","italic"],[" "],["bold","bold"],[" "],["italic","italic"],[" "],["gone","strike"],[" ~a~ `open"]]}
+    ] },
+    { "text": "[web](https://example.com/a_(b)) ![picture](https://example.com/x.png) [f.swift](src/f.swift:12) [bad](javascript:alert(1)) **https://example.com/_a_/b**.", "lines": [
+      {"kind":"text","runs":[["web","https://example.com/a_(b)"],[" "],["picture","https://example.com/x.png"],[" "],["f.swift"],[" "],["bad"],[" "],["https://example.com/_a_/b","bold","https://example.com/_a_/b"],["."]]}
+    ] },
+    { "text": "<b>x</b> <img src=x onerror=alert(1)> &amp; [<i>y</i>](https://example.com/\"onclick=x)", "lines": [
+      {"kind":"text","runs":[["<b>x</b> <img src=x onerror=alert(1)> &amp; "],["<i>y</i>"]]}
+    ] },
+    { "text": "| Name | Value |\n|---|:-:|\n| one | **1** |\n| a \\| b | `c` |\n\nafter | it", "lines": [
+      {"kind":"row","runs":[["Name","bold"],[" · "],["Value","bold"]]},
+      {"kind":"row","runs":[["one"],[" · "],["1","bold"]]},
+      {"kind":"row","runs":[["a | b"],[" · "],["c","code"]]},
+      {"kind":"text","gap":true,"runs":[["after | it"]]}
+    ] },
+    { "text": "# Title #\ntext\n### Smaller\n> quoted *words*\n---\n#not a title\n#", "lines": [
+      {"kind":"heading","runs":[["Title"]]},
+      {"kind":"text","runs":[["text"]]},
+      {"kind":"heading","gap":true,"runs":[["Smaller"]]},
+      {"kind":"quote","runs":[["quoted "],["words","italic"]]},
+      {"kind":"rule","runs":[]},
+      {"kind":"text","runs":[["#not a title"]]},
+      {"kind":"text","runs":[["#"]]}
+    ] },
+    { "text": "```js\nlet a = **1**;\n\n  b()\n```\nafter\n~~~\nnever closed", "lines": [
+      {"kind":"code","runs":[["let a = **1**;"]]},
+      {"kind":"code","runs":[]},
+      {"kind":"code","runs":[["  b()"]]},
+      {"kind":"text","runs":[["after"]]},
+      {"kind":"code","runs":[["never closed"]]}
+    ] },
+    { "text": "- list:\n  ```\n  code\n    more\n  ```\n- next", "lines": [
+      {"kind":"item","marker":"•","depth":0,"runs":[["list:"]]},
+      {"kind":"code","runs":[["code"]]},
+      {"kind":"code","runs":[["  more"]]},
+      {"kind":"item","marker":"•","depth":0,"runs":[["next"]]}
+    ] },
+    { "text": "**not closed and *this is*", "lines": [
+      {"kind":"text","runs":[["**not closed and "],["this is","italic"]]}
+    ] },
+    { "text": "**a *b***", "lines": [
+      {"kind":"text","runs":[["a ","bold"],["b","bold","italic"]]}
+    ] },
+    { "text": "¿**Sí**? «_no_» 日本**語**です *عربي*", "lines": [
+      {"kind":"text","runs":[["¿"],["Sí","bold"],["? «"],["no","italic"],["» 日本"],["語","bold"],["です "],["عربي","italic"]]}
+    ] },
+    { "text": "one\r\ntwo\rthree\n\n\n\nfour\n\n", "lines": [
+      {"kind":"text","runs":[["one"]]},
+      {"kind":"text","runs":[["two"]]},
+      {"kind":"text","runs":[["three"]]},
+      {"kind":"text","gap":true,"runs":[["four"]]}
+    ] },
+    { "text": "https://example.com/mañana y [así](https://example.com/mañana)", "lines": [
+      {"kind":"text","runs":[["https://example.com/mañana","https://example.com/mañana"],[" y "],["así","https://example.com/mañana"]]}
+    ] },
+    { "text": "\ufeff# One\u2028two #\n\t---\n- \n1. \n- [ ] \n# #\n>  > a\n[x](https://example.com/what?) [a[b](https://example.com)", "lines": [
+      {"kind":"heading","runs":[["One\u2028two"]]},
+      {"kind":"text","runs":[["---"]]},
+      {"kind":"text","runs":[["-"]]},
+      {"kind":"text","runs":[["1."]]},
+      {"kind":"item","marker":"•","depth":0,"runs":[["[ ]"]]},
+      {"kind":"text","runs":[["# #"]]},
+      {"kind":"quote","runs":[["a"]]},
+      {"kind":"text","runs":[["x","https://example.com/what?"],[" [a"],["b","https://example.com"]]}
+    ] },
+    { "text": "", "lines": [] }
+  ]
+}

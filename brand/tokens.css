@@ -1,0 +1,26 @@
+/* Wink's colours (measures: brand/SPECS.md): the brand's three, and the light and dark tokens
+   built on them. Pink text in light mode is #C81E63 (4.9:1 on the cards). */
+:root {
+  --wk-ink: #16161D;  --wk-paper: #FFF6EF;  --wk-accent: #FF3D8B;
+
+  --wk-bg: #FFFFFF;           --wk-surface: #F4F1EC;      --wk-surface-2: #E6E0D7;
+  --wk-border: #E4DFD7;       --wk-text: #16161D;         --wk-text-2: #5C5A57;
+  --wk-icon-muted: #77736E;   --wk-on-accent: #16161D;    --wk-accent-text: #C81E63;
+  --wk-accent-soft: #FFE0EC;  --wk-on-accent-soft: #8A1046; --wk-success: #16A34A;
+  --wk-warning: #D97706;      --wk-danger: #DC2626;       --wk-link-error: #992C46;
+  --wk-selected-bg: #16161D;  --wk-selected-fg: #FFF6EF;
+  --wk-tooltip-bg: #16161D;   --wk-tooltip-fg: #FFF6EF;
+  --wk-mark-body: #16161D;    --wk-mark-glyph: #FFF6EF;   --wk-skeleton: #D9D3CA;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --wk-bg: #16161D;           --wk-surface: #23232B;      --wk-surface-2: #3A3A45;
+    --wk-border: #34343F;       --wk-text: #FFF6EF;         --wk-text-2: #A7A3AE;
+    --wk-icon-muted: #8F8B99;   --wk-accent-text: #FF8FB8;
+    --wk-accent-soft: #3A1A28;  --wk-on-accent-soft: #FF8FB8; --wk-success: #4ADE80;
+    --wk-warning: #FBBF24;      --wk-danger: #F87171;       --wk-link-error: #DB7890;
+    --wk-selected-bg: #FFF6EF;  --wk-selected-fg: #16161D;
+    --wk-tooltip-bg: #FFF6EF;   --wk-tooltip-fg: #16161D;
+    --wk-mark-body: #FFF6EF;    --wk-mark-glyph: #16161D;   --wk-skeleton: #5A5766;
+  }
+}

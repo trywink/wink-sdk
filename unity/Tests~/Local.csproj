@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <DefineConstants>DEVELOPMENT_BUILD;WINK_TEST_IMGUI</DefineConstants>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Runtime/Art.cs" />
+    <Compile Include="../Runtime/PointerShield.cs" />
+    <Compile Include="../Runtime/Bar.cs" />
+    <Compile Include="../Runtime/MovieZone.cs" />
+    <Compile Include="../Runtime/VoiceMeter.cs" />
+    <Compile Include="../Runtime/TextBalance.cs" />
+    <Compile Include="../Runtime/Draft.cs" />
+    <Compile Include="../Runtime/PairCode.cs" />
+    <Compile Include="../Runtime/ConnectionInfo.cs" />
+    <Compile Include="../Runtime/NativeClient.cs" />
+    <Compile Include="../Runtime/Conversation.cs" />
+  </ItemGroup>
+</Project>

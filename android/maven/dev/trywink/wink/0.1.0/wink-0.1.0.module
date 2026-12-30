@@ -1,0 +1,76 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "dev.trywink",
+    "module": "wink",
+    "version": "0.1.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.3.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "debugVariantDebugApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "wink-0.1.0.aar",
+          "url": "wink-0.1.0.aar",
+          "size": 438922,
+          "sha512": "790504a74f2dc39f293f8a04d8c18d4bc3a2d80caa0fe1c9dc06e4fc3aabdfe868e20131f609880c75c0c1dee15b141eb03b7169524b6b9568a407ea5304544e",
+          "sha256": "061a53738e52db1f61ad3812e774e1adceb2b3bf5f392e85abfe03110b1fcc58",
+          "sha1": "fa55b747e97567a155eea811e99fb850a28c5111",
+          "md5": "677a93376b4f085c1c6e24c5fb52f396"
+        }
+      ]
+    },
+    {
+      "name": "debugVariantDebugRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "wink-0.1.0.aar",
+          "url": "wink-0.1.0.aar",
+          "size": 438922,
+          "sha512": "790504a74f2dc39f293f8a04d8c18d4bc3a2d80caa0fe1c9dc06e4fc3aabdfe868e20131f609880c75c0c1dee15b141eb03b7169524b6b9568a407ea5304544e",
+          "sha256": "061a53738e52db1f61ad3812e774e1adceb2b3bf5f392e85abfe03110b1fcc58",
+          "sha1": "fa55b747e97567a155eea811e99fb850a28c5111",
+          "md5": "677a93376b4f085c1c6e24c5fb52f396"
+        }
+      ]
+    }
+  ]
+}

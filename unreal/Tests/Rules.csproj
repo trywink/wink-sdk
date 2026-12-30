@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <NuGetAudit>false</NuGetAudit>
+    <UseSharedCompilation>false</UseSharedCompilation>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Wink/Source/Wink/Wink.Build.cs" />
+    <None Include="../Wink/Wink.uplugin" Link="Wink.uplugin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,21 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+// Only staged for the desktop game adapter. The app package keeps its existing deployment targets.
+let package = Package(
+    name: "WinkClient",
+    defaultLocalization: "en",
+    platforms: [.macOS("26.0")],
+    products: [.library(name: "WinkClient", type: .dynamic, targets: ["Wink"])],
+    dependencies: [.package(url: "https://github.com/trywink/wink-transfer.git", exact: "0.1.6")],
+    targets: [
+        .target(name: "WinkProtocol"),
+        .target(name: "WinkSealed", dependencies: ["WinkProtocol"]),
+        .target(
+            name: "Wink",
+            dependencies: ["WinkProtocol", "WinkSealed", .product(name: "WinkTransfer", package: "wink-transfer")],
+            resources: [.process("Localizable.xcstrings"), .copy("Fonts"), .copy("PrivacyInfo.xcprivacy")],
+            swiftSettings: [.define("WINK_ENGINE_CLIENT")]
+        ),
+    ]
+)

@@ -1,0 +1,12 @@
+{
+  "about": "What an answer's addresses do, in every SDK: `links` are the ones of `text` that open, and the rest of it stays as text. An address opens only when it is http or https.",
+  "cases": [
+    { "text": "See https://example.com/shop?id=42&x=\"1\" for the result.", "links": ["https://example.com/shop?id=42&x="] },
+    { "text": "(https://example.com/a_(b)), http://localhost:3000/x.", "links": ["https://example.com/a_(b)", "http://localhost:3000/x"] },
+    { "text": "<b>bold</b> <img src=x onerror=alert(1)> javascript:alert(1) data:text/html,x ftp://example.com", "links": [] },
+    { "text": "tel:900123123 file:///etc/passwd shop://pay?x=1 someone@example.com example.com", "links": [] },
+    { "text": "https://example.com/<script>alert(1)</script> and https://", "links": ["https://example.com/"] },
+    { "text": "HTTPS://Example.COM/a https://example.com:8443/b http://[::1]:3000/d http://192.168.1.20:8080/e http://localhost:3000?e https://my-app_2.example.com./f#g", "links": ["HTTPS://Example.COM/a", "https://example.com:8443/b", "http://[::1]:3000/d", "http://192.168.1.20:8080/e", "http://localhost:3000?e", "https://my-app_2.example.com./f#g"] },
+    { "text": "https://espa\u00f1a.es/ https://xn--espaa-rta.es/ https://example.com/ma\u00f1ana https://example.com/@me", "links": ["https://espa\u00f1a.es/", "https://xn--espaa-rta.es/", "https://example.com/ma\u00f1ana", "https://example.com/@me"] }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "TryWink.Unity",
+  "rootNamespace": "TryWink",
+  "defineConstraints": [
+    "UNITY_EDITOR || DEVELOPMENT_BUILD"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.modules.accessibility",
+      "expression": "1.0.0",
+      "define": "WINK_ACCESSIBILITY"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+<!-- Same path as wink_close. At 20 dp, 2.4 viewport units give the Inbox its 2 dp stroke. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="20dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#16161D" android:strokeWidth="2.4" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:pathData="M 7 7 L 17 17 M 17 7 L 7 17" />
+</vector>

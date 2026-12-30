@@ -1,0 +1,33 @@
+{
+  "name": "@trywink/next",
+  "version": "0.1.1",
+  "description": "Wink in your Next.js project while you develop: point at the page, say what to change, and your own coding agent does it.",
+  "keywords": [
+    "wink",
+    "nextjs",
+    "coding-agent",
+    "feedback",
+    "development"
+  ],
+  "private": true,
+  "license": "SEE LICENSE IN ../../../LICENSE.md",
+  "type": "module",
+  "main": "index.mjs",
+  "types": "index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./index.mjs"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "index.d.mts"
+  ],
+  "dependencies": {
+    "@trywink/web": "0.1.1"
+  },
+  "scripts": {
+    "test": "node --test test/adapter.mjs"
+  }
+}

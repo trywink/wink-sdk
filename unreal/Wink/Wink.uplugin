@@ -1,0 +1,21 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "Wink",
+  "Description": "Annotate a viewport and keep a local draft during development.",
+  "Category": "Development",
+  "EnabledByDefault": false,
+  "CanContainContent": false,
+  "SupportedTargetPlatforms": ["Win64", "Mac", "Linux"],
+  "Modules": [
+    {
+      "Name": "Wink",
+      "Type": "RuntimeNoCommandlet",
+      "LoadingPhase": "PostEngineInit",
+      "PlatformAllowList": ["Win64", "Mac", "Linux"],
+      "TargetAllowList": ["Editor", "Game", "Client"],
+      "TargetConfigurationAllowList": ["Debug", "DebugGame", "Development"]
+    }
+  ]
+}

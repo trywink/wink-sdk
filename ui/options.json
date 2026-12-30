@@ -1,0 +1,388 @@
+{
+  "about": "What Wink offers, the same on every platform. Each control carries `wink.<id>` as its accessibility identifier in the iOS SDK (ios/Sources/Wink) and `data-option=\"<id>\"` in the web one (web/packages/web/src); ios/Tests/ParityTests/ParityTests.swift fails when either lacks one. A control of one platform is here too: `only` names it, and `where` says how the other one does it, or why it does not.",
+  "options": [
+    {
+      "id": "mark",
+      "what": "The Wink mark: opens the bar; the bar's last button (pink ✕) closes it; badge with what waits; drag it anywhere"
+    },
+    {
+      "id": "capture",
+      "what": "Capture the screen with the strokes (opens the card to add text or a voice note)"
+    },
+    {
+      "id": "record",
+      "what": "Record the screen: first what, as Capture asks it; stopping opens the card",
+      "where": "web phones: records the page"
+    },
+    {
+      "id": "zone-whole",
+      "what": "Capture and Record: the whole screen, as a tap does (a drag takes that area when let go)"
+    },
+    {
+      "id": "zone-cancel",
+      "what": "Capture and Record: cancel"
+    },
+    {
+      "id": "draw",
+      "what": "Draw on the screen («Drawing» while on); pink strokes stay until erased"
+    },
+    {
+      "id": "erase",
+      "what": "Erase the strokes"
+    },
+    {
+      "id": "chat",
+      "what": "Chat: a new instruction without capture (text, or a voice note)"
+    },
+    {
+      "id": "queue",
+      "what": "Open the queue (count of what waits)"
+    },
+    {
+      "id": "voice",
+      "what": "Card: record a voice note (not transcribed); not offered while one is attached"
+    },
+    {
+      "id": "voice-stop",
+      "what": "Card, voice-note mode: stop; the editor comes back with the text, the capture and the note attached, and nothing is sent"
+    },
+    {
+      "id": "voice-send",
+      "what": "Card, voice-note mode: «Send» stops the note and sends it (with the text typed before and any capture)"
+    },
+    {
+      "id": "send",
+      "what": "Card: send to the agent"
+    },
+    {
+      "id": "discard",
+      "what": "Card: discard everything: text, capture or recording, strokes and voice note"
+    },
+    {
+      "id": "close-card",
+      "what": "Card: close (×)"
+    },
+    {
+      "id": "tab-all",
+      "what": "Queue: all"
+    },
+    {
+      "id": "tab-to-send",
+      "what": "Queue: to send"
+    },
+    {
+      "id": "tab-working",
+      "what": "Queue: in progress"
+    },
+    {
+      "id": "send-now",
+      "what": "Queue: send now one that is waiting (offline when created)"
+    },
+    {
+      "id": "view-reply",
+      "what": "Queue: «View» on a task (or tapping its row): opens its conversation"
+    },
+    {
+      "id": "reply",
+      "what": "Conversation: «Reply» focuses the composer"
+    },
+    {
+      "id": "close-reply",
+      "what": "Conversation: close (✕): closes it and folds the overlay"
+    },
+    {
+      "id": "view-attachment",
+      "what": "Conversation: the task's thumbnail opens its capture or video over everything"
+    },
+    {
+      "id": "close-attachment",
+      "what": "The capture or video seen from a conversation: close (✕; also a tap outside it or Escape)"
+    },
+    {
+      "id": "back-reply",
+      "what": "Conversation: ‹ back to the queue"
+    },
+    {
+      "id": "previous-reply",
+      "what": "Conversation: the previous task (‹, ← with the composer empty, or a swipe)"
+    },
+    {
+      "id": "next-reply",
+      "what": "Conversation: the next task (›, → with the composer empty, or a swipe)"
+    },
+    {
+      "id": "talk-send",
+      "what": "Conversation: send what is written (and the voice note or capture with it) to the task's thread"
+    },
+    {
+      "id": "talk-voice",
+      "what": "Conversation: the mic, a voice note for the task's thread; not offered while one is attached"
+    },
+    {
+      "id": "talk-voice-stop",
+      "what": "Conversation, voice-note mode: stop; the editor comes back with the text and the note attached, and nothing is sent"
+    },
+    {
+      "id": "talk-voice-send",
+      "what": "Conversation, voice-note mode: «Send» stops the note and sends it to the thread"
+    },
+    {
+      "id": "talk-capture",
+      "what": "Conversation: a capture for the task's thread (its card says «In: <task>»)"
+    },
+    {
+      "id": "talk-record",
+      "what": "Conversation: a screen recording for the task's thread"
+    },
+    {
+      "id": "talk-draw",
+      "what": "Conversation: draw, then capture for the task's thread"
+    },
+    {
+      "id": "talk-option",
+      "what": "Conversation: one of a question's options, sent at once (`answers`, `option`)"
+    },
+    {
+      "id": "talk-answer",
+      "what": "Conversation, multiple choice: «Send» with the options checked"
+    },
+    {
+      "id": "retry",
+      "what": "Queue: send again one that failed"
+    },
+    {
+      "id": "edit",
+      "what": "Queue (long press): edit one waiting, or a correction once taken"
+    },
+    {
+      "id": "cancel",
+      "what": "Queue (long press): cancel one waiting, or a cancellation once taken"
+    },
+    {
+      "id": "resolve-follow-up",
+      "what": "Queue and conversation: the circle of a finished task, that marks it as resolved"
+    },
+    {
+      "id": "upgrade",
+      "what": "Queue: «Upgrade», on a task that waits for the plan's limit: opens Wink's site"
+    },
+    {
+      "id": "close-queue",
+      "what": "Queue: close"
+    },
+    {
+      "id": "cloud-pair",
+      "what": "Connections: Wink Cloud's row, to pair the device while it is not linked",
+      "only": "ios",
+      "where": "the web's `.pairAction`, the same row"
+    },
+    {
+      "id": "pairing-code",
+      "what": "Connections, linking: the field of the six digits",
+      "only": "ios",
+      "where": "the web's `.digits` field"
+    },
+    {
+      "id": "pairing-number",
+      "what": "Connections, linking: the number both screens show",
+      "only": "ios",
+      "where": "the web's `.match b`"
+    },
+    {
+      "id": "pairing-matches",
+      "what": "Connections, linking: «They match»",
+      "only": "ios",
+      "where": "the web's `.match .agree`"
+    },
+    {
+      "id": "pairing-differs",
+      "what": "Connections, linking: «Cancel», for another number",
+      "only": "ios",
+      "where": "the web's `.match .refuse`"
+    },
+    {
+      "id": "close-pairing",
+      "what": "Connections, linking: close",
+      "only": "ios",
+      "where": "the web's `.pairClose`"
+    },
+    {
+      "id": "copy-channel",
+      "what": "Connections: copy the channel ID",
+      "only": "ios",
+      "where": "the web's `.copyID`, in the channel's row"
+    },
+    {
+      "id": "copy-device",
+      "what": "Connections: copy the device ID",
+      "only": "ios",
+      "where": "the web's `.copyID`, in the device's row"
+    },
+    {
+      "id": "edit-device-alias",
+      "what": "Connections: change this device's alias",
+      "only": "ios",
+      "where": "the web's `.deviceAlias`"
+    },
+    {
+      "id": "close-connections",
+      "what": "Connections: close",
+      "only": "ios",
+      "where": "the web's `.dismiss`"
+    },
+    {
+      "id": "queue-connection",
+      "what": "Queue: the way from this device to the agent, with what is left of the week; opens Connections",
+      "only": "ios",
+      "where": "the web's `.presence`"
+    },
+    {
+      "id": "inbox-notice",
+      "what": "Queue: what keeps things from being sent, under the title",
+      "only": "ios",
+      "where": "the web's `.why`"
+    },
+    {
+      "id": "offline-connections",
+      "what": "Queue, card and conversation: with no connection, in place of what sends; opens Connections",
+      "only": "ios",
+      "where": "the web's `send-help`, `talk-send-help`, `answer-help` and `connections`"
+    },
+    {
+      "id": "queue-attachment",
+      "what": "Queue: a task's thumbnail opens its capture, video or voice note",
+      "only": "ios",
+      "where": "the web's `view-attachment`, one control in the queue and the conversation"
+    },
+    {
+      "id": "discard-media",
+      "what": "Queue: discard a capture or recording that was refused, after asking",
+      "only": "ios",
+      "where": "the web's `discard`, in the row"
+    },
+    {
+      "id": "conversation-discard-media",
+      "what": "Conversation: the same",
+      "only": "ios",
+      "where": "the web's `discard`, in the thread"
+    },
+    {
+      "id": "conversation-retry",
+      "what": "Conversation: send again what failed",
+      "only": "ios",
+      "where": "the web's `retry` and `resend`"
+    },
+    {
+      "id": "draft-attachment",
+      "what": "Card: the thumbnail of what is attached opens it",
+      "only": "ios",
+      "where": "the web's `.hthumb`"
+    },
+    {
+      "id": "talk-voice-preview",
+      "what": "Conversation: listen to the voice note attached"
+    },
+    {
+      "id": "talk-discard",
+      "what": "Conversation: discard what is written and the voice note attached",
+      "only": "web",
+      "where": "on iOS, `discard` too"
+    },
+    {
+      "id": "voice-time",
+      "what": "A voice note while it is recorded: its time",
+      "only": "ios",
+      "where": "the web's `.voice-clock .time`"
+    },
+    {
+      "id": "characters-remaining",
+      "what": "Card and conversation: how much of the text's room is left",
+      "only": "ios",
+      "where": "the web's `.remaining`"
+    },
+    {
+      "id": "reply-position",
+      "what": "Conversation: which task it is, of how many",
+      "only": "ios",
+      "where": "the web's `.count`"
+    },
+    {
+      "id": "recording-pill",
+      "what": "While the screen is recorded: the time, by the mark; stops it",
+      "only": "ios",
+      "where": "the web's `.pill`"
+    },
+    {
+      "id": "recording-error",
+      "what": "Why a recording was not kept",
+      "only": "ios",
+      "where": "the web's `.record-error`"
+    },
+    {
+      "id": "close-recording-error",
+      "what": "The same: close",
+      "only": "ios",
+      "where": "on the web it goes by itself after five seconds"
+    },
+    {
+      "id": "more",
+      "what": "Queue: ⋯ on a task that waits or is in progress, with `row-edit` and `row-cancel`",
+      "only": "web",
+      "where": "on iOS, a long press: `edit` and `cancel`"
+    },
+    {
+      "id": "row-edit",
+      "what": "Queue, under ⋯: edit",
+      "only": "web",
+      "where": "on iOS, `edit`"
+    },
+    {
+      "id": "row-cancel",
+      "what": "Queue, under ⋯: cancel",
+      "only": "web",
+      "where": "on iOS, `cancel`"
+    },
+    {
+      "id": "resend",
+      "what": "Conversation: «Send again» one that waited too long",
+      "only": "web",
+      "where": "on iOS, `conversation-retry`, with those words"
+    },
+    {
+      "id": "send-help",
+      "what": "Card: with no connection, in place of «Send»; opens Connections",
+      "only": "web",
+      "where": "on iOS, `offline-connections`"
+    },
+    {
+      "id": "talk-send-help",
+      "what": "Conversation: the same",
+      "only": "web",
+      "where": "on iOS, `offline-connections`"
+    },
+    {
+      "id": "answer-help",
+      "what": "Conversation: the same, in a question of several answers",
+      "only": "web",
+      "where": "on iOS, `offline-connections`"
+    },
+    {
+      "id": "connections",
+      "what": "Queue and conversation: the same, on a task that waits or failed",
+      "only": "web",
+      "where": "on iOS, `offline-connections`"
+    },
+    {
+      "id": "ask-yes",
+      "what": "A question before something is lost: go on",
+      "only": "web",
+      "where": "on iOS, the system's own question"
+    },
+    {
+      "id": "ask-no",
+      "what": "The same: leave it as it is",
+      "only": "web",
+      "where": "on iOS, the system's own question"
+    }
+  ]
+}

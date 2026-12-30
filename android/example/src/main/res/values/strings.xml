@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Wink sample</string>
+    <string name="tap">Tap me</string>
+    <string name="count">Taps %1$d</string>
+</resources>

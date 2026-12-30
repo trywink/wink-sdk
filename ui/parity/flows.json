@@ -1,0 +1,342 @@
+[
+  {
+    "id": "flow.cold-open",
+    "action": "After a successful check, finish all work. Restart twice, open Inbox and Connections and wait a minute each time.",
+    "expect": "The pairing and dated status return from storage. The SDK makes zero relay HTTP requests and opens zero relay sockets."
+  },
+  {
+    "id": "flow.explicit-refresh",
+    "action": "Change the test account's balance at rest. Press Check Wink Cloud twice while the first check is still pending.",
+    "expect": "One status check updates the timestamp and balance in both panels. No periodic relay traffic follows at rest."
+  },
+  {
+    "id": "flow.pair-confirmation",
+    "action": "Enter a fresh six-digit code. Compare the eight digits, confirm on one side, then on the other and send a task.",
+    "expect": "One confirmation alone cannot link the device. Both matching confirmations enable delivery to the selected channel."
+  },
+  {
+    "id": "flow.pair-rejection",
+    "action": "Cancel at number comparison. Try an expired code, then pair with a fresh code and confirm matching numbers.",
+    "expect": "Neither rejected attempt authorizes delivery. A fresh pairing works without reinstalling or clearing local data."
+  },
+  {
+    "id": "flow.revoke-and-relink",
+    "action": "Keep an unsent draft on A. Revoke the device, check access, then pair it with channel B and reopen Inbox.",
+    "expect": "Revocation requires pairing again. A warning precedes code entry. No draft, history or pending send from A reaches B."
+  },
+  {
+    "id": "flow.installation-isolation",
+    "action": "Pair two installations to one channel. Send distinct captures, exchange replies and restart both installations.",
+    "expect": "Each installation sees only its own tasks, attachments, conversations and replies, including after restart."
+  },
+  {
+    "id": "flow.sealed-round-trip",
+    "action": "Send unique synthetic strings in text, a capture and metadata. Reply with another. Inspect the test relay and endpoints.",
+    "expect": "The computer opens the task and files and the sender reads the reply. The relay sees none of the strings in clear."
+  },
+  {
+    "id": "flow.screen-context",
+    "action": "Send from screen A with a unique label. Replace the screen context with B, omitting A's label, and send again.",
+    "expect": "The computer receives each screen's current context. The first label is absent from the second task."
+  },
+  {
+    "id": "flow.capture-region",
+    "action": "Mark two separated targets. Capture one by dragging, preview and send it. Mark both again and send a whole-screen capture.",
+    "expect": "Preview and host image agree on crop and ink placement. Only the whole image shows both targets. Neither shows Wink tools."
+  },
+  {
+    "id": "flow.discard-before-send",
+    "action": "Draw, capture, type a note and preview it. Discard the draft, open Chat and send new text alone.",
+    "expect": "Preview sends nothing. The discarded text, ink and capture are gone. Only the new text arrives, without files."
+  },
+  {
+    "id": "flow.microphone-denied",
+    "action": "With a voice-capable host, deny microphone access. Try adding voice to a text draft, then send the text.",
+    "expect": "No microphone recording starts or leaves the device. The draft stays usable and arrives intact as text alone."
+  },
+  {
+    "id": "flow.voice-with-capture",
+    "action": "Grant microphone access. Add text to a capture, record a spoken marker, stop, listen to the note and send.",
+    "expect": "Stopping and playing send nothing. One task arrives with the text, the capture and a playable note with the marker."
+  },
+  {
+    "id": "flow.recording-limit",
+    "action": "Record an animated test view through the session's video time limit. Preview the result, send and play it on the host.",
+    "expect": "Recording stops at the limit. The recording plays in sequence on both ends and the host receives its duration."
+  },
+  {
+    "id": "flow.language-and-region",
+    "action": "Use a non-English device locale and a 24-hour clock. Send multilingual text and have the agent echo it after noon.",
+    "expect": "Wink controls remain in English, local timestamps use the selected hour cycle and both ends preserve the original text."
+  },
+  {
+    "id": "flow.accessible-inbox",
+    "action": "Use the device screen reader to open Inbox, read connection status and remaining quota, open a task and return.",
+    "expect": "The reader names each control, distinguishes relay, computer and agent, reads the balance and returns to Inbox."
+  },
+  {
+    "id": "flow.text-policy",
+    "action": "Set low character and UTF-8 byte limits in separate sessions. Try emoji at and over each limit in Chat and replies.",
+    "expect": "The counter follows the session policy and counts grapheme clusters. Text at each limit passes and excess text cannot leave."
+  },
+  {
+    "id": "flow.session-renewal",
+    "action": "Let the test session expire while the device is idle. Send a task and receive its reply.",
+    "expect": "No timer renews the idle session. Sending obtains a fresh session without pairing again and delivers the task once."
+  },
+  {
+    "id": "flow.timed-suspension",
+    "action": "Suspend the test account during a multipart upload. Restart before retryAt, then let the block expire and resume.",
+    "expect": "No new part or automatic request starts while blocked. A fresh session resumes the original upload and delivers once."
+  },
+  {
+    "id": "flow.manual-readmission",
+    "action": "Return inactive during a send. Restart, restore access on the test relay, wait, then press Check Wink Cloud.",
+    "expect": "The block survives restart. Automatic retries stay paused until a successful explicit check. The pending task survives."
+  },
+  {
+    "id": "flow.weekly-quota",
+    "action": "Exhaust media quota, submit another capture and send a new text task. Repeat with the quotas reversed. Reach retryAt.",
+    "expect": "Only the exhausted category waits. The other sends immediately. The waiting task resumes once the quota renews."
+  },
+  {
+    "id": "flow.quota-accounting",
+    "action": "Send a task with a capture and voice, then a separate text task. Check balances on a second channel of the same account.",
+    "expect": "Both balances decrease by one across channels. Inbox shows the combined remaining share and Connections shows both totals."
+  },
+  {
+    "id": "flow.lost-acknowledgement",
+    "action": "Accept a task at the test relay, drop the response and delay receipts until the SDK repeats the request.",
+    "expect": "The repeat has the same ID and identical sealed bytes. The quota counts one task and the agent receives it once."
+  },
+  {
+    "id": "flow.uncertain-delivery",
+    "action": "Return rate_limited, then bad_file after a capture upload expires. Repeat with a lost response before the refusal.",
+    "expect": "A definite refusal permits one new upload of the original. A lost response leaves delivery uncertain with no new upload."
+  },
+  {
+    "id": "flow.retry-with-files",
+    "action": "Fail a small capture task on the host. Tap Retry twice. Repeat with a fixture missing the original local file.",
+    "expect": "One new ID carries retryOf, the original text and the full capture. A missing file prevents any partial resend."
+  },
+  {
+    "id": "flow.pending-restart",
+    "action": "Cut connectivity after Send queues a task but before the relay receives it. Restart offline, then reconnect.",
+    "expect": "The task and attachments remain pending across restart. Delivery resumes once, with the original content and destination."
+  },
+  {
+    "id": "flow.change-before-receipt",
+    "action": "Hold two tasks at the relay. Edit one and withdraw the other with its follow-up. Allow the computer to collect them.",
+    "expect": "Only the edited version reaches the computer. The withdrawn task and its follow-up never run."
+  },
+  {
+    "id": "flow.change-after-receipt",
+    "action": "Edit a working task, then cancel it. After cancellation completes, write a message in that conversation.",
+    "expect": "Correction and cancellation refer to the original task. It ends as cancelled and the next message resumes its thread."
+  },
+  {
+    "id": "flow.receipt-order",
+    "action": "Deliver received, working with a step, a late received, done with a reply and a late working. Reopen Inbox.",
+    "expect": "The step survives the late receipt. The final state and reply survive the late step and reopening without duplicate rows."
+  },
+  {
+    "id": "flow.question-answers",
+    "action": "Pick the second option on a single-choice question. On a second question, select two options and press Send.",
+    "expect": "The first sends immediately with option 1. The second sends both labels once. Each references its question and thread."
+  },
+  {
+    "id": "flow.thread-drafts",
+    "action": "Type a reply in A, move to B, type another, then return to A. Send A, reopen B and send its draft.",
+    "expect": "Each composer restores only its own draft. The computer receives two messages linked to the correct original tasks."
+  },
+  {
+    "id": "flow.reply-markup",
+    "action": "Send a reply containing bold text, code, literal HTML, an HTTPS link and a Markdown image. Reopen the conversation.",
+    "expect": "Bold and code retain formatting, HTML stays literal and the image is a link. No remote image loads by itself."
+  },
+  {
+    "id": "flow.expired-task",
+    "action": "Have the relay accept a task with a short expiry. Withhold collection and all receipts until after expiry, then reopen.",
+    "expect": "The task is marked expired and leaves the active queue. Reopening does not start a new delivery."
+  },
+  {
+    "id": "flow.update-required",
+    "action": "Return outdated when opening a session with a queued task. Restart, then restore version support on the test relay.",
+    "expect": "Wink asks for an update and keeps the unsent task. A supported session can deliver it without a new pairing."
+  },
+  {
+    "id": "flow.version-compatibility",
+    "action": "Use two paired setups. Upgrade only the SDK in one and only the host and relay in the other. Exchange tasks and replies.",
+    "expect": "Existing pairings keep working in both version combinations. Each side reads the other's messages without user setup."
+  },
+  {
+    "id": "flow.unknown-fields",
+    "action": "Add an unknown field to a receipt and an unknown entry between two notes. End with a new failure code and a reason.",
+    "expect": "Both notes and known receipt fields survive. The unknown entry is ignored and the supplied failure reason is shown."
+  },
+  {
+    "id": "flow.connection-states",
+    "action": "During active delivery, disconnect the agent, then the computer, then the relay. Restore all three in reverse order.",
+    "expect": "The UI distinguishes agent unavailable, computer offline and relay unreachable. A fresh ready signal restores online status."
+  },
+  {
+    "id": "flow.release-isolation",
+    "action": "Build, inspect and launch the production counterpart. For Unreal inspect Shipping and Test, including containers.",
+    "expect": "There is no Wink code, resource, command, overlay, storage or traffic. Keep build and package inventories."
+  },
+  {
+    "id": "flow.viewport-change",
+    "action": "Draw on a target. Resize or rotate the view, change scale, crop the target and send the capture to the test host.",
+    "expect": "The stroke stays on the target both on screen and in the received pixels. The mark and tools are absent from the capture."
+  },
+  {
+    "id": "flow.lifecycle",
+    "action": "Open, pause, resume, navigate to a second scene or page and return. Recreate the view and reopen Wink.",
+    "expect": "One mark and one set of handlers remain. Focus returns to the host. There is no duplicate capture, send or reconnect."
+  },
+  {
+    "id": "flow.hidden-reply-deadline",
+    "action": "Queue two replies during a cut. Reconnect, rate-limit the first, hide the app until the retry is due, then resume with the relay reachable before the computer.",
+    "expect": "No background request or socket wakes. Both replies remain ordered. A fresh computer confirmation drains the queue once, respecting the retry deadline."
+  },
+  {
+    "id": "flow.minimal-install",
+    "action": "Add only the documented dependency and setup to a clean consumer. Start twice, pause, reopen and inspect a release build without the dependency.",
+    "expect": "The host keeps working with one overlay in development, no duplicate handlers or idle network activity, and no SDK code, assets or initializer in release."
+  },
+  {
+    "id": "flow.visual-mark",
+    "action": "Use the approved synthetic project with one pending task, open the toolbar and focus Capture. Compare the full viewport.",
+    "expect": "The mark, badge, active tool and focus treatment match the approved reference. The toolbar clears the host safe area."
+  },
+  {
+    "id": "flow.visual-connection",
+    "action": "Open Connections with the approved short viewport, larger text, a fixed eight-digit test number and a visible scrollbar where supported.",
+    "expect": "All digits and their margins are visible. The title is centred in the available area. Scroll to the last action and return to the close button."
+  },
+  {
+    "id": "flow.visual-inbox",
+    "action": "Freeze the fixture clock. Show Inbox with two tasks, different media types and the fixed weekly balance in the approved locale.",
+    "expect": "Rows, badges, bar fill and remaining values match the reference. The last row is reachable and the host does not scroll."
+  },
+  {
+    "id": "flow.visual-reply",
+    "action": "Open the approved conversation with a long reply, an inline choice, a step and the input in focus.",
+    "expect": "Text wraps without clipping. The last answer, focus, active state and actions match the reference, with no keyboard overlap."
+  },
+  {
+    "id": "flow.visual-capture",
+    "action": "Select the approved asymmetric colour grid with a single stroke. Open the attachment preview at the recorded scale.",
+    "expect": "The crop, orientation, colours and stroke align. No overlay chrome leaks into the capture."
+  },
+  {
+    "id": "flow.visual-theme",
+    "action": "Switch the approved synthetic project to dark appearance, enlarge the text and show the offline warning beside the retry action.",
+    "expect": "Icons, label, contrast and wrapping match the reference in that environment. No text hides the action."
+  },
+  {
+    "id": "flow.visual-toolbar-order",
+    "action": "Open the linked toolbar in a tall viewport. Follow Capture, Record, Draw, Erase, Chat, Inbox and Close in order. Repeat in a short viewport with the bar docked on the other side.",
+    "expect": "Both groups, the six action glyphs, the close control and their hit areas follow the design. Erase activates only with ink. Each action affects the correct tool without pressing the app beneath it."
+  },
+  {
+    "id": "flow.visual-input-return",
+    "action": "On an unlinked installation, open Connections from the mark, dismiss it and use the underlying host control. Repeat after pause and resume, then enter a draft containing a flag, a combining accent and a family emoji on a linked installation.",
+    "expect": "One unlinked mark shows the warning badge. After dismissal the host receives one action, focus returns and no hidden layer intercepts input. The counter agrees with the active grapheme and UTF-8 limits without splitting characters."
+  },
+  {
+    "id": "flow.visual-capture-return",
+    "action": "Start with an empty draft. Drag 160 logical units along each axis inside the Capture picker, return to the start and release. Repeat with Record. Count acquisitions, new attachments and host activations before dismissal.",
+    "expect": "The excursion is a drag even when its endpoints coincide. Neither gesture reads the host image, starts recording, attaches anything or activates the host."
+  },
+  {
+    "id": "flow.visual-capture-scope",
+    "action": "With both corners labelled, tap once without motion in Capture. Inspect the full attachment behind the preview and discard it. Reopen Capture and press Whole screen. Inspect and discard again.",
+    "expect": "Both the deliberate tap defined by zone-whole and the explicit action produce one full app preview each. Each contains both corner labels, no Wink tools and no other window. Nothing is sent."
+  },
+  {
+    "id": "flow.visual-reverse-crop",
+    "action": "Place a labelled asymmetric grid inside a differently coloured border. Select the grid from bottom right to top left with a stroke over one labelled cell. Preview and send once. Inspect the decoded image at the receiver.",
+    "expect": "The four interior labels are upright in their own corners, with ink on the intended cell. Neither the surrounding border nor any part of Wink appears in the received crop."
+  },
+  {
+    "id": "flow.visual-gesture-ownership",
+    "action": "Put a host button under an inactive toolbar area. Press inside, drag out and release over the host. Repeat while dismissing Wink mid-gesture. Press and release the host once after dismissal.",
+    "expect": "No Wink-owned sequence activates the host or leaves a capture of the pointer behind. The next host press activates exactly once."
+  },
+  {
+    "id": "flow.visual-picker-interruption",
+    "action": "Begin a selection over a host button. Interrupt the gesture with platform cancellation before release. Restore focus, dismiss any remaining picker and press the host button once. Reopen the mark.",
+    "expect": "Cancellation creates no image, recording or attachment. No residual gesture activates the host. One intentional click works and there is exactly one Wink overlay after reopening."
+  },
+  {
+    "id": "flow.visual-mark-anchor",
+    "action": "On a fresh paired installation with one waiting task, no question and the keyboard hidden, measure the folded mark and badge. Drag it to the left at 35% of the host height. Release, open the bar, fold it and measure again.",
+    "expect": "The folded mark starts on the right at 80% of the host height, clamped within safe margins. Dragging alone opens nothing. Folding restores the user's left anchor and chosen height. Neither the mark nor the badge is clipped."
+  },
+  {
+    "id": "flow.visual-composer-fit",
+    "action": "At 692 by 344 logical units and default text size, open a new instruction and a conversation reply. Enter three short lines in each. Check the focus ring, caret, counter, action row and last character before and after refocusing.",
+    "expect": "The new instruction counter stays inside its field. The reply counter stays in the tools row before Send. Neither text nor caret overlaps it. All controls remain reachable without scrolling the card or the host."
+  },
+  {
+    "id": "flow.visual-history-position",
+    "action": "Use 63 messages. Scroll to the middle, record the first visible message and its pixel offset, then refresh unchanged history. Move to the end and append a reply. Navigate back to the first message and return to the last.",
+    "expect": "An unchanged refresh preserves the anchor and offset. A new reply is visible when already at the end. Both ends are reachable without moving the host."
+  },
+  {
+    "id": "flow.visual-answer-replay",
+    "action": "Ask for Blue, Rose and Green. Toggle Green then Blue and submit once. Reopen the conversation, inspect the resolved choices and try to submit again.",
+    "expect": "The receiver gets one answer in option order. Reopening restores Blue and Green, never Rose. The resolved question cannot submit a second answer."
+  },
+  {
+    "id": "flow.visual-preview-colour",
+    "action": "Open the received synthetic opaque sRGB PNG at one image pixel per output pixel. Compare the decoded original and runtime pixels inside the opaque unoccluded test swatches. Close it and open another image.",
+    "expect": "All four flat swatches retain their exact sRGB values. The second preview displays only the second attachment. Closing leaves no input shield."
+  },
+  {
+    "id": "flow.visual-preview-lifetime",
+    "action": "Use two different local silent test clips. Open A and close it during loading. Open B, verify advancing media time and a visible frame, then dismiss the SDK and reopen. Repeat while replacing the pairing in an isolated profile.",
+    "expect": "A never replaces B. Dismissal and channel replacement both stop playback and clear the viewer. No prior channel image returns."
+  },
+  {
+    "id": "flow.visual-inbox-compact",
+    "action": "At 320 by 568 logical units, standard type and a fixed clock, open the inbox with one unanswered question and one completed task with a reply. Open each row, go back, select each filter and dismiss.",
+    "expect": "Both rows, their states, connection status and three counts fit without scrolling. The question precedes the result. All shows two, To send zero and In progress one. Both conversations open once. Closing returns input to the host without sending."
+  },
+  {
+    "id": "flow.visual-inbox-regular",
+    "action": "At 390 by 844 logical units, standard type and a fixed clock, open the inbox with one unanswered question and one completed task with a reply. Open each row, go back, select each filter and dismiss.",
+    "expect": "Both rows, their states, connection status and three counts fit without scrolling. The question precedes the result. All shows two, To send zero and In progress one. Both conversations open once. Closing returns input to the host without sending."
+  },
+  {
+    "id": "flow.visual-inbox-hidpi",
+    "action": "Open the compact inbox fixture at the same 320 by 568 logical size at 1x and 2x. Capture the full native frames and inspect the complete Inbox title and close icon in their own regions.",
+    "expect": "At 2x the surface is 640 by 1136. Both title and close icon are rendered at output resolution without upscaling. The full frame matches the approved 2x reference and the layout and controls match iOS."
+  },
+  {
+    "id": "flow.visual-inbox-3x",
+    "action": "Open the same compact inbox at 320 by 568 logical points. Capture independent 1x, 2x and 3x frames with the title and close icon visible.",
+    "expect": "The native 960 by 1704 frame matches the approved 3x reference. Neither text nor icons are enlarged from 1x or 2x. The controls and layout match iOS."
+  },
+  {
+    "id": "flow.visual-voice-signal",
+    "action": "Feed the irregular 3.2 s PCM fixture. Delay rendering across the peak, finish, then repeat and cancel. Check both edges and the compact layout.",
+    "expect": "The meter follows all 40 windows in order, preserves the peak and quiet sections and clears on stop and cancel. The timer never touches the mark."
+  },
+  {
+    "id": "flow.visual-optional-narration",
+    "action": "Record a muted movie. Explicitly enable narration for the next one, attach an independent voice note, send and start another movie.",
+    "expect": "Only the opted-in movie has an audible narration track. The separate note plays independently. The next recording starts muted."
+  },
+  {
+    "id": "flow.visual-transfer-limits",
+    "action": "Use the default media limits. Record through automatic stop. Send a movie plus voice, then an sRGB capture plus voice, with a compatible receiver. Retry each.",
+    "expect": "Each file plus its authentication data and envelope fits the policy. Receiver playback works, the PNG keeps its colours, and retries do not charge twice."
+  },
+  {
+    "id": "flow.visual-follow-up-buttons",
+    "action": "Open three multiple-choice follow-ups. Check both edges of each button and disabled Send. Choose the first and third, send and reopen. Repeat at 1x, 2x and 3x.",
+    "expect": "The rounded ends have no vertical spikes. The Send icon and text agree with iOS. Both selected answers persist in order."
+  }
+]

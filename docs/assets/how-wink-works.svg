@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="360" viewBox="0 0 900 360" role="img" aria-labelledby="title description">
+  <title id="title">How Wink connects your app and your computer</title>
+  <desc id="description">Both endpoints initiate outbound HTTPS and secure WebSocket connections to Wink Cloud. The SDK encrypts a task and attachments. The relay queues them for the paired computer. Wink on that computer verifies and opens them for the coding agent. Replies follow the reverse path.</desc>
+  <defs>
+    <marker id="pink" orient="auto" markerWidth="7" markerHeight="7" refX="5" refY="3">
+      <path d="M0 0 6 3 0 6Z" fill="#ff70aa"/>
+    </marker>
+    <marker id="blue" orient="auto" markerWidth="7" markerHeight="7" refX="5" refY="3">
+      <path d="M0 0 6 3 0 6Z" fill="#90bcff"/>
+    </marker>
+  </defs>
+  <rect width="900" height="360" rx="26" fill="#16161d"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif" text-anchor="middle" fill="#fff6ef">
+    <g fill="#24242e" stroke="#42424e">
+      <rect x="22" y="24" width="226" height="222" rx="18"/>
+      <rect x="337" y="24" width="226" height="222" rx="18"/>
+      <rect x="652" y="24" width="226" height="222" rx="18"/>
+    </g>
+    <g fill="none" stroke="#fff6ef" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="113" y="48" width="44" height="36" rx="8"/>
+      <path stroke="#ff70aa" d="M122 61q2 9 5 13l7-10 6 10 5-9"/>
+      <circle cx="148" cy="58" r="2" fill="#ff70aa" stroke="none"/>
+      <path d="M437 81a12 12 0 0 1-3-24 17 17 0 0 1 32 4 10 10 0 0 1-2 20Z"/>
+      <path stroke="#ff70aa" d="M444 67h12m-12 6h12"/>
+      <rect x="742" y="48" width="46" height="31" rx="5"/>
+      <path d="M765 79v7m-10 0h20"/>
+      <path stroke="#ff70aa" d="m753 58 6 5-6 5m11 1h10"/>
+    </g>
+    <g font-size="21" font-weight="700">
+      <text x="135" y="118">Your app</text>
+      <text x="450" y="118">Wink Cloud</text>
+      <text x="765" y="118">Your computer</text>
+    </g>
+    <g font-size="16" fill="#d0ceda">
+      <text x="135" y="153">Wink SDK</text>
+      <text x="135" y="184">Encrypts tasks and files</text>
+      <text x="135" y="206">Signs each message</text>
+      <text x="450" y="153">Channel relay</text>
+      <text x="450" y="184">Queues and forwards</text>
+      <text x="450" y="206">encrypted messages</text>
+      <text x="765" y="153">Wink + coding agent</text>
+      <text x="765" y="184">Verifies, decrypts and</text>
+      <text x="765" y="206">passes tasks to the agent</text>
+    </g>
+    <g stroke-width="2.5">
+      <path d="M260 110h64" stroke="#ff70aa" marker-end="url(#pink)"/>
+      <path d="M575 110h64" stroke="#ff70aa" marker-end="url(#pink)"/>
+      <path d="M324 150h-64" stroke="#90bcff" marker-end="url(#blue)"/>
+      <path d="M639 150h-64" stroke="#90bcff" marker-end="url(#blue)"/>
+    </g>
+    <g font-size="16" font-weight="600">
+      <text x="292" y="98" fill="#ff70aa">Task</text><text x="607" y="98" fill="#ff70aa">Task</text>
+      <text x="292" y="175" fill="#90bcff">Reply</text><text x="607" y="175" fill="#90bcff">Reply</text>
+    </g>
+    <text x="450" y="288" font-size="18" font-weight="600">Both sides connect out to Wink Cloud over HTTPS and WSS.</text>
+    <text x="450" y="320" font-size="17" fill="#d0ceda">Your computer needs no inbound ports or router changes.</text>
+  </g>
+</svg>

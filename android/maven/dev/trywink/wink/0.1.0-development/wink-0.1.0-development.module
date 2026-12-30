@@ -1,0 +1,116 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "dev.trywink",
+    "module": "wink",
+    "version": "0.1.0-development",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.3.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "debugVariantDebugApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "wink-0.1.0-development.aar",
+          "url": "wink-0.1.0-development.aar",
+          "size": 614977,
+          "sha512": "081049ef70464bd8b72a6f2b234238c235d0b768f17d22e39725062f471e63e78802f3dd29facc1960107c3884c031501884c051e7cdf709a2644a5f7259216b",
+          "sha256": "f145eb78100336a9a2aeb5bdfea6cd62b56d23e1d53b202c79f63aa7b7f7e3b9",
+          "sha1": "2b8d3fec5d61113724c8312c12696a3343ec4f24",
+          "md5": "926e82c045fa34f197c8f777d1ebe8f6"
+        }
+      ]
+    },
+    {
+      "name": "debugVariantDebugRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "dev.trywink",
+          "module": "wink-transfer-android",
+          "version": {
+            "requires": "0.1.6"
+          },
+          "excludes": [
+            {
+              "group": "*",
+              "module": "*"
+            }
+          ],
+          "thirdPartyCompatibility": {
+            "artifactSelector": {
+              "name": "wink-transfer-android",
+              "type": "aar",
+              "extension": "aar"
+            }
+          }
+        },
+        {
+          "group": "org.bouncycastle",
+          "module": "bcprov-jdk18on",
+          "version": {
+            "requires": "1.81"
+          }
+        },
+        {
+          "group": "com.google.code.gson",
+          "module": "gson",
+          "version": {
+            "requires": "2.11.0"
+          },
+          "excludes": [
+            {
+              "group": "*",
+              "module": "*"
+            }
+          ]
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "wink-0.1.0-development.aar",
+          "url": "wink-0.1.0-development.aar",
+          "size": 614977,
+          "sha512": "081049ef70464bd8b72a6f2b234238c235d0b768f17d22e39725062f471e63e78802f3dd29facc1960107c3884c031501884c051e7cdf709a2644a5f7259216b",
+          "sha256": "f145eb78100336a9a2aeb5bdfea6cd62b56d23e1d53b202c79f63aa7b7f7e3b9",
+          "sha1": "2b8d3fec5d61113724c8312c12696a3343ec4f24",
+          "md5": "926e82c045fa34f197c8f777d1ebe8f6"
+        }
+      ]
+    }
+  ]
+}

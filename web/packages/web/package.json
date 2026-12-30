@@ -1,0 +1,59 @@
+{
+  "name": "@trywink/web",
+  "version": "0.1.1",
+  "description": "Wink’s browser runtime: point at your page, say what to change, and your own coding agent does it.",
+  "keywords": [
+    "wink",
+    "coding-agent",
+    "feedback",
+    "screen-recording",
+    "development"
+  ],
+  "private": true,
+  "license": "SEE LICENSE IN ../../../LICENSE.md",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/trywink/wink-sdk.git",
+    "directory": "web/packages/web"
+  },
+  "type": "module",
+  "main": "wink.js",
+  "module": "index.mjs",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "development": "./development.mjs",
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "default": "./wink.js"
+    },
+    "./wink.js": "./wink.js",
+    "./wink-sealed.mjs": "./wink-sealed.mjs"
+  },
+  "browser": "wink.js",
+  "sideEffects": true,
+  "scripts": {
+    "test": "node --test test/transport-unit.mjs test/dev-server.mjs test/origin.mjs test/voice-note.mjs test/keyboard.mjs test/two-tabs.mjs test/viewer.mjs test/direction.mjs test/local-page.mjs test/strict-page.mjs test/one-tag.mjs test/page-focus.mjs test/conversation-room.mjs test/markdown.mjs && node test/run.mjs",
+    "build": "node build.mjs && node build-worker.mjs && esbuild transport/channel.mjs --define:WINK_CLASSIC=true --bundle --platform=browser --format=esm --minify --outfile=wink-sealed.mjs",
+    "prepack": "npm run build",
+    "pretest": "npm run build"
+  },
+  "files": [
+    "wink.js",
+    "index.mjs",
+    "index.d.ts",
+    "fonts/",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "sealed/",
+    "transport/",
+    "wink-sealed.mjs",
+    "development.mjs"
+  ],
+  "dependencies": {
+    "@noble/curves": "2.5.0",
+    "@noble/hashes": "2.5.0",
+    "@noble/post-quantum": "0.8.0",
+    "@trywink/transfer": "https://github.com/trywink/wink-transfer/releases/download/0.1.5/wink-transfer-web-0.1.5.tgz"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "root": true,
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "root": ".." },
+  "files": { "includes": ["**", "!**/generated"] },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 140 },
+  // What the build puts in, and what the SDK leaves in the page.
+  "javascript": {
+    "globals": ["WINK_CLASSIC", "Wink"],
+    "formatter": { "arrowParentheses": "asNeeded", "quoteStyle": "double" }
+  },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      // Off, because the code does these on purpose: joins text with +, assigns inside an expression, and matches raw bytes
+      // and any character with [^].
+      "style": { "useTemplate": "off" },
+      "complexity": { "noExcessiveLinesPerFunction": { "level": "error", "options": { "maxLines": 140 } } },
+      "suspicious": { "noAssignInExpressions": "off", "noControlCharactersInRegex": "off" },
+      "correctness": { "noEmptyCharacterClassInRegex": "off", "noUndeclaredVariables": "error" }
+    }
+  },
+  // The tests read innerText on purpose, the text as it is seen, and use names that they put in the page themselves.
+  "overrides": [
+    {
+      "includes": ["**/test/**"],
+      "linter": {
+        "rules": {
+          "complexity": { "noExcessiveLinesPerFunction": "off" },
+          "performance": { "useDomNodeTextContent": "off" },
+          "correctness": { "noUndeclaredVariables": "off" }
+        }
+      }
+    }
+  ]
+}

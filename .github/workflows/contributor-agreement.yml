@@ -1,0 +1,31 @@
+name: Contributor agreement
+
+# Runs the version of this file in the base branch and never checks out the pull request, so a contribution cannot
+# change the check or run code with it.
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  agreement:
+    name: Contributor agreement
+    runs-on: ubuntu-24.04
+    steps:
+      - name: The box is ticked
+        if: ${{ !contains(fromJSON('["OWNER", "MEMBER"]'), github.event.pull_request.author_association) }}
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          AGREEMENT: >-
+            I have read the [Wink contributor agreement, version 1](https://github.com/${{ github.repository }}/blob/main/CLA.md),
+            and I agree to it for this contribution. I wrote it, or I have the right to submit it, and I have my
+            employer's permission if I need it.
+        run: |
+          body=$(tr -d '\r' <<< "$BODY")
+          if grep -Fxq -e "- [x] $AGREEMENT" -e "- [X] $AGREEMENT" <<< "$body"; then
+            echo "Agreement accepted."
+          else
+            echo "::error::Edit the pull request's description and tick the contributor agreement, without changing its text."
+            exit 1
+          fi

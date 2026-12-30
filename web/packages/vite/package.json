@@ -1,0 +1,33 @@
+{
+  "name": "@trywink/vite",
+  "version": "0.1.1",
+  "description": "Wink in your Vite project while you develop: point at the page, say what to change, and your own coding agent does it.",
+  "keywords": [
+    "wink",
+    "vite-plugin",
+    "coding-agent",
+    "feedback",
+    "development"
+  ],
+  "private": true,
+  "license": "SEE LICENSE IN ../../../LICENSE.md",
+  "type": "module",
+  "main": "index.mjs",
+  "types": "index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./index.mjs"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "index.d.mts"
+  ],
+  "dependencies": {
+    "@trywink/web": "0.1.1"
+  },
+  "scripts": {
+    "test": "node --test test/plugin.mjs"
+  }
+}

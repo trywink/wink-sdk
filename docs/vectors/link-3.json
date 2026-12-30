@@ -1,0 +1,226 @@
+{
+  "about": "Linking with six digits, version 3. Bytes are standard base64. The private keys are for these examples only.",
+  "links": [
+    {
+      "id": "plain",
+      "origin": "https://cloud.trywink.dev",
+      "code": "123456",
+      "name": "iPhone",
+      "host": {
+        "privateKey": "0ZTZPlgJdLZSZoeBa01oFm3HKM5zvAeUW5qw+AQzHIY3vUgYCZQNE0JvvY8TYi+f",
+        "publicKey": "BJnDBXCrGqyx+SowFRV1JJMT7kVZrWQezCgeEZ4yGeX442dkhGAvcBD2c3ScIRs6rUWrr3X25Y2dJLqfqdUHAgi2EWeBDxguicxD1i2I5wl5gdvBbmyEV7T8gO6MQt8jkA==",
+        "nonce": "lSTn+cTfU6alwyz5T/J2woDcROniIpEjAZskZkpx0Js="
+      },
+      "device": {
+        "privateKey": "54QgUzoOOQGML8Q8Hr81v/BgQnf1OxscW0ktEP1X6Zl+u+2VS5VkPI2IkQq7HJdE",
+        "publicKey": "BClz7HwxRusJ6bH0DSl9MhdmN8NV2/s1x03nkuwFQZ8wea3kOvbdWHG/BWacaeL8EBPZ4Xm8pHzhSTbPbYUMBLb02VjVJGJJLadYCShmd51F6BVwz+NLCchpXSJ+Dy3uKg==",
+        "nonce": "/TCJl41obaQo9nN5O417snV7l0Lo7XL42dhmpyrBWwQ="
+      },
+      "commitment": "mBJelFCy1OAbQOC7qKP8s9LBuVEvWwbjsK/ic1ciLII=",
+      "transcript": "Ly8dpa0yhwS3j1WcQhnMa9IfzvrTxWYK6Pa6BOe4DlU=",
+      "number": "62686942",
+      "shown": "62 68 69 42",
+      "key": "ZcxONYWSjTeYpeNIxRey2OHqCV6Nkv8mtDuA/QltG1o=",
+      "reference": "WINK1-APIUSRI4K2IK7RERMQX5PPP35MQDT6SPJIYU5I4BFNQTJN3LM3VRVBMMLZGADS7ZT247T6SYHPGHI",
+      "box": "Uvd3ITgs9GWVeMUbFymlpWtuQrhMrgrfy4TVF8N19rIyX1uI1m4blfx79hy4/ZUKW2GEkJmqcvzm6Lcv1JH39HUZXuqfSI7QJOo0bBqH7SYhOhmEDD3fe6SHfGaFzY9KlUKfAIpYkpua+0HZGQ44"
+    },
+    {
+      "id": "port-and-accents",
+      "origin": "https://cloud.example:8443",
+      "code": "000042",
+      "name": "iPad de Íñigo · niño",
+      "host": {
+        "privateKey": "skYQ5iDIg0jK0EBUBNMbxyu1RF6FyKbQPxYbMQRb6biq1dj7jGwJkoqsrEmsAV5h",
+        "publicKey": "BC8FFElqU+fpuku6pABSOYrBzdIP6rKo2USkgUU9cOyCh7d3IUG+RbNj4eq0N+gXccFY6NIPf4l+vYgEVdTLoUwD+D6jxU6Dr7IvEQEb8FAJ41GdDvYmL5y7G749ruwCYg==",
+        "nonce": "TeL0mHvWfkfovRUZIlVyU0mt8lFfW7C5IGYTiy9VXGo="
+      },
+      "device": {
+        "privateKey": "GvhCWGGYErheGe8JovY4VleojX6mckDapLxaWjw8btTYEJLaV2sSkI4Vrr/3E1fz",
+        "publicKey": "BGVw36MdgbNj++3CHmoh259+/FjmYhdth+b093//31QrKeI6Gug8yvo8zpn8KAHwuuMbHcBd3NGIMB7qTInEoSjW20unNTbR92JqTJwEYD3QHxZ+JxF+bBjgiqEVxWZdnQ==",
+        "nonce": "oMPJ6anUizof9QHpERRHJSMfy8UVUW8CEaJhnIUVZss="
+      },
+      "commitment": "qZLX9klx8AwP5y0WO+vaVnEApTUxa+mfJ4HSdiwOrpM=",
+      "transcript": "xuOyhu6VxsZ8ZYXWlDQB6FnLzAlVgN4QLX8fR4QyLb4=",
+      "number": "21912997",
+      "shown": "21 91 29 97",
+      "key": "8PforhUxtkskbtI661XhsvI69tr8LVIXh6iwTZc5EZI=",
+      "reference": "WINK1-APIUSRI4K2IK7RERMQX5PPP35MQDT6SPJIYU5I4BFNQTJN3LM3VRVBMMLZGADS7ZT247T6SYHPGHI",
+      "box": "zTDFQTJq1SofGJ04cAPkixaJyfGWy5KkjkRgmTuA7WtzQNDpNtcUkGmfck6GNqg6EPosAAVhnddKet/CkUxdFpcrnFs/fXXIM/oLsuECn1wbnICIvGcu6sGhwfYZeV1EehI5v+36OR6mzd/3IXLD"
+    },
+    {
+      "id": "emoji",
+      "origin": "https://cloud.trywink.dev",
+      "code": "999999",
+      "name": "手机 📱",
+      "host": {
+        "privateKey": "dKw/Gn+5BNNCGaXZDwdSZcKPqEF8XKKQMoYMGVW+CrBXxseTWqHRwk8H/oem1MV4",
+        "publicKey": "BJI+IbmndV0AOmERSifdjNhs0l3d/JeE0rDWQkcwU0o0qycdJK4Jz4ULlcjdFRzpoJB5nukYBP4C8OYwaYFsYkjd9AKZ3NqwAzfvRztymCu2+I2cWjpJym0IhjHR85wjfg==",
+        "nonce": "D0QqSZSH/cDbgWHWZCVTXbJBVCX9oMm4pPKkMeNDg5g="
+      },
+      "device": {
+        "privateKey": "CyuxFY3vF7kd5GYFHHbovP8jyPld7ksLpufO4tCG4gTKs8MXDvxQ7TpGQTlQgobG",
+        "publicKey": "BHMySsQk8zDA1L9FXGnv50yubjCi24lTe0UwLihfCOSWozoCskeeawAu6af3CtLZkwOLmrdXsjqz5Gd6v18OeK1YXnlFqT9XTaWtO11EUgRYl7aBVfMkkPEc4YyPxU5I/A==",
+        "nonce": "vjofxUBVDofiRyQX10OF+gJRA+Afz/jS6ZNztBRxpOw="
+      },
+      "commitment": "Kuq9UcXiqDfL7P5/Tv7NeeOjuzC8M3PiVQR39DG8NhY=",
+      "transcript": "3jy8+rGYgg4iH6oX/eZY7MNwpD0HU8nTn/HzCZSCaIA=",
+      "number": "14128978",
+      "shown": "14 12 89 78",
+      "key": "w+0RVSpe+P1WDpfOzymIp0U2qpml+6E0VMajD2E5lDI=",
+      "reference": "WINK1-APIUSRI4K2IK7RERMQX5PPP35MQDT6SPJIYU5I4BFNQTJN3LM3VRVBMMLZGADS7ZT247T6SYHPGHI",
+      "box": "O8wbT8D8L2HBV6k3+v5+SVQ7sY0xMob/OSL8TD+UVXlbPPpMrkRgDKtF/1Ay1ALQ2y013gEm+w79W6egMgFZxtcbwWb1DcRpNtbftmTGFRmGQ+OdQBt3RS5QB6EXRqVZ0qF1c0Kqn0AQXDlfSOrb"
+    },
+    {
+      "id": "high-bit",
+      "origin": "https://cloud.trywink.dev",
+      "code": "314159",
+      "name": "Safari",
+      "host": {
+        "privateKey": "Hn7Y1+X5q2e3yrdtW4kcMXuPm+Un01lw52aplOkeuHzwFM+zK6Xyk+UJPFzZzWBb",
+        "publicKey": "BEMXhTPligs9HJSPe0+fi/1LFPPfQ+qHSxbqljt6bCbfU/PPIeq/4N4imugGIC6KVbia+ms2+uue6wun4OgIcKrK/VlaFSAW2Fg8/0+8Oe8sDA/FyE2OWhU7WvHS46mcsg==",
+        "nonce": "g9nh+rlM6/7YJjQUXpP3c5lsy0boIB+rrI49tsB+Uh0="
+      },
+      "device": {
+        "privateKey": "XBaI2eTocxdv2lACg7NvUAqTUPNROmMxctCGx2PDfeaQxpoPlSCw0i5tPTfQb5VS",
+        "publicKey": "BCwXcMiqsaxC1nwDSnyWP99S7avmDzQvtF/xOxkmtyjW5RkszSG6jawpRWHUeinVWh/6QwtanLuqR/YwQdKfQhHKfzZBGPcHaFpXsVq9K3cJIB+vd6c+Ai3IZDLx+IPIVw==",
+        "nonce": "zXi1x5YpsraJlVtCFlYYkGrOX1PjJ31xHKZC0KaQlVQ="
+      },
+      "commitment": "VO1wjOWDiQ8eC9ki7JG4mh3GbHx8bgfQ51DeXk4Z0L8=",
+      "transcript": "7Gv9RHQPyZ6J9gl14yTalRXkj6T29gNZeGEiLGt/oVU=",
+      "number": "64507752",
+      "shown": "64 50 77 52",
+      "key": "OCAMe7bqJcg80mtr6pNed9Vi8xO0caecuXrm5q1p8QM=",
+      "reference": "WINK1-APIUSRI4K2IK7RERMQX5PPP35MQDT6SPJIYU5I4BFNQTJN3LM3VRVBMMLZGADS7ZT247T6SYHPGHI",
+      "box": "owSIZopBlFL6X8J4uaEKpu1tEU27x9+iCag0dl7P7cmrM+Jdim1dFDl4+DT6nM0aeNAHNMSVFo1W16SHA/QZNm2gx89wrkfEpGm9IIrgZHLizvUJORL2GJpXm/wYMKGSdyOupjUTvwxGOA7EDR+N"
+    },
+    {
+      "id": "zeros-in-front",
+      "origin": "https://cloud.trywink.dev",
+      "code": "271828",
+      "name": "Chrome",
+      "host": {
+        "privateKey": "4prRS3vEIEg66VvUXEAZ7tstvbPzbqSzqZpU9N0jvNpVEx2aLt92wIzrVrPcxNrM",
+        "publicKey": "BMbC/l0mSOIVsBq5IsYswwKm9aRfkGRXC9XUir9KiIAns71QE0vEuJexY7CudZ8s9ewBghMaILThafhUe/7SygLvkBCPdocOlihpIlrSU2ciqmH/KThkUVLD+PhBGjwU1A==",
+        "nonce": "TuDsQtFSLSdfcK9eMs4hHgclv/5QJeNSfFN483QsS+0="
+      },
+      "device": {
+        "privateKey": "pX4InHp7l76V7aY2lT+kRWnOO1s5/XYbptwhR9q4jhYuQnXFBfRA0JB1H+vKgxr+",
+        "publicKey": "BLOMfl0XfN1VRkZaqGFNXN2SOWhOONlI6FnalK9fI9eLRilmnuCLD/4EV4vPckhAYGwmZ+5dAfCGhaHEX6UoNtulQz98mUYSXdVfraCayEo75bpLHfxFles9nxQrCBpXZQ==",
+        "nonce": "loNNVx/Ao5T+BSV12+qiskWCWl2f1KTk5vWSQXPGe2E="
+      },
+      "commitment": "ZR8HX0M5EUf/8fe9cTY38PmKgToacIOWZ2N7c/zEDIc=",
+      "transcript": "BBakceP6oYSmWxysLxNmNIcg/Sc2ENk+iIDi7mV1Vis=",
+      "number": "00349621",
+      "shown": "00 34 96 21",
+      "key": "XNxjGvubfahKDOFj645bEWA3fTWWTLcE3tODvF8/xbM=",
+      "reference": "WINK1-APIUSRI4K2IK7RERMQX5PPP35MQDT6SPJIYU5I4BFNQTJN3LM3VRVBMMLZGADS7ZT247T6SYHPGHI",
+      "box": "U1iuUHdzLgA8vaUjVcSB5jKmZqjWHZBbqV64rFhU6go9DMZjpzHCyENTyTfPoVoRd7han4fQM66HQDmcmcj+VJPVx9VySNtb6RN5K5WJtCDx5wQugRsPI5RtI7YFkUOtO1MmZ2nscIyufDGeWiPp"
+    },
+    {
+      "id": "longest-name",
+      "origin": "https://cloud.trywink.dev",
+      "code": "606060",
+      "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+      "host": {
+        "privateKey": "/b1O2gvrxGTUWu4k/gABG4bYDUrQKKmT1PYCt/AZZwhnwfG9YGGMF88KP1dRym6q",
+        "publicKey": "BC1DWjkZnBcfHHTaOJfWTk4Fe7MIN1xQn3dsedyMWv8/spHGjeOysmnjwD0gf2vZ96iv17PsGOMzfwla7ztEeeK9OhDzLPSohLDCtTX1cfLNJkhg8DDAGsget/VX6BL4XA==",
+        "nonce": "dfD/C/aQDUJMprJrtO/6+wD7NcqVWME7lIQeUVJJGS8="
+      },
+      "device": {
+        "privateKey": "CcMqMDQq1gfUgjl++/kzZzQytZV9Ei1vueEkv8t+/aUZskfUXol1R9RVUcn4JSJf",
+        "publicKey": "BG1bz0C8Z9YIulpa13ECgkZe9FSLKuc6pdXw1StB1IUc6xHqCpqT/msWCkbKsFL20yhcoSL1M3FiYWjvfxISTIacbZPm5Oq8RJN3zA9vu/kHlR9IgrpJ5SUkgB89p4Rx0A==",
+        "nonce": "Q0N9XC4/4kP7cmo0X37SaQqpwRV4aupUHO6KqtMslPo="
+      },
+      "commitment": "mLY9QEvwE3d05swmA6u/TnG5nDbmdbbaPm81NfZAdc4=",
+      "transcript": "r8XIt7a6C48JuQkDQXJsl7fgwaYUAn0uMG6XBhWpWew=",
+      "number": "67214650",
+      "shown": "67 21 46 50",
+      "key": "rZC1BT6PIh9QFS7WhVp11jNyU3pn7SXxYohAOSzEHfo=",
+      "reference": "WINK1-APIUSRI4K2IK7RERMQX5PPP35MQDT6SPJIYU5I4BFNQTJN3LM3VRVBMMLZGADS7ZT247T6SYHPGHI",
+      "box": "UPtDzidGsLwh2KhNSFgcJ/rlc0UGleuA7jGSP699L3AwIamyFN+l+TawKu2ZrtMwaUxIVhmPEod/M3M49nkmdkg3HLyGOfI3Bg6Tpl8fczT+KUKa9xS8iurlV9iJxRtn4KVb/3eA4iAJwYjFgHQv"
+    }
+  ],
+  "origins": [
+    {
+      "address": "https://Cloud.TryWink.dev/",
+      "origin": "https://cloud.trywink.dev"
+    },
+    {
+      "address": "https://cloud.trywink.dev:443",
+      "origin": "https://cloud.trywink.dev"
+    },
+    {
+      "address": "https://cloud.example:8443/x?y#z",
+      "origin": "https://cloud.example:8443"
+    }
+  ],
+  "refused": {
+    "codes": [
+      "",
+      "12345",
+      "1234567",
+      "12345678",
+      "12 34 56",
+      "12 34 56 78",
+      "１２３４５６",
+      "١٢٣٤٥٦",
+      "-12345",
+      "12345a"
+    ],
+    "publicKeys": [
+      "BJnDBXCrGqyx+SowFRV1JJMT7kVZrWQezCgeEZ4yGeX442dkhGAvcBD2c3ScIRs6rUWrr3X25Y2dJLqfqdUHAgi2EWeBDxguicxD1i2I5wl5gdvBbmyEV7T8gO6MQt8j",
+      "BJnDBXCrGqyx+SowFRV1JJMT7kVZrWQezCgeEZ4yGeX442dkhGAvcBD2c3ScIRs6rUWrr3X25Y2dJLqfqdUHAgi2EWeBDxguicxD1i2I5wl5gdvBbmyEV7T8gO6MQt8jkJU=",
+      "ApnDBXCrGqyx+SowFRV1JJMT7kVZrWQezCgeEZ4yGeX442dkhGAvcBD2c3ScIRs6rQ==",
+      "BpnDBXCrGqyx+SowFRV1JJMT7kVZrWQezCgeEZ4yGeX442dkhGAvcBD2c3ScIRs6rUWrr3X25Y2dJLqfqdUHAgi2EWeBDxguicxD1i2I5wl5gdvBbmyEV7T8gO6MQt8jkA==",
+      "BJnDBXCrGqyx+SowFRV1JJMT7kVZrWQezCgeEZ4yGeX442dkhGAvcBD2c3ScIRs6rUWrr3X25Y2dJLqfqdUHAgi2EWeBDxguicxD1i2I5wl5gdvBbmyEV7T8gO6MQt8jkQ==",
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "BBmo8/rfqR8so6veVt0+hzfLpJlzXjPskeaMQL0BMrDr+IvJYjgAHiEAdYqGltMNDIIQSxTwc58c6YalmronlUY="
+    ],
+    "nonces": [
+      "lSTn+cTfU6alwyz5T/J2woDcROniIpEjAZskZkpx0A==",
+      "lSTn+cTfU6alwyz5T/J2woDcROniIpEjAZskZkpx0JsA",
+      ""
+    ],
+    "commitments": [
+      "mBJelFCy1OAbQOC7qKP8s9LBuVEvWwbjsK/ic1ciLA==",
+      "mBJelFCy1OAbQOC7qKP8s9LBuVEvWwbjsK/ic1ciLIIA",
+      ""
+    ],
+    "names": [
+      "",
+      "   ",
+      "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+      "a\nb",
+      "a b",
+      "a b",
+      "a‮b",
+      "a​b",
+      "a\u0000b",
+      "\ud800"
+    ],
+    "openings": [
+      {
+        "publicKey": "BJnDBXCrGqyx+SowFRV1JJMT7kVZrWQezCgeEZ4yGeX442dkhGAvcBD2c3ScIRs6rUWrr3X25Y2dJLqfqdUHAgi2EWeBDxguicxD1i2I5wl5gdvBbmyEV7T8gO6MQt8jkJU=",
+        "nonce": "JOf5xN9TpqXDLPlP8nbCgNxE6eIikSMBmyRmSnHQmw==",
+        "commitment": "mBJelFCy1OAbQOC7qKP8s9LBuVEvWwbjsK/ic1ciLII="
+      }
+    ]
+  },
+  "changes": [
+    {
+      "what": "name",
+      "name": "iPhone 2",
+      "number": "61893910"
+    },
+    {
+      "what": "code",
+      "code": "123457",
+      "number": "50792452"
+    },
+    {
+      "what": "origin",
+      "origin": "https://cloud.example",
+      "number": "31189604"
+    }
+  ]
+}

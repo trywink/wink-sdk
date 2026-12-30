@@ -1,0 +1,40 @@
+[
+  {
+    "id": "apple",
+    "roots": ["ios/Sources/Wink", "ios/Sources/WinkLoader", "ios/Sources/WinkProtocol", "ios/Sources/WinkSealed"],
+    "targets": ["ios-phone", "ios-tablet", "mac-catalyst"],
+    "required": true
+  },
+  {
+    "id": "web",
+    "roots": [
+      "web/packages/web", "web/packages/vite", "web/packages/next",
+      "web/examples/html", "web/examples/vite", "web/examples/next-app", "web/examples/next-pages"
+    ],
+    "targets": [
+      "html-chrome", "html-firefox", "html-webkit", "vite-chrome", "vite-firefox", "vite-webkit",
+      "next-app-chrome", "next-app-firefox", "next-app-webkit", "next-pages-chrome", "next-pages-firefox", "next-pages-webkit",
+      "html-ios-safari", "html-android-chrome", "vite-ios-safari", "vite-android-chrome",
+      "next-app-ios-safari", "next-app-android-chrome", "next-pages-ios-safari", "next-pages-android-chrome"
+    ],
+    "required": true
+  },
+  {
+    "id": "android",
+    "roots": ["android"],
+    "targets": ["android-webview", "android-phone", "android-tablet"],
+    "required": false
+  },
+  {
+    "id": "unity",
+    "roots": ["unity"],
+    "targets": ["unity-editor", "unity-mono", "unity-webgl"],
+    "required": false
+  },
+  {
+    "id": "unreal",
+    "roots": ["unreal"],
+    "targets": ["unreal-pie", "unreal-game", "unreal-client"],
+    "required": false
+  }
+]
