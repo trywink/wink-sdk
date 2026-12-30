@@ -96,7 +96,7 @@ jobs:
   installer:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/build/')
     needs: [version, release-review]
-    runs-on: ubuntu-24.04
+    runs-on: macos-26
     permissions:
       contents: write  # GitHub requires push access to see draft releases.
     timeout-minutes: 115
@@ -113,6 +113,11 @@ jobs:
           WINK_DELIVERY_BOT_ID: ${{ vars.WINK_DELIVERY_BOT_ID }}
           VERSION: ${{ needs.version.outputs.number }}
         run: bash scripts/release/installer.sh "$VERSION" "$RUNNER_TEMP/mac/dist"
+      - name: Validate Apple tickets and signed provenance before sharing files
+        env:
+          WINK_HOST_SHA: ${{ steps.fetch.outputs.host }}
+          VERSION: ${{ needs.version.outputs.number }}
+        run: bash scripts/release/verify-installer.sh "$VERSION" "$RUNNER_TEMP/mac/dist"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdk-mac

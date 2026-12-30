@@ -28,6 +28,10 @@ jobs:
           git merge-base --is-ancestor "$SOURCE" HEAD
           test -z "$(git tag -l 0.1.0)"
           bash scripts/release/installer.sh 0.1.0 "$RUNNER_TEMP/mac"
+          cd "$RUNNER_TEMP/mac"
+          grep -E '  (Wink[.]dmg|Wink-FFmpeg-source[.]tar[.]gz)$' "$GITHUB_WORKSPACE/scripts/release/0.1.0.sha256" > "$RUNNER_TEMP/mac.sha256"
+          test "$(wc -l < "$RUNNER_TEMP/mac.sha256")" -eq 2
+          sha256sum --strict -c "$RUNNER_TEMP/mac.sha256"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: mac-010
