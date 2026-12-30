@@ -30,7 +30,7 @@ git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 git add -- Package.swift
 git commit --only -m "Pin Wink SDK $version to its prebuilt iOS binary" -- Package.swift
 [[ "$(git diff --name-only "$source_commit" HEAD)" == Package.swift ]] || exit 1
-notes="Wink.dmg for Mac (Apple silicon and Intel), corresponding FFmpeg source, prebuilt SwiftPM, Web, Vite and Next.js packages, and the folder for a script tag. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$version/docs/INSTALLATION.md). Source: $source_commit."
+notes="[Download Wink.dmg](https://github.com/$GITHUB_REPOSITORY/releases/download/$version/Wink.dmg) for Mac (Apple silicon and Intel), corresponding FFmpeg source, prebuilt SwiftPM, Web, Vite and Next.js packages, and the folder for a script tag. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$version/docs/INSTALLATION.md). Source: $source_commit."
 # Upload to an unpublished draft first. Never move a tag or update an existing release.
 endpoint="repos/$GITHUB_REPOSITORY/releases"
 matching_releases() {
