@@ -19,7 +19,7 @@ import javax.crypto.spec.GCMParameterSpec
  * in the main app process. Absence and unreadable data are distinct. Re-enrolment is
  * explicit: a stale writer cannot recreate a revoked channel through update().
  */
-internal class WinkStateStore(context: Context, channel: String) {
+internal class WinkStateStore(context: Context, channel: String, visual: Boolean = false) {
     private val alias: String
     private val snapshot: AtomicFile
     private val aad: ByteArray
@@ -30,7 +30,7 @@ internal class WinkStateStore(context: Context, channel: String) {
         require(!context.isDeviceProtectedStorage && Application.getProcessName() == app.applicationInfo.processName)
         require(channel.matches(Regex("[0-9a-f]{32}")))
         val digest = MessageDigest.getInstance("SHA-256").digest(channel.toByteArray(Charsets.US_ASCII))
-        val name = digest.joinToString("") { "%02x".format(it) }
+        val name = digest.joinToString("") { "%02x".format(it) } + if (visual) ".visual" else ""
         alias = "dev.trywink.state.v1.$name"
         aad = "${app.packageName}:$alias".toByteArray(Charsets.UTF_8)
         snapshot = AtomicFile(File(app.noBackupFilesDir, "dev.trywink/state-v1/$name.bin"))

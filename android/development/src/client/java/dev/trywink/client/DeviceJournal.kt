@@ -6,8 +6,8 @@ import java.nio.ByteBuffer
 
 internal typealias DeviceJournal = dev.trywink.PairingJournal
 
-internal class ProtectedJournal(context: Context, channel: String) : dev.trywink.ReplaceableJournal {
-    private val storage = WinkStateStore(context, channel)
+internal class ProtectedJournal(context: Context, channel: String, visual: Boolean = false) : dev.trywink.ReplaceableJournal {
+    private val storage = WinkStateStore(context, channel, visual)
     override fun read() = storage.read()
     override fun replace(expected: ByteArray, data: ByteArray) { storage.replace(expected, data) }
     override fun revoke() { storage.revoke() }

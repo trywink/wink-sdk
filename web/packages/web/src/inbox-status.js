@@ -1,7 +1,7 @@
 // The connection at the top of the Inbox: this device, Wink Cloud, the computer and the agent.
 import { c } from "./config.js";
 import { $ } from "./dom.js";
-import { panelOf } from "./kept-signals.js";
+import { known, panelOf } from "./kept-signals.js";
 import { localDate } from "./refusals.js";
 import { factsOf, lightWords, paused, shown } from "./signals.js";
 import { L } from "./text.js";
@@ -17,21 +17,18 @@ export function renderStatus() {
   for (const light of LIGHTS) presence.classList.toggle(light, light === status.light);
   presence.classList.toggle("sealed", status.isSealed);
   presence.classList.toggle("needs-link", status.needsLink);
-  const { hasRelay, hasComputer, hasAgent } = status;
+  const { hasRelay, hasComputer, hasAgent, resting } = status;
+  presence.classList.toggle("resting", resting);
   // Each piece of the drawing, from this device to the agent.
   const pieces = presence.querySelectorAll(":scope > svg, :scope > .cloud, :scope > .linkage, .host-pair > *");
   [hasRelay, hasRelay, hasRelay, hasRelay && hasComputer, hasComputer, hasAgent, hasAgent].forEach((isActive, index) => {
-    pieces[index].classList.toggle("active", isActive && !status.facts.resting);
+    pieces[index].classList.toggle("active", isActive);
   });
   const last = panelOf(status.channel)?.checked;
-  const problem = status.facts.resting
-    ? Number.isFinite(last)
-      ? L("Last connection") + " · " + localDate(last)
-      : L("Not updated")
-    : problemOf(status);
+  const problem = resting ? (Number.isFinite(last) ? L("Last connection") + " · " + localDate(last) : L("Not updated")) : problemOf(status);
   presence.setAttribute("aria-description", L("Wink · Connections"));
   presence.title = problem || L("Connected to %@", c.agentName());
-  sayConnection(spoken(status));
+  sayConnection(resting ? problem + ". " + spoken(status) : spoken(status));
   setQuota(queueQuota.textContent);
   const line = $(".why");
   line.hidden = !problem;
@@ -41,13 +38,26 @@ export function renderStatus() {
 function statusOf(channel) {
   const facts = factsOf(channel);
   const isSealed = c.sealed(channel);
-  const view = shown();
+  // Only a confirmed path for this device can describe a paired channel at rest.
+  const resting = !!facts.resting && facts.pairing === "paired";
+  const view = resting ? (facts.deviceID && known(channel)) || { light: "checking" } : shown(channel);
   const { light } = view;
   const needsLink = isSealed && paused(channel) && !facts.restoringLink;
   const hasComputer = !needsLink && !["offline", "disconnected", "checking"].includes(light);
-  const isRelayReached = hasComputer || light === "disconnected" || (!isSealed && !!facts.link?.reached);
+  const isRelayReached = hasComputer || light === "disconnected" || (!resting && !isSealed && !!facts.link?.reached);
   const hasRelay = !needsLink && isRelayReached;
-  return { channel, facts, isSealed, view, light, needsLink, hasRelay, hasComputer, hasAgent: hasComputer && light === "attended" };
+  return {
+    channel,
+    facts,
+    isSealed,
+    resting,
+    view,
+    light,
+    needsLink,
+    hasRelay,
+    hasComputer,
+    hasAgent: hasComputer && light === "attended",
+  };
 }
 
 // What is wrong with the connection, or nothing.
@@ -76,12 +86,7 @@ function problemOf(status) {
 }
 
 // Read as on iOS: the three states, one by one.
-function spoken({ facts, light, needsLink, hasRelay, hasComputer }) {
-  // A remembered light describes the last session, not a live path to the agent.
-  if (facts.resting) {
-    light = "checking";
-    hasRelay = hasComputer = false;
-  }
+function spoken({ light, needsLink, hasRelay, hasComputer }) {
   const missing = (isUnknown, otherwise) => (isUnknown ? "Unknown" : otherwise);
   const relay = hasRelay ? "Online" : missing(light === "checking" && !needsLink, "Offline");
   const computer = hasComputer ? "Online" : missing(light !== "disconnected" || needsLink, "Offline");

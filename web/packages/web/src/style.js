@@ -502,8 +502,8 @@ export const STYLE = `
   .presence .linkage{position:relative;display:grid;place-items:center;height:20px}
   .presence .linkage svg{stroke-width:1.5}
   @media(prefers-reduced-motion:no-preference){
-    .presence>.linkage.active svg{visibility:hidden}
-    .presence .linkage.active::after{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:currentColor;
+    .presence:not(.resting)>.linkage.active svg{visibility:hidden}
+    .presence:not(.resting) .linkage.active::after{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:currentColor;
       animation:flow 1.35s ease-in-out infinite alternate}
   }
   @keyframes flow{from{transform:translateX(calc(-1*var(--flow,4px)))}to{transform:translateX(var(--flow,4px))}}

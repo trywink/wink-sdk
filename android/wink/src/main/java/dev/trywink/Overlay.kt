@@ -58,6 +58,9 @@ internal class Overlay(private val activity: Activity, private val content: Fram
     private var connectionsFromInbox = false
     private var releaseBack: (() -> Unit)? = null
     private var closed = false
+    private val expireConnection = Runnable {
+        if (!closed && (mode == Mode.INBOX || mode == Mode.CONNECTIONS)) show(mode)
+    }
     private var onLeft = false
     private var anchor = 0.8f
     private var dock: View? = null
@@ -230,6 +233,10 @@ internal class Overlay(private val activity: Activity, private val content: Fram
         }
         if (!picking && (next == Mode.PICK || next == Mode.VIDEO_AREA)) pickerFrom = mode
         mode = next
+        removeCallbacks(expireConnection)
+        if (mode == Mode.INBOX || mode == Mode.CONNECTIONS) {
+            delivery?.connectionInfo?.liveRemaining()?.let { postDelayed(expireConnection, it) }
+        }
         updateBack()
         if (next != Mode.MARK) requestFocus() else clearFocus()
         when (next) {
@@ -1781,6 +1788,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
 
     fun close() {
         closed = true
+        removeCallbacks(expireConnection)
         recorder?.cancel()
         recorder = null
         reading = null
