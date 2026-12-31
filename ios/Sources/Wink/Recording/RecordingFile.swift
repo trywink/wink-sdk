@@ -9,6 +9,7 @@ enum RecordingFile {
         case cannotCapture
         case tooManyAttachments
         case alreadyHasMovie
+        case cannotReplaceGroup
     }
 
     private static let moviePrefix = "wink-video-"

@@ -70,11 +70,12 @@ final class OverlayModel: ObservableObject {
     @Published var text = "" {
         didSet { saveDraft() }
     }
-    /// The capture or the recording that goes with the words.
-    @Published var attachment: URL? {
-        didSet { releaseDraftFile(oldValue) }
+    /// The visual files on the card, in the order in which they will be sent.
+    @Published var cardMedia = CardMedia() {
+        didSet { releaseMedia(oldValue) }
     }
-    var attachmentDetails: AttachmentDetails?
+    var attachment: URL? { cardMedia.files.first }
+    var attachmentDetails: AttachmentDetails? { cardMedia.details }
     /// The instruction that the card changes.
     @Published var editedItem: QueueItem?
     /// The task whose reply the card answers.
@@ -117,6 +118,12 @@ final class OverlayModel: ObservableObject {
     let replies = Replies()
     /// The voice note that is ready in the composer of each conversation, by task.
     var replyNotes: [String: URL] = [:]
+    /// Captures returned by a closed card belong only to its conversation.
+    @Published var replyMedia: [String: CardMedia] = [:] {
+        didSet {
+            for media in oldValue.values { releaseMedia(media) }
+        }
+    }
     /// The questions that were seen in their conversation.
     ///
     /// The mark opens only the others by itself.
@@ -133,10 +140,10 @@ final class OverlayModel: ObservableObject {
     @Published var isDrawing = false {
         didSet { updateHitAreas() }
     }
-    /// The conversation that «Draw» was used from.
-    ///
-    /// The mark goes back to it.
+    /// The destination of the ink survives leaving Draw and returning to the thread.
     var drawingConversationID: String?
+    /// The mark goes back to the conversation once.
+    var returnsToDrawingConversation = false
 
     // MARK: Captures
 

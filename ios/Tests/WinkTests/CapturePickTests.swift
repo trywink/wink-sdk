@@ -21,6 +21,31 @@ import WinkProtocol
         model.stage = CGSize(width: 390, height: 844)
     }
 
+    @Test func recordingPickerDoesNotEraseWaitingCapturesOnRestart() throws {
+        let folder = Wink.folder
+        let files = [RecordingFile.capture(in: folder), RecordingFile.capture(in: folder)]
+        defer {
+            Draft.clear()
+            for file in files { RecordingFile.discardDraft(file, in: folder) }
+        }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for file in files { try Data([1]).write(to: file) }
+        model.compose(files[0])
+        model.text = "Compare"
+        model.closeCard()
+        model.keptCard = model.parkedCard
+        model.parkedCard = nil
+        model.compose(files[1])
+        model.closeCard()
+        model.toggleRecording()
+        #expect(model.isChoosingZone)
+        RecordingFile.clearOrphans(in: folder)
+        let next = OverlayModel(state: OverlayState())
+        next.restoreDraft()
+        #expect(next.text == "Compare")
+        #expect(next.cardMedia.files == files)
+    }
+
     @Test func multipleCapturesSurviveCleanupInOrder() throws {
         let folder = Wink.folder
         let video = RecordingFile.movie(in: folder)
@@ -34,9 +59,14 @@ import WinkProtocol
         }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for file in files { try Data([1]).write(to: file) }
-        Draft(text: "Check both", attachment: video.lastPathComponent,
-              additionalAttachments: [second.lastPathComponent, first.lastPathComponent, second.lastPathComponent,
-                                      "../" + orphan.lastPathComponent]).save()
+        Draft(
+            text: "Check both",
+            attachment: video.lastPathComponent,
+            additionalAttachments: [
+                second.lastPathComponent, first.lastPathComponent, second.lastPathComponent,
+                "../" + orphan.lastPathComponent,
+            ]
+        ).save()
         RecordingFile.clearOrphans(in: folder)
         let restored = try #require(Draft.load())
         #expect(restored.attachmentFile == video)

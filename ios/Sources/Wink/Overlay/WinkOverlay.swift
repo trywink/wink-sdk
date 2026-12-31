@@ -89,7 +89,9 @@ extension WinkOverlay {
     /// The file that is seen over everything else: one of the card, or those of a task.
     @ViewBuilder private var viewer: some View {
         if let file = model.draftPreview {
-            AttachmentViewer(file: file, insets: model.insets) { model.draftPreview = nil }
+            let files = model.previewFiles
+            let others = files.first == file ? Array(files.dropFirst()) : []
+            AttachmentViewer(file: file, others: others, insets: model.insets) { model.draftPreview = nil }
                 .id(file)
                 .transition(.opacity)
         } else if let item = model.viewedItem {

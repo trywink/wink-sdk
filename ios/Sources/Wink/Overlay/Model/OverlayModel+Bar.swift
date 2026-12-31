@@ -36,14 +36,19 @@ extension OverlayModel {
     /// The bar shows, whole or small, in place of the mark alone.
     var isBarShown: Bool { isOpen || isBarMini }
 
-    /// The bar is folded while the screen is recorded: it has only «Draw» and the mark.
-    var isBarMini: Bool { !isOpen && screenRecording.phase == .recording }
+    /// The folded drawing tools include writing, except while recording a movie.
+    var showsDrawingBar: Bool { !isOpen && isDrawing && screenRecording.phase == .idle }
+
+    var isBarMini: Bool { showsDrawingBar || (!isOpen && screenRecording.phase == .recording) }
 
     /// The buttons are closer together, for a bar that would not fit otherwise.
     var isBarCompact: Bool { barRoom < BarMetrics.height }
 
     /// The bar lies down beside the mark, as it does not even fit with its buttons together.
-    var isBarFlat: Bool { isOpen && mustLieDown }
+    var isBarFlat: Bool {
+        if showsDrawingBar { return barRoom < BarMetrics.compactDrawingHeight }
+        return isOpen && mustLieDown
+    }
 
     private var mustLieDown: Bool { barRoom < BarMetrics.compactHeight }
 
@@ -54,6 +59,8 @@ extension OverlayModel {
 
     var shownBarHeight: CGFloat {
         guard isBarMini else { return openBarHeight }
+        if isBarFlat { return BarMetrics.width }
+        if showsDrawingBar { return isBarCompact ? BarMetrics.compactDrawingHeight : BarMetrics.drawingHeight }
         return isBarCompact ? BarMetrics.compactMiniHeight : BarMetrics.miniHeight
     }
 
@@ -62,13 +69,16 @@ extension OverlayModel {
         let mark = snapped(markPosition).x
         let isOnRight = mark > stage.width / 2
         let room = isOnRight ? mark - insets.left : stage.width - insets.right - mark
-        let roomForButtons = room + BarMetrics.markInset - BarMetrics.margin - BarMetrics.flatRest
-        return min(BarMetrics.buttonSide, roomForButtons / CGFloat(BarMetrics.buttonCount))
+        let roomForButtons = room + BarMetrics.markInset - BarMetrics.margin - flatRest
+        return min(BarMetrics.buttonSide, roomForButtons / flatButtonCount)
     }
 
     var flatBarWidth: CGFloat {
-        BarMetrics.flatRest + CGFloat(BarMetrics.buttonCount) * flatButtonWidth
+        flatRest + flatButtonCount * flatButtonWidth
     }
+
+    private var flatRest: CGFloat { showsDrawingBar ? BarMetrics.flatDrawingRest : BarMetrics.flatRest }
+    private var flatButtonCount: CGFloat { showsDrawingBar ? 3 : CGFloat(BarMetrics.buttonCount) }
 
     /// The height between the top and the bottom of the safe area, less the margins of the bar.
     var wholeBarRoom: CGFloat { stage.height - insets.top - insets.bottom - 2 * BarMetrics.margin }

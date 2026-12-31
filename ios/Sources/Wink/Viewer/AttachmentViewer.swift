@@ -30,7 +30,7 @@ struct AttachmentViewer: View {
                     Button {
                         selectedFile = file
                     } label: {
-                        Text(Self.label(of: file))
+                        Text(Self.label(of: file) + (files.count > 1 ? " \(index + 1)" : ""))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 12)

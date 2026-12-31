@@ -11,8 +11,8 @@ extension OverlayModel {
             return
         }
         let hasComposer = conversationID != nil || (panel == .card && editedItem == nil)
-        guard hasComposer, !voice.hasNote, !state.isHidden, screenRecording.phase == .idle, microphoneAccess.isPossible else { return }
-
+        guard hasComposer, !voice.hasNote, !state.isHidden, screenRecording.phase == .idle else { return }
+        guard canAddFile(inConversation: conversationID), microphoneAccess.isPossible else { return }
         recordingFailure = nil
         // It belongs to the composer that is open. To close it, to hide Wink or to lose the microphone cancels it, even while the user
         // is being asked for permission.

@@ -19,9 +19,11 @@ extension OverlayModel {
 
     /// Returns the conversation that the mark opens in place of the bar, if there is one.
     private func nextConversationID() -> String? {
-        let drawnFrom = drawingConversationID
-        drawingConversationID = nil
-        if let drawnFrom, state.items.contains(where: { $0.id == drawnFrom }) { return drawnFrom }
+        if returnsToDrawingConversation {
+            returnsToDrawingConversation = false
+            if let id = drawingConversationID, state.items.contains(where: { $0.id == id }) { return id }
+        }
+        guard !state.hasStrokes else { return nil }
 
         let asking = state.asking.first { item in
             guard let question = state.openQuestion(in: item.id) else { return false }
@@ -43,10 +45,27 @@ extension OverlayModel {
     ///
     /// Again, closes it.
     func toggleChat() {
-        guard !voiceNoteTakesTouch() else { return }
+        guard !state.isHidden, !isSubmittingCard, !isCapturing, pendingCapture == nil, !voiceNoteTakesTouch() else { return }
         guard anchor != .chat else {
-            closePanel()
+            closeCard()
             return
+        }
+        if screenRecording.phase == .idle {
+            if let id = conversationID ?? cardConversationID, !canUseDrawing(inConversation: id) { return }
+            let thread = drawingConversationID.map { Wink.courier.currentID(of: $0) }
+            if let thread, !state.items.contains(where: { $0.id == thread }) { return }
+            let media = thread.map { replyMedia[$0] ?? CardMedia() } ?? parkedCard?.media
+            let canAdd = thread != nil || parkedCard?.editedItem == nil
+            if state.hasStrokes, canAdd, media?.drawingID != Canvas.drawingID {
+                guard canAddFile(inConversation: thread) else { return }
+                writeAboutDrawing(inConversation: thread)
+                return
+            }
+            stopDrawing()
+            if let thread {
+                if replyMedia[thread] != nil { compose(nil, inConversation: thread) } else { openConversation(thread) }
+                return
+            }
         }
         guard let parkedCard else {
             compose(nil)
@@ -88,30 +107,65 @@ extension OverlayModel {
     /// The strokes stay through any panel, until they are sent, discarded or erased.
     func toggleDrawing() {
         guard !voiceNoteTakesTouch() else { return }
-        isDrawing.toggle()
-        if isDrawing { isOpen = false } else { drawingConversationID = nil }
+        if isDrawing {
+            stopDrawing()
+            return
+        }
+        let owner = cardConversationID ?? conversationID
+        if panel != nil, !canUseDrawing(inConversation: owner) { return }
+        // On wide screens folding the bar also closes the card beside it.
+        if panel == .card, screenRecording.phase == .idle {
+            if let id = cardConversationID {
+                drawingConversationID = id
+            } else {
+                guard parkedCard == nil else { return }
+                parkCard()
+            }
+            closePanel()
+        }
+        isDrawing = true
+        isOpen = false
+    }
+
+    func stopDrawing() {
+        isDrawing = false
+        returnsToDrawingConversation = false
+        if !state.hasStrokes { drawingConversationID = nil }
     }
 
     /// Starts to draw from a conversation.
     ///
     /// The mark goes back to it.
     func startDrawing(inConversation id: String) {
-        guard !voice.isSaving, voice.readyNote == nil, !voice.isRecording else { return }
+        guard !voice.isSaving, voice.readyNote == nil, !voice.isRecording, canUseDrawing(inConversation: id) else { return }
         closePanel()
         drawingConversationID = id
+        returnsToDrawingConversation = true
         isDrawing = true
         isOpen = false
     }
 
+    /// The ink on the canvas belongs to the task where it was drawn.
+    func canUseDrawing(inConversation id: String?) -> Bool {
+        !state.hasStrokes || drawingConversationID == id
+    }
+
     /// Erases the strokes, and folds the bar.
     func eraseStrokes() {
+        if let id = conversationID ?? cardConversationID, !canUseDrawing(inConversation: id) { return }
         clearDrawing()
         isOpen = false
+    }
+
+    /// Sending or discarding a draft in another conversation leaves this drawing intact.
+    func clearDrawing(for id: String?) {
+        if canUseDrawing(inConversation: id) { clearDrawing() }
     }
 
     /// Erases the strokes, and stops drawing.
     func clearDrawing() {
         Canvas.erase()
+        returnsToDrawingConversation = false
         isDrawing = false
         drawingConversationID = nil
     }

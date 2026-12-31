@@ -21,6 +21,11 @@ enum BarMetrics {
     /// How tall it is while it is folded and the screen is recorded.
     static let miniHeight: CGFloat = 188
     static let compactMiniHeight: CGFloat = 166
+    /// Writing adds one button to the drawing tools, with the same gap as the eraser.
+    static let drawingHeight: CGFloat = miniHeight + buttonSide + 4
+    static let compactDrawingHeight: CGFloat = compactMiniHeight + compactButtonHeight
+    /// The folded bar has one group, one gap and the mark.
+    static let flatDrawingRest: CGFloat = 2 * 4 + 2 * 4 + 6 + markSide
     static let width: CGFloat = 72
     /// Between the open bar and the safe area or the keyboard.
     static let margin: CGFloat = 8

@@ -187,6 +187,10 @@ extension OverlayModel {
 
 extension OverlayModel {
     func closePanel() {
+        // The mark and Inbox can also close a card on a wide screen.
+        let canPark = parkedCard == nil && keptCard == nil && (recordingCard == nil || isRecording)
+        let hasDraft = attachment != nil || (isRecording && !text.isEmpty)
+        if panel == .card, editedItem == nil, cardConversationID == nil, canPark, hasDraft { parkCard() }
         clearCard()
         panel = nil
     }

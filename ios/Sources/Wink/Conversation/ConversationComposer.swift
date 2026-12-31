@@ -33,7 +33,24 @@ struct ConversationComposer: View {
                 VoiceActions(model: model, voice: voice, isInConversation: true)
             } else {
                 if voice.hasFailedToSend { VoiceSendFailure() }
-                field
+                if let media = model.replyMedia[item.id], let first = media.files.first {
+                    HStack(spacing: 8) {
+                        Button {
+                            isWriting.wrappedValue = false
+                            model.compose(nil, inConversation: item.id)
+                        } label: {
+                            AttachmentThumbnail(file: first)
+                                .badge(.count(media.files.count > 1 ? media.files.count : 0), diameter: 18, inset: 5)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("wink.draft-attachment")
+                        .accessibilityLabel(L("View") + " · " + AttachmentViewer.label(of: first))
+                        .accessibilityValue(Text(verbatim: String(media.files.count)))
+                        field
+                    }
+                } else {
+                    field
+                }
                 if let note = voice.readyNote { noteActions(note) } else { tools }
             }
         }
@@ -94,7 +111,8 @@ extension ConversationComposer {
             if state.handles.voice, model.screenRecording.phase == .idle { voiceButton }
             Spacer(minLength: 8)
             CharacterBalance(text: words.wrappedValue).padding(.trailing, 4)
-            sendButton(isEnabled: Wink.canReply && wordsFit && hasWords) { model.sendReply(in: item.id) }
+            let hasMessage = hasWords || model.replyMedia[item.id] != nil
+            sendButton(isEnabled: Wink.canReply && wordsFit && hasMessage) { model.sendReply(in: item.id) }
         }
     }
 

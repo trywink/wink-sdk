@@ -11,8 +11,7 @@ extension OverlayModel {
             editedItem: editedItem,
             answeredItem: answeredItem,
             conversationID: cardConversationID,
-            attachment: attachment,
-            attachmentDetails: attachmentDetails,
+            media: cardMedia,
             note: voice.readyNote
         )
     }
@@ -20,19 +19,25 @@ extension OverlayModel {
     /// Opens the card, with the words of the one that waited (``keptCard``) if there is one.
     ///
     /// - Parameters:
-    ///   - file: The capture or the recording that goes with the words, in place of the one that the card had.
+    ///   - file: The new capture or recording, if there is one.
     ///   - details: What the agent is told of it.
     ///   - conversationID: The task whose conversation it was made from. The card writes to it, with the words of its composer.
     func compose(_ file: URL?, details: AttachmentDetails? = nil, inConversation conversationID: String? = nil) {
-        attachment = file
-        attachmentDetails = details
+        let id = (conversationID ?? keptCard?.conversationID).map { Wink.courier.currentID(of: $0) }
+        var media = keptCard?.media ?? id.flatMap { replyMedia[$0] } ?? CardMedia()
+        if let file {
+            if keptCard?.editedItem != nil { media = CardMedia() }
+            media.add(file, details: details, drawing: state.hasStrokes ? Canvas.drawingID : nil)
+        }
+        cardMedia = media
+        if let id { replyMedia[id] = nil }
         editedItem = keptCard?.editedItem
         answeredItem = keptCard?.answeredItem
-        cardConversationID = (conversationID ?? keptCard?.conversationID).map { Wink.courier.currentID(of: $0) }
+        cardConversationID = id
         let replyText = cardConversationID.flatMap { replyTexts[$0] }
         text = keptCard?.text ?? replyText ?? ""
         panel = .card
-        voice.attach(keptCard?.note)
+        voice.attach(keptCard?.note ?? id.flatMap { replyNotes.removeValue(forKey: $0) })
         keptCard = nil
         saveDraft()
     }
@@ -41,8 +46,7 @@ extension OverlayModel {
     ///
     /// Its capture or recording shows, and stays as it is.
     func edit(_ item: QueueItem) {
-        attachment = nil
-        attachmentDetails = nil
+        cardMedia = CardMedia()
         answeredItem = nil
         cardConversationID = nil
         editedItem = item
@@ -52,8 +56,8 @@ extension OverlayModel {
 
     /// Opens the card that waited, as it was.
     func giveBackCard() {
-        guard let keptCard else { return }
-        compose(keptCard.attachment, details: keptCard.attachmentDetails)
+        guard keptCard != nil else { return }
+        compose(nil)
     }
 
     /// Puts the card away as it is, until «Chat» opens it again.
@@ -69,21 +73,22 @@ extension OverlayModel {
 extension OverlayModel {
     /// Closes the card at its ✕.
     ///
-    /// A new one with a voice note is put away. While a note is being recorded, it only stops it.
+    /// A new card with files is put away. While a note is being recorded, it only stops it.
     func closeCard() {
         guard panel == .card else { return }
         guard !voice.isTakingNote else {
             tapOutside()
             return
         }
-        if cardConversationID == nil, voice.readyNote != nil { parkCard() }
+        if cardConversationID == nil, editedItem == nil, voice.readyNote != nil { parkCard() }
         leaveCard()
     }
 
     /// Closes the card and deletes what it has, with the strokes.
     func discardCard() {
         guard panel == .card, editedItem == nil, !voice.isTakingNote else { return }
-        clearDrawing()
+        clearDrawing(for: cardConversationID)
+        cardMedia = CardMedia()
         voice.discardPending()
         text = ""
         leaveCard()
@@ -103,11 +108,11 @@ extension OverlayModel {
         if voice.isRecording { voice.cancel() }
         if panel == .card, let cardConversationID {
             replyTexts[cardConversationID] = text
+            if !cardMedia.files.isEmpty { replyMedia[cardConversationID] = cardMedia }
             if let note = voice.detach() { replyNotes[cardConversationID] = note }
         }
         cardConversationID = nil
-        attachment = nil
-        attachmentDetails = nil
+        cardMedia = CardMedia()
         editedItem = nil
         answeredItem = nil
         text = ""
@@ -117,17 +122,29 @@ extension OverlayModel {
 // MARK: - Its files
 
 extension OverlayModel {
-    /// The file that the card shows: its own, or that of the instruction it changes.
-    var shownAttachment: URL? {
-        if let attachment { return attachment }
-        guard let editedItem, let name = editedItem.instruction.attachments?.first?.name else { return nil }
-        let folder = Wink.outbox.appendingPathComponent(Wink.courier.currentID(of: editedItem.id))
-        return folder.appendingPathComponent(name)
+    /// The card shows the files it is about to send, or those of the instruction it changes.
+    var shownAttachments: [URL] {
+        guard cardMedia.files.isEmpty, let editedItem else { return cardMedia.files }
+        let currentID = Wink.courier.currentID(of: editedItem.id)
+        let current = state.items.first(where: { $0.id == currentID }) ?? editedItem
+        return AttachmentViewer.files(of: current)
+    }
+
+    var shownAttachment: URL? { shownAttachments.first }
+
+    /// The viewer can open each file behind the thumbnail.
+    var previewFiles: [URL] {
+        if let conversationID { return replyMedia[conversationID]?.files ?? [] }
+        return shownAttachments
+    }
+
+    func releaseMedia(_ media: CardMedia) {
+        for file in media.files { releaseDraftFile(file) }
     }
 
     /// Deletes the files of a card that is no longer saved.
     func release(_ card: SavedCard?) {
-        releaseDraftFile(card?.attachment)
+        if let card { releaseMedia(card.media) }
         releaseNote(card?.note)
     }
 
@@ -135,14 +152,17 @@ extension OverlayModel {
     ///
     /// While one takes the place of another, the last stays until the card is sent or discarded.
     func releaseDraftFile(_ file: URL?) {
-        let filesInUse = [attachment, parkedCard?.attachment, keptCard?.attachment, recordingCard?.attachment]
-        guard let file, !filesInUse.contains(file) else { return }
+        guard let file, !cardMedia.files.contains(file) else { return }
+        let saved = [parkedCard, keptCard, recordingCard]
+        guard !saved.contains(where: { $0?.media.files.contains(file) == true }),
+            !replyMedia.values.contains(where: { $0.files.contains(file) })
+        else { return }
         RecordingFile.discardDraft(file, in: Wink.folder)
     }
 
     private func releaseNote(_ note: URL?) {
         let notesInUse = [voice.readyNote, parkedCard?.note, keptCard?.note, recordingCard?.note]
-        guard let note, !notesInUse.contains(note) else { return }
+        guard let note, !notesInUse.contains(note), !replyNotes.values.contains(note) else { return }
         VoiceNote.discard(note)
     }
 }

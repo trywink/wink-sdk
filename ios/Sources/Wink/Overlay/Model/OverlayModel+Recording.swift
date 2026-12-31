@@ -21,14 +21,18 @@ extension OverlayModel {
         }
         guard screenRecording.phase == .idle, !state.isHidden, !voice.isBusy, voiceRequest == nil, !voiceNoteTakesTouch() else { return }
 
-        if id == nil {
+        // The sidebar has no explicit task. A reply still belongs to the conversation that opened its card.
+        let destination = id ?? openCard?.conversationID
+        guard canUseDrawing(inConversation: destination ?? parkedCard?.conversationID), canAddFile(inConversation: id, movie: true)
+        else { return }
+        if destination == nil {
             recordingCard = openCard ?? parkedCard
             parkedCard = nil
         } else {
             recordingCard = nil
         }
         keptCard = nil
-        recordingConversationID = id
+        recordingConversationID = destination
         isOpen = false
         closePanel()
         markedZone = nil
@@ -69,14 +73,42 @@ extension OverlayModel {
 
     /// Opens the card that waited for the movie, or the conversation that it was for.
     func giveBackRecordingCard() {
-        keptCard = recordingCard
-        recordingCard = nil
-        guard let id = recordingConversationID else {
+        let id = takeRecordingCard()
+        if keptCard != nil {
             giveBackCard()
-            return
+        } else if let id {
+            openConversation(id)
         }
+    }
+
+    /// On both success and cancellation, bring back the original draft with any captures made for it.
+    ///
+    /// A different draft can be on the screen when the movie ends.
+    func takeRecordingCard() -> String? {
+        let id = recordingConversationID
+        let waiting = recordingCard
+        if let current = openCard ?? keptCard ?? parkedCard, belongsToRecording(current) {
+            keptCard = current.including(waiting)
+            if panel != .card { parkedCard = nil }
+        } else {
+            if panel == .card {
+                if cardConversationID == nil { parkCard() }
+                closePanel()
+            } else if let keptCard, keptCard.conversationID == nil {
+                // A capture that was still in progress when the movie stopped.
+                parkedCard = keptCard
+            }
+            keptCard = waiting
+        }
+        recordingCard = nil
         recordingConversationID = nil
-        openConversation(id)
+        return id
+    }
+
+    func belongsToRecording(_ card: SavedCard) -> Bool {
+        card.conversationID == (recordingConversationID ?? recordingCard?.conversationID)
+            && card.editedItem?.id == recordingCard?.editedItem?.id
+            && card.answeredItem?.id == recordingCard?.answeredItem?.id
     }
 
     /// Drops the picture that is on its way: it must never take the place of the movie or of its card.

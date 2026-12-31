@@ -89,6 +89,7 @@ extension OpenBar {
                 Icon(name: "erase", color: state.hasStrokes ? Theme.text : Theme.iconMuted)
             }
             .disabled(!state.hasStrokes)
+            if model.showsDrawingBar { chat }
         }
     }
 
@@ -112,7 +113,8 @@ extension OpenBar {
 
     private var chat: some View {
         let isSelected = model.anchor == .chat
-        return tool("chat", L("Chat"), label: restingLabel(L("Chat"))) {
+        let name = model.showsDrawingBar ? L("Write a message") : L("Chat")
+        return tool("chat", name, label: restingLabel(name)) {
             model.toggleChat()
         } face: {
             SelectableIcon(name: "chat", isSelected: isSelected)
@@ -149,7 +151,7 @@ extension OpenBar {
 // MARK: - What they are made of
 
 extension OpenBar {
-    /// Two buttons that go together.
+    /// Buttons that go together.
     private func group<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         let isCompact = model.isBarCompact
         let layout = isFlat ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: isCompact ? 0 : 4))

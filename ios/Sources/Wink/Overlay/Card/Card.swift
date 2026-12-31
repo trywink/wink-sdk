@@ -65,7 +65,9 @@ extension Card {
                 .minimumScaleFactor(0.75)
             Spacer(minLength: 8)
             if model.editedItem != nil, Wink.isOffline { OfflineButton(isCompact: true) }
-            if let attachment = model.shownAttachment { preview(of: attachment, label: title) }
+            if let attachment = model.shownAttachment {
+                preview(of: attachment, label: title, count: model.shownAttachments.count)
+            }
             if let note = voice.readyNote { preview(of: note, label: L("Voice note")) }
             CloseButton(identifier: "wink.close-card") { model.closeCard() }
         }
@@ -123,18 +125,20 @@ extension Card {
         return L("Answering \(quote)")
     }
 
-    private func preview(of file: URL, label: String) -> some View {
+    private func preview(of file: URL, label: String, count: Int = 1) -> some View {
         Button {
             guard FileManager.default.fileExists(atPath: file.path) else { return }
             isWriting = false
             model.draftPreview = file
         } label: {
             AttachmentThumbnail(file: file)
+                .badge(.count(count > 1 ? count : 0), diameter: 18, inset: 5)
                 .touchArea(CGSize(width: AttachmentThumbnail.side, height: AttachmentThumbnail.side))
         }
         .buttonStyle(.plain)
         .disabled(voice.isTakingNote)
         .accessibilityLabel(L("View") + " · " + label)
+        .accessibilityValue(Text(verbatim: count > 1 ? String(count) : ""))
         .accessibilityIdentifier("wink.draft-attachment")
     }
 }

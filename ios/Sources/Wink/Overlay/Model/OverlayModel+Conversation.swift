@@ -44,6 +44,12 @@ extension OverlayModel {
     func followNewIDs(_ currentID: (String) -> String) {
         for id in replyTexts.keys where currentID(id) != id { replyTexts[currentID(id)] = replyTexts.removeValue(forKey: id) }
         for id in replyNotes.keys where currentID(id) != id { replyNotes[currentID(id)] = replyNotes.removeValue(forKey: id) }
+        for id in replyMedia.keys where currentID(id) != id {
+            replyMedia[currentID(id)] = replyMedia[id]
+            replyMedia[id] = nil
+        }
+        if let id = drawingConversationID { drawingConversationID = currentID(id) }
+        if let id = recordingConversationID { recordingConversationID = currentID(id) }
         if let id = cardConversationID, currentID(id) != id { cardConversationID = currentID(id) }
         if let id = conversationID, currentID(id) != id {
             isFollowing = true
@@ -76,19 +82,26 @@ extension OverlayModel {
 
         let written = words ?? replyTexts[id] ?? ""
         let reply = written.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard UserText.accepts(written), !reply.isEmpty || note != nil else { return false }
+        let media = words == nil ? replyMedia[id] : nil
+        let files = (media?.files ?? []) + [note].compactMap { $0 }
+        guard UserText.accepts(written), !reply.isEmpty || !files.isEmpty, canSendFiles(files) else { return false }
 
         let replyID = Wink.reply(
             to: id,
             reply,
-            attachments: note.map { [$0] } ?? [],
+            attachments: files,
+            view: media?.details?.view,
+            recording: media?.details?.recording,
             answers: questionID ?? state.openQuestion(in: id)?.id,
             option: option
         )
         guard replyID != nil else { return false }
 
-        if words == nil { replyTexts[id] = "" }
-        clearDrawing()
+        if words == nil {
+            replyTexts[id] = ""
+            replyMedia[id] = nil
+            clearDrawing(for: id)
+        }
         sentReplyCount += 1
         state.refresh()
         return true
@@ -97,8 +110,9 @@ extension OverlayModel {
     /// Deletes what the composer of a conversation has, with the strokes.
     func discardReply(_ id: String) {
         guard conversationID == id, !voice.isTakingNote else { return }
-        clearDrawing()
+        clearDrawing(for: id)
         voice.discardPending()
+        replyMedia[id] = nil
         replyTexts[id] = ""
     }
 }
