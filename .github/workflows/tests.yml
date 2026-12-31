@@ -17,8 +17,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  swift:
-    name: Swift package
+  swift-iphone:
+    name: Swift on iPhone
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test it in an iOS simulator
+        run: >-
+          xcodebuild test -scheme Wink-Package -destination 'platform=iOS Simulator,name=iPhone 17'
+          -parallel-testing-enabled NO -collect-test-diagnostics never
+
+  swift-ipad:
+    name: Swift on iPad
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the tablet layout in its own simulator
+        run: >-
+          xcodebuild test -scheme Wink-Package -destination 'platform=iOS Simulator,name=iPad (A16)'
+          -parallel-testing-enabled NO -collect-test-diagnostics never -only-testing:WinkTests
+
+  swift-macos:
+    name: Swift on macOS, iOS device and Mac Catalyst
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -31,14 +61,6 @@ jobs:
         run: xcrun swift-format lint --parallel --recursive --strict Package.swift ios/Sources ios/Tests scripts
       - name: Test the package on macOS
         run: swift test --no-parallel
-      - name: Test it in an iOS simulator
-        run: >-
-          xcodebuild test -scheme Wink-Package -destination 'platform=iOS Simulator,name=iPhone 17'
-          -parallel-testing-enabled NO -collect-test-diagnostics never
-      - name: Test the tablet layout in its own simulator
-        run: >-
-          xcodebuild test -scheme Wink-Package -destination 'platform=iOS Simulator,name=iPad (A16)'
-          -parallel-testing-enabled NO -collect-test-diagnostics never -only-testing:WinkTests
       - name: Compile it for a device
         run: xcodebuild build -quiet -scheme Wink-Package -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO
       # The tests that draw need an app, and a package has none on a Mac.
@@ -47,6 +69,25 @@ jobs:
           xcodebuild test -scheme Wink-Package -destination 'platform=macOS,variant=Mac Catalyst'
           -only-testing:WinkTests/OverlayKeyTests '-only-testing:WinkTests/aMacNeedsADebugBuildSignedToRun()'
           CODE_SIGN_IDENTITY=-
+
+  swift:
+    name: Swift package
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [swift-iphone, swift-ipad, swift-macos]
+    steps:
+      - name: Require every Swift job
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os
+          jobs = json.loads(os.environ["RESULTS"])
+          expected = {"swift-iphone", "swift-ipad", "swift-macos"}
+          if set(jobs) != expected or any(job["result"] != "success" for job in jobs.values()):
+              raise SystemExit("Swift tests incomplete: " + str({key: job["result"] for key, job in jobs.items()}))
+          PY
 
   web:
     name: Web packages
