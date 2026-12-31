@@ -19,6 +19,21 @@ import WinkSealed
     #expect(sent.files == Dictionary(uniqueKeysWithValues: names.map { ($0, Data($0.utf8)) }))
 }
 
+@MainActor @Test func courierEnforcesEnvelopeFileLimit() throws {
+    let courier = makeCourier(nil)
+    let folder = scratchFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let files = try (0...Envelope.maxFileCount).map { index in
+        let file = folder.appendingPathComponent("\(index).png")
+        try Data([1]).write(to: file)
+        return file
+    }
+    let id = try #require(courier.send(text: "At limit", attachments: Array(files.dropLast())))
+    #expect(courier.record.instruction(id)?.attachments?.count == Envelope.maxFileCount)
+    #expect(courier.send(text: "Over limit", attachments: files) == nil)
+    #expect(courier.record.ids(in: .outbox) == [id])
+}
+
 #if os(macOS)
 extension MediaAdmissionTests {
     @Test(arguments: [false, true])

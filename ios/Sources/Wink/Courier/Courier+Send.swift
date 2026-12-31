@@ -1,5 +1,6 @@
 import Foundation
 import WinkProtocol
+import WinkSealed
 
 /// What the person sends, written in the outbox for the next round.
 extension Courier {
@@ -34,7 +35,7 @@ extension Courier {
         option: Int? = nil,
         roundTrip: UUID? = nil
     ) -> String? {
-        guard UserText.accepts(text) else { return nil }
+        guard files.count <= Envelope.maxFileCount, UserText.accepts(text) else { return nil }
         let refersTo = refersTo.map(currentID(of:))
         let thread = thread.map(currentID(of:))
         if let parent = thread ?? refersTo, WinkProtocol.isValidID(parent), !acceptsMore(parent) { return nil }
