@@ -126,15 +126,12 @@ jobs:
       - name: Install Firefox and WebKit
         working-directory: web
         run: npx playwright install firefox webkit
-      - name: Test the suite checks, the overlay, sealed messages and resuming in three browsers
+      - name: Test one web build across browsers, the overlay and all four host examples
         run: |
           npm ci --prefix scripts/sealed-vectors --no-audit --no-fund
           node --test scripts/parity/web-suite.test.mjs
-          node scripts/parity/web-suite.mjs
-      - name: Exercise HTML, Vite and both Next.js routers in Chrome
-        run: |
           npm ci --prefix scripts/parity/browser --no-audit --no-fund
-          node scripts/parity/browser.mjs
+          node scripts/parity/web-suite.mjs --with-browser
 
   vectors:
     name: Test vectors
