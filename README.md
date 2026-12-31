@@ -20,24 +20,66 @@
 
 ## Get started
 
-Open [Wink](https://trywink.dev/) on your Mac, create a channel and add Wink to your development build.
+[Set up Wink on your Mac](docs/INSTALLATION.md#set-up-your-mac) and create a channel. Then choose your platform.
 
-| Platform | [Installation and requirements](docs/INSTALLATION.md) |
-|---|---|
-| [iOS](docs/INSTALLATION.md#ios) · [Mac Catalyst](docs/INSTALLATION.md#mac-catalyst) | Add the **Wink** Swift package in Xcode and run Debug. |
-| [Web](docs/INSTALLATION.md#web) | Use [Vite](docs/INSTALLATION.md#vite), [Next.js](docs/INSTALLATION.md#nextjs) or [a script tag](docs/INSTALLATION.md#any-other-site). |
-| [Android](docs/INSTALLATION.md#android) | Configure both Gradle repositories and add Wink with `debugImplementation`. |
-| [Unity](docs/INSTALLATION.md#unity) | Add `unity/package.json` from disk in Package Manager and enter Play Mode. |
-| [Unreal Engine](docs/INSTALLATION.md#unreal-engine) | Copy `unreal/Wink` to `Plugins/Wink`, enable it for development and rebuild the editor. |
+### iOS and Mac Catalyst
 
-Android, Unity and Unreal Engine are in preview. Android pairs directly. For connected games, use the [macOS client](docs/INSTALLATION.md#game-client-for-macos) or [Unity WebGL](docs/INSTALLATION.md#unity-webgl).
+In Xcode, choose **File → Add Package Dependencies** and paste this URL.
+
+```text
+https://github.com/trywink/wink-sdk.git
+```
+
+Choose `main`, add **Wink** to your app target and run **Debug** on iOS 26+. For Mac Catalyst, sign with your team and run on macOS 26+.
+
+[iOS setup](docs/INSTALLATION.md#ios) · [Mac Catalyst signing](docs/INSTALLATION.md#mac-catalyst) · [TestFlight](docs/TESTFLIGHT.md)
+
+### Web
+
+With **Vite**, run `npm install -D @trywink/vite` and add `wink()` to your plugins in `vite.config.js` or `vite.config.ts`.
+
+```js
+import wink from '@trywink/vite'
+
+export default { plugins: [wink()] }
+```
+
+For **plain HTML**, [copy the Wink folder](docs/INSTALLATION.md#any-other-site) into your public directory and include this tag only in development.
+
+```html
+<script src="/wink/wink.js"></script>
+```
+
+[Vite](docs/INSTALLATION.md#vite) · [Next.js](docs/INSTALLATION.md#nextjs) · [HTML and other sites](docs/INSTALLATION.md#any-other-site)
+
+### Android · Preview
+
+Copy [`android/maven`](android/maven) to `vendor/wink/maven` beside `settings.gradle.kts`. Add the [two Gradle repositories](docs/INSTALLATION.md#android), then put this in your app’s `dependencies` block.
+
+```kotlin
+debugImplementation("dev.trywink:wink:0.1.0-development")
+```
+
+Run **Debug** on an ARM64 device. Wink adds the button automatically.
+
+### Unity · Preview
+
+In **Window → Package Manager → + → Add package from disk**, select [`unity/package.json`](unity/package.json). Enter **Play Mode** to try a local draft in the Game view.
+
+To send tasks, follow the [macOS](docs/INSTALLATION.md#unity) or [WebGL](docs/INSTALLATION.md#unity-webgl) setup.
+
+### Unreal Engine · Preview
+
+Copy [`unreal/Wink`](unreal/Wink) to `Plugins/Wink` in your C++ project. Add the [development plugin entry](docs/INSTALLATION.md#unreal-engine) to your `.uproject`, rebuild **Development Editor** and press **Play**.
+
+You can try a local draft right away. To send tasks, add the [macOS game client](docs/INSTALLATION.md#game-client-for-macos).
 
 > [!IMPORTANT]
 > **Using Wink at a company?** Read the [license](LICENSE.md) before you start. A company may try Wink for 15 days and then needs a commercial license. Contact [hola@trywink.dev](mailto:hola@trywink.dev). It may not run Wink on a server of its own without our written agreement.
 
 ## Pair your device
 
-1. In Wink on your Mac, open your channel and select **Add device**.
+1. In Wink on your Mac, open your channel and select **Add Device…**.
 2. In your app, open **!** or **Connections**, choose **Wink Cloud** and enter the six digits.
 3. Compare the eight digits on both screens. Confirm on both only if they match.
 

@@ -1,14 +1,14 @@
 # Install Wink SDK
 
-On macOS 26 or later, download **Wink.dmg** from the [release matching your SDK](https://github.com/trywink/wink-sdk/releases) once available. Open the disk image, copy Wink to Applications and follow the setup assistant. Choose a channel for your project. Once your development app is running, choose **Add Device…** in Wink to pair it.
+[iOS](#ios) · [Mac Catalyst](#mac-catalyst) · [Web](#web) · [Android](#android) · [Unity](#unity) · [Unreal Engine](#unreal-engine)
 
-| Platform | Requirements |
-|---|---|
-| [iOS](#ios) · [Mac Catalyst](#mac-catalyst) | Xcode 26.6 or later. Apps can target iOS 17 or later. Wink appears on iOS 26 or macOS 26 and later. |
-| [Web](#web) | HTTPS or localhost. Choose [Vite](#vite), [Next.js](#nextjs) or [any other site](#any-other-site). |
-| [Android](#android) · Preview | Android 9 or later and compile SDK 36 or later. Pairing requires `arm64-v8a`. |
-| [Unity](#unity) · Preview | Unity 2022.3 or later. Connect with the [macOS client](#game-client-for-macos) or a [WebGL development build](#unity-webgl). |
-| [Unreal Engine](#unreal-engine) · Preview | A desktop C++ project. Pairing requires the [macOS client](#game-client-for-macos). |
+## Set up your Mac
+
+1. On macOS 26 or later, download **Wink.dmg** from the [release matching your SDK](https://github.com/trywink/wink-sdk/releases) when available.
+2. Open the disk image, drag **Wink** to **Applications** and open it.
+3. Follow the setup assistant and create or select a channel for your project.
+
+Add the SDK to your development build below. Once the floating button appears, [pair your device](../README.md#pair-your-device) and [send your first task](#your-first-task).
 
 If you work at a company, read the [license](../LICENSE.md) first. A company may try Wink for 15 days and then needs a commercial license. Contact [hola@trywink.dev](mailto:hola@trywink.dev).
 
@@ -126,15 +126,9 @@ Apple explains each type in [App privacy details](https://developer.apple.com/ap
 
 ## Web
 
-| Your site | Follow |
-|---|---|
-| Vite, with React, Vue, Svelte or Solid | [Vite](#vite) |
-| Next.js | [Next.js](#nextjs) |
-| HTML, PHP, Rails, Laravel, Django, WordPress, Angular or anything else | [Any other site](#any-other-site) |
+Choose [Vite](#vite) for a Vite project or [Next.js](#nextjs) for either Next.js router. For plain HTML, Rails, Django, WordPress and other sites, use [one script tag](#any-other-site).
 
-Pairing selects the channel, so no channel, key or address goes in your code.
-
-Wink needs a page on `localhost` or served over HTTPS. At any other address, such as this computer’s on your network, use HTTPS.
+Serve the page on `localhost` or over HTTPS. Pairing selects the channel, so you can leave channel names, keys and server addresses out of your code.
 
 ### Vite
 
@@ -263,7 +257,7 @@ If you no longer trust a page you paired, unpair it from your Wink account or on
 
 ## Android
 
-Use an app with `minSdk` 28 or later and `compileSdk` 36 or later. The connected build uses Wink Transfer for `arm64-v8a`.
+**Preview.** Use an app with `minSdk` 28 or later and `compileSdk` 36 or later. The connected build uses Wink Transfer for `arm64-v8a`.
 
 1. Copy the complete `android/maven` folder to `vendor/wink/maven` beside `settings.gradle.kts`.
 2. In `dependencyResolutionManagement.repositories`, keep Google and Maven Central. Add these two repositories for Wink and Wink Transfer.
@@ -294,11 +288,13 @@ debugImplementation("dev.trywink:wink:0.1.0-development")
 
 4. Run Debug and tap the floating button to pair. No changes to your Activity or Application are needed. Keep Wink out of release builds.
 
-For voice notes, request permission in the app and supply mono PCM audio at 16 kHz with `Wink.voiceSource(source)`. See `android/development/README.md` for the callback and offline builds. For a local preview without pairing or delivery, use `0.1.0` instead.
+For voice notes, request permission in the app and supply mono PCM audio at 16 kHz with `Wink.voiceSource(source)`. See the [Android development guide](../android/development/README.md) for the callback and offline builds. For a local preview without pairing or delivery, use `0.1.0` instead.
 
 ## Unity
 
-1. In Unity 2022.3 or later, open **Window → Package Manager → + → Add package from disk**.
+**Preview.** Requires Unity 2022.3 or later.
+
+1. Open **Window → Package Manager → + → Add package from disk**.
 2. Select `unity/package.json` from the SDK. Enter Play Mode to try the button in the Game view. No scene changes are needed for a local draft.
 3. For pairing on macOS 26 or later, build the [game client](#game-client-for-macos). Import `libWinkClient.dylib` as a native plug-in for development only. For browser builds, follow the [WebGL steps](#unity-webgl) below.
 
@@ -327,11 +323,13 @@ Select `../wink-unity-webgl/package.json` in Package Manager. Enable **Developme
 the full build over HTTPS or localhost. Use the [guarded call above](#unity) to connect.
 Keep `StreamingAssets/Wink/` in the build for attachment compression.
 
-See `unity/README.md` for recording, browser permissions and build settings.
+See the [Unity guide](../unity/README.md) for recording, browser permissions and build settings.
 
 ## Unreal Engine
 
-1. Close the editor. Copy `unreal/Wink` into your C++ project as `Plugins/Wink`.
+**Preview.** Requires a desktop C++ project.
+
+1. Close the editor. Copy `unreal/Wink` into your project as `Plugins/Wink`.
 2. Add this development-only plugin entry to the existing `Plugins` array in your `.uproject`. Keep the target filters so Test and Shipping builds exclude Wink.
 
 ```json
