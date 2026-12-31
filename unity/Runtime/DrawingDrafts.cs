@@ -178,6 +178,9 @@ namespace TryWink
             string path = draft.DrawingPath;
             if (path == null) return;
             pendingRemovals.Insert(0, path);
+            // The pencil can outlive this card. Only the cleanup queue owns
+            // this path now, including while browser persistence is pending.
+            draft.DrawingPath = null;
             MarkRemoval(path);
             RetryRemovals();
         }
@@ -213,7 +216,6 @@ namespace TryWink
                 {
                     if (!ok) return;
                     pendingRemovals.Remove(path);
-                    if (draft.DrawingPath == path) draft.DrawingPath = null;
                     try { PlayerPrefs.DeleteKey(key); PlayerPrefs.Save(); }
                     catch (Exception) { /* An unused marker cannot match another unique file. */ }
                 });

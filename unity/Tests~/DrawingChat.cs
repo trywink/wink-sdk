@@ -32,15 +32,31 @@ public static class DrawingChat
         yield return stroke();
         yield return press("chat");
         Check("Writing", 1, true, 0);
+        string PathOfCard() => (string)Draft().GetType().GetField("DrawingPath", Instance).GetValue(Draft());
+        // A failed browser sync leaves the live card owning its file.
+        // Fail deletion too, and reuse the pencil before the retry fires.
+        var old = System.IO.Path.Combine(UnityEngine.Application.temporaryCachePath, Guid.NewGuid().ToString("N") + ".wink");
+        System.IO.Directory.CreateDirectory(old);
+        Draft().GetType().GetField("DrawingPath", Instance).SetValue(Draft(), old);
         type("Drop");
         yield return press("closeDraft");
         Check("Drawing", 1, false, 0);
+        if (PathOfCard() != null) throw new InvalidOperationException("The pencil still owns a retired path");
+        System.IO.Directory.Delete(old);
+        System.IO.File.WriteAllBytes(old, new byte[] { 1 });
         yield return press("draw");
         yield return press("chat");
         Check("Writing", 1, true, 0);
         type("First");
         yield return outside();
         Check("Actions", 0, false, 1);
+        var next = ((IList)Field("drawings"))[0];
+        string nextFile = (string)next.GetType().GetField("FileName", Instance).GetValue(next);
+        if (nextFile == old) throw new InvalidOperationException("A fresh card reused the retired path");
+        typeof(Wink).GetMethod("RetryRemovals", Instance).Invoke(wink, null);
+        for (int i = 0; i < 120 && ((IList)Field("pendingRemovals")).Count != 0; i++) yield return null;
+        if (System.IO.File.Exists(old) || !System.IO.File.Exists(nextFile))
+            throw new InvalidOperationException("Cleanup must retire only the original drawing");
         yield return press("draw");
         yield return stroke();
         yield return press("chat");
@@ -55,7 +71,6 @@ public static class DrawingChat
         yield return press("inbox");
         yield return press("newest");
         Check("Writing", 0, true, 1, "Second");
-        string PathOfCard() => (string)Draft().GetType().GetField("DrawingPath", Instance).GetValue(Draft());
         string file = PathOfCard();
         if (!System.IO.File.Exists(file)) throw new InvalidOperationException("Reopening removed the recovery copy");
         type("Updated");
