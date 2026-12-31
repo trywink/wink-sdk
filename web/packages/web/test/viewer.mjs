@@ -249,25 +249,34 @@ async function viewing(t) {
 const near = (a, b, by = 3) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 
 test("a double tap enlarges a capture and puts it back; so does a double click", async t => {
-  const { page, box, isOpen } = await viewing(t),
+  const { page, cdp, box, isOpen } = await viewing(t),
     was = await box();
-  const tap = () => page.touchscreen.tap(195, 380);
-  await tap();
-  await tap();
+  // Chrome receives real touch events. Their spacing must not depend on runner load
+  // or on how long a round trip over the debugging connection takes.
+  async function taps(gap) {
+    const end = Date.now() / 1000;
+    for (const time of [end - gap, end]) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x: 195, y: 380, id: 0 }],
+        timestamp: time - 0.04,
+      });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: time });
+    }
+  }
+  await taps(0.15);
   let now = await box();
   near(now.width, was.width * 2.5);
   near(now.x + now.width / 2, 195);
   // Safari's rule, which Chrome does not have: over a frame that takes no touch, something of Wink's own must.
   assert.equal(await page.locator(".viewer").evaluate(e => e.getRootNode().elementFromPoint(195, 380).localName), "canvas");
-  await tap();
-  await tap();
+  await taps(0.15);
   now = await box();
   near(now.width, was.width);
   near(now.x, was.x);
   near(now.y, was.y);
-  await tap();
   await page.waitForTimeout(500);
-  await tap();
+  await taps(0.5);
   near((await box()).width, was.width); // two taps apart are not a double one
   await page.waitForTimeout(400);
   await page.mouse.dblclick(195, 380);
