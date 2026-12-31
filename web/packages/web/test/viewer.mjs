@@ -588,3 +588,39 @@ test("failed drawing storage warns before reload and keeps the complete draft in
   await send(page, "Keep this");
   assert.match(await page.evaluate(() => window.delivered["Keep this"].get("strokes.svg").text()), /M100.0 300.0L/);
 });
+
+for (const action of ["send", "discard"])
+  test("a failed local delete after " + action + " retries without restoring or sending twice", async t => {
+    const page = await open(t, "<!doctype html><title>Delete</title>");
+    const press = name => opt(page, name).click();
+    await press("mark");
+    await press("draw");
+    await page.mouse.click(100, 300);
+    await press("chat");
+    await page.locator(".compose textarea").fill("Once");
+    await page.evaluate(() => {
+      const remove = IDBObjectStore.prototype.delete;
+      window.tries = 0;
+      IDBObjectStore.prototype.delete = function (key) {
+        if (String(key).startsWith("draft:drawing:")) {
+          window.tries++;
+          throw new DOMException("Blocked", "UnknownError");
+        }
+        return remove.call(this, key);
+      };
+    });
+    await press(action);
+    await page.locator(".record-error").filter({ hasText: "retry" }).waitFor();
+    await page.waitForFunction(() => window.tries >= 2);
+    assert.equal(await page.evaluate(() => __overlay.rows().length), action === "send" ? 1 : 0);
+    await page.reload();
+    await load(page);
+    await page.waitForFunction(async () => !(await __overlay.store.keys()).some(key => key.startsWith("draft:drawing:")));
+    await press("mark");
+    await press("queue");
+    await page.locator(".sheet.shown").waitFor();
+    assert.equal(await page.locator(".row.draft").count(), 0);
+    assert.equal(await page.locator(".compose.shown").count(), 0);
+    assert.equal(await page.evaluate(() => __overlay.rows().length), action === "send" ? 1 : 0);
+    assert.equal(await page.evaluate(() => window.delivered), undefined);
+  });

@@ -5,9 +5,10 @@ import { c } from "./config.js";
 import { showNotice } from "./notice.js";
 import { L } from "./text.js";
 import { render } from "./render.js";
-import { store } from "./store.js";
+import { forgetLocal, readLocal, store } from "./store.js";
 
 const prefix = "draft:drawing:";
+const removal = key => "wink-remove-" + key;
 const drafts = new Map();
 const writing = new Map();
 let loading;
@@ -25,6 +26,7 @@ async function readDrawings() {
   await Promise.all(
     keys.map(async key => {
       const item = await store.get(key);
+      if (item?.removed || readLocal(removal(key))) return forgetDrawing(key);
       if (item?.key !== key || drafts.has(key) || writing.has(key)) return;
       if (item.bytes) item.pending.files = item.bytes.map(([name, type, data]) => [name, new Blob([data], { type })]);
       delete item.bytes;
@@ -37,7 +39,27 @@ async function readDrawings() {
 export function forgetDrawing(key) {
   drafts.delete(key);
   writing.delete(key);
-  return store.del(key);
+  // Remember the intent synchronously, including a reload during the transaction.
+  try {
+    localStorage.setItem(removal(key), "1");
+  } catch {
+    // When site storage is blocked, try replacing the stale record on failure.
+  }
+  return removeDrawing(key);
+}
+
+// Cleanup never goes through Send, even when resumed on another page load.
+async function removeDrawing(key, delay = 1000) {
+  try {
+    await store.remove(key);
+    forgetLocal(removal(key));
+  } catch {
+    if (delay === 1000) {
+      showNotice(L("Couldn’t remove the local draft. Wink will retry."));
+      if (!readLocal(removal(key))) await store.commit(key, { removed: true }).catch(() => {});
+    }
+    setTimeout(() => removeDrawing(key, Math.min(delay * 2, 60000)), delay);
+  }
 }
 
 export function saveDrawing({ channel, pending, words, thread, answer, key }, archived) {

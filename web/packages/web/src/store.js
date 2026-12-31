@@ -57,6 +57,8 @@ export const store = {
     run("readonly", files => files.get(key))
       .then(value => value || memory.get(key))
       .catch(() => memory.get(key)),
+  // Removing a sent or discarded draft must report transaction failures.
+  remove: key => run("readwrite", files => files.delete(key), { durability: "strict" }, true),
   del: key => {
     memory.delete(key);
     return run("readwrite", files => files.delete(key)).catch(() => {});
