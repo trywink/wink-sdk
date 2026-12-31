@@ -697,7 +697,7 @@ namespace TryWink
                 return item.state == "question" ? Mathf.Max(42, body + (shortThread ? 20 : 24)) : Mathf.Max(shortThread ? 42 : 50, Mathf.Ceil(field.CalcHeight(new GUIContent(Body(item)), width - 24)) + (shortThread ? 20 : 24));
             }
             foreach (var line in lines) rows += Height(line);
-            string message = submitting ? "Sending…" : notice.Length > 0 ? notice : !detail && info.Notice.Length > 0 ?
+            string message = pendingRemovals.Count > 0 ? RemovalNotice : submitting ? "Sending…" : notice.Length > 0 ? notice : !detail && info.Notice.Length > 0 ?
                 info.Notice : info.Outdated && Paired ? "Update needed" : "";
             float messageHeight = message.Length == 0 ? 0 : Mathf.Min(54, Mathf.Max(18, Mathf.Ceil(statusText.CalcHeight(new GUIContent(message), width)))) + 8;
             string TabName(int i) => i == 0 ? "All" : i == 1 ? "To send" : "In progress";

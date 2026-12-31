@@ -102,6 +102,12 @@ namespace TryWink
                 Array.Sort(paths, StringComparer.Ordinal);
                 foreach (string path in paths)
                 {
+                    if (pendingRemovals.Contains(path)) continue;
+                    if (PlayerPrefs.HasKey(RemovalKey(path)))
+                    {
+                        pendingRemovals.Add(path);
+                        continue;
+                    }
                     try
                     {
                         using var reader = new BinaryReader(File.OpenRead(path));
@@ -151,28 +157,68 @@ namespace TryWink
 #if UNITY_WEBGL && !UNITY_EDITOR
             int result = NativeClient.SyncPictures();
             if (result == 2) return;
-            if (syncAgain) { syncAgain = false; return; }
 #else
             int result = 1;
 #endif
+            if (syncAgain) { syncAgain = false; return; }
             var finish = pictureSync;
             pictureSync = null;
             finish(result == 1);
         }
 
-        // Reopening takes the row out of the list, but the file still owns
-        // the last complete version until explicit discard or queue admission.
+        // A queue acknowledgement is final. Retain only the opaque file
+        // identity for cleanup, never the message or a callable send action.
+        private readonly List<string> pendingRemovals = new List<string>();
+        private double retryRemovalAt;
+        private const string RemovalNotice = "Could not remove draft. Retrying…";
+        private static string RemovalKey(string path) => "Wink.retire." + Path.GetFileName(path);
+
         private void RetirePicture()
         {
             string path = draft.DrawingPath;
             if (path == null) return;
-            draft.DrawingPath = null;
+            pendingRemovals.Insert(0, path);
+            MarkRemoval(path);
+            RetryRemovals();
+        }
+
+        private static void MarkRemoval(string path)
+        {
+            try
+            {
+                // Keep the tombstone outside the drawings filesystem. A failed
+                // IndexedDB sync must not bring a sent card back on relaunch.
+                string key = RemovalKey(path);
+                if (!PlayerPrefs.HasKey(key)) PlayerPrefs.SetInt(key, 1);
+                PlayerPrefs.Save();
+            }
+            catch (Exception) { /* Still try to remove the source if preferences are full. */ }
+        }
+
+        private void RetryRemovals()
+        {
+            if (pendingRemovals.Count == 0 || pictureSync != null) return;
+            retryRemovalAt = Time.realtimeSinceStartupAsDouble + 5;
+            string path = pendingRemovals[0];
+            // A permanently inaccessible file must not block later removals.
+            pendingRemovals.RemoveAt(0);
+            pendingRemovals.Add(path);
+            string key = RemovalKey(path);
+            if (!PlayerPrefs.HasKey(key)) MarkRemoval(path);
             try
             {
                 File.Delete(path);
-                SyncPictures(ok => { if (!ok) notice = "Could not remove draft"; });
+                if (Directory.Exists(path)) return;
+                SyncPictures(ok =>
+                {
+                    if (!ok) return;
+                    pendingRemovals.Remove(path);
+                    if (draft.DrawingPath == path) draft.DrawingPath = null;
+                    try { PlayerPrefs.DeleteKey(key); PlayerPrefs.Save(); }
+                    catch (Exception) { /* An unused marker cannot match another unique file. */ }
+                });
             }
-            catch (Exception) { notice = "Could not remove draft"; }
+            catch (Exception) { /* Keep the retry and its independent notice. */ }
         }
 
         private void ParkPicture(Action then)

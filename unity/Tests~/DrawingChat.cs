@@ -74,8 +74,23 @@ public static class DrawingChat
         yield return press("inbox");
         yield return press("newest");
         Check("Writing", 0, true, 1, "Updated");
+        // Force a real filesystem failure, then recover the original file
+        // and rebuild the index with only the persistent deletion marker.
+        System.IO.File.Move(file, file + ".held");
+        System.IO.Directory.CreateDirectory(file);
         yield return press("closeDraft");
-        if (System.IO.File.Exists(file)) throw new InvalidOperationException("Close kept a discarded card");
+        var pending = (IList)Field("pendingRemovals");
+        if (!pending.Contains(file)) throw new InvalidOperationException("Close forgot a failed deletion");
+        System.IO.Directory.Delete(file);
+        System.IO.File.Move(file + ".held", file);
+        pending.Clear();
+        typeof(Wink).GetMethod("UnloadPictures", Instance).Invoke(wink, null);
+        typeof(Wink).GetMethod("LoadPictures", Instance).Invoke(wink, null);
+        Check("Actions", 0, false, 1);
+        if (!pending.Contains(file)) throw new InvalidOperationException("Restart forgot the pending deletion");
+        typeof(Wink).GetMethod("RetryRemovals", Instance).Invoke(wink, null);
+        for (int i = 0; i < 120 && pending.Count != 0; i++) yield return null;
+        if (pending.Count != 0 || System.IO.File.Exists(file)) throw new InvalidOperationException("Retry kept a discarded card");
         yield return press("inbox");
         yield return press("newest");
         Check("Writing", 0, true, 0, "First");

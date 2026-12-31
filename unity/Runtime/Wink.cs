@@ -593,7 +593,8 @@ namespace TryWink
             Accessible("fold", exit, "Close Wink", Fold);
             if (GUI.Button(exit, GUIContent.none, GUIStyle.none)) Fold();
             Picture(exit, left ? closeLeft : close);
-            if (failed) { tip = "Capture unavailable"; tipSource = RectOf(bar.Button(Bar.Tool.Capture)); }
+            if (pendingRemovals.Count > 0) { tip = RemovalNotice; tipSource = RectOf(bar.Button(Bar.Tool.Inbox)); }
+            else if (failed) { tip = "Capture unavailable"; tipSource = RectOf(bar.Button(Bar.Tool.Capture)); }
             if (tip != null)
             {
                 float w = label.CalcSize(new GUIContent(tip)).x + 20;

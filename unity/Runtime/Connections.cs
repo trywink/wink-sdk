@@ -229,6 +229,7 @@ namespace TryWink
         private void Update()
         {
             PollPictures();
+            if (pendingRemovals.Count > 0 && Time.realtimeSinceStartupAsDouble >= retryRemovalAt) RetryRemovals();
             if (activityPending) SyncActivity();
             MovieUpdate();
             VoiceUpdate();
