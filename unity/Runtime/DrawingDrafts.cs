@@ -1,0 +1,255 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace TryWink
+{
+    public sealed partial class Wink
+    {
+        private void DropPicture()
+        {
+            if (thumbnailTexture) Destroy(thumbnailTexture);
+            if (frame) Destroy(frame);
+            frame = thumbnailTexture = null;
+        }
+
+        private void WriteCard()
+        {
+            confirm = false;
+            if (draft.NeedsPicture)
+            {
+                if (draft.BeginCapture()) StartCoroutine(TakeFrame(false, review: true));
+                return;
+            }
+            if (!draft.Annotated && draft.Lines.Count > 0)
+            {
+                ReviewPicture(new Rect(0, 0, frame.width, frame.height));
+                return;
+            }
+            requestFocus = true;
+            draft.Write();
+        }
+
+        // Bake once, on a clean frame. Keep the samples separately only until
+        // close, so the pencil can continue without capturing the overlay.
+        private void ReviewPicture(Rect bounds)
+        {
+            try
+            {
+                var painted = PaintedFrame(bounds);
+                DropPicture();
+                frame = painted;
+                draft.Review();
+                requestFocus = true;
+            }
+            catch (Exception) { failed = true; }
+        }
+
+        private sealed class Drawing
+        {
+            internal string FileName, Text, Thread, Question;
+            internal Texture2D Preview;
+
+            internal void ShowThumbnail(Rect rect)
+            {
+                if (Event.current.type != EventType.Repaint) return;
+                if (!Preview)
+                {
+                    try
+                    {
+                        using var reader = new BinaryReader(File.OpenRead(FileName));
+                        if (reader.ReadInt32() != 1) return;
+                        reader.ReadString();
+                        reader.ReadString();
+                        reader.ReadString();
+                        int size = reader.ReadInt32();
+                        if (size <= 0 || size > 65536) return;
+                        Preview = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                        if (!Preview.LoadImage(reader.ReadBytes(size), true)) Destroy(Preview);
+                    }
+                    catch (IOException) { return; }
+                }
+                if (Preview) Picture(rect, Preview);
+            }
+        }
+
+        private readonly List<Drawing> drawings = new List<Drawing>();
+        private string drawingFolder;
+
+        private void UnloadPictures()
+        {
+            foreach (var item in drawings) if (item.Preview) Destroy(item.Preview);
+            drawings.Clear();
+            drawingFolder = null;
+        }
+
+        private void LoadPictures()
+        {
+            if (!Paired || info.Channel.Length == 0) return;
+            string scope = client.DrawingScope + "\n" + info.Channel;
+            using var hash = System.Security.Cryptography.SHA256.Create();
+            string folder = Path.Combine(Application.persistentDataPath, "Wink", "Drawings",
+                BitConverter.ToString(hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(scope))).Replace("-", ""));
+            if (folder == drawingFolder) return;
+            UnloadPictures();
+            drawingFolder = folder;
+            if (!Directory.Exists(folder)) return;
+            try
+            {
+                var paths = Directory.GetFiles(folder, "*.wink");
+                Array.Sort(paths, StringComparer.Ordinal);
+                foreach (string path in paths)
+                {
+                    try
+                    {
+                        using var reader = new BinaryReader(File.OpenRead(path));
+                        if (reader.ReadInt32() != 1) continue;
+                        drawings.Insert(0, new Drawing { FileName = path, Text = reader.ReadString(),
+                            Thread = reader.ReadString(), Question = reader.ReadString() });
+                    }
+                    catch (IOException) { /* Skip incomplete files. */ }
+                }
+            }
+            catch (Exception) { notice = "Could not read drafts"; drawingFolder = null; }
+        }
+
+        private void ForgetPictures()
+        {
+            var folder = drawingFolder;
+            UnloadPictures();
+            if (folder == null) return;
+            try
+            {
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+                SyncPictures();
+            }
+            catch (Exception) { notice = "Could not remove drafts"; }
+            drawingFolder = null;
+        }
+
+        private static void SyncPictures()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (!NativeClient.SyncPictures()) throw new IOException();
+#endif
+        }
+
+        private bool ParkPicture()
+        {
+            LoadPictures();
+            if (!Paired || info.Channel.Length == 0 || drawingFolder == null)
+            {
+                draftError = "Connect to save a draft";
+                return false;
+            }
+            string temporary = null;
+            try
+            {
+                Directory.CreateDirectory(drawingFolder);
+                var item = new Drawing { FileName = Path.Combine(drawingFolder, DateTime.UtcNow.Ticks + "-" + Guid.NewGuid().ToString("N") + ".wink"),
+                    Thread = mediaThread ?? "", Question = mediaQuestion ?? "", Text = draft.Text };
+                temporary = item.FileName + ".tmp";
+                using (var writer = new BinaryWriter(File.Create(temporary)))
+                {
+                    writer.Write(1);
+                    writer.Write(item.Text);
+                    writer.Write(item.Thread);
+                    writer.Write(item.Question);
+                    var preview = draft.HasFrame ? Thumbnail().EncodeToPNG() : Array.Empty<byte>();
+                    writer.Write(preview.Length);
+                    writer.Write(preview);
+                    writer.Write(draft.MediaKind);
+                    var voice = draft.Narration ?? Array.Empty<byte>();
+                    writer.Write(voice.Length);
+                    writer.Write(voice);
+                    writer.Write(draft.HasFrame ? Attachment() : draft.Media ?? Array.Empty<byte>());
+                }
+                File.Move(temporary, item.FileName);
+                SyncPictures();
+                drawings.Insert(0, item);
+            }
+            catch (Exception)
+            {
+                try { if (temporary != null) File.Delete(temporary); } catch (Exception) { }
+                draftError = "Could not save draft";
+                return false;
+            }
+            if (InReply) conversation.Discard(mediaThread, mediaKey);
+            Clear();
+            draft = new Draft();
+            draft.Toggle();
+            return true;
+        }
+
+        private void ResumePicture(Drawing item)
+        {
+            if (sheet != Sheet.Inbox || thread != null || tab != 0 || !CanAct || InReply ||
+                !drawings.Contains(item) || previewTask != null || info.Channel.Length == 0) return;
+            bool reply = item.Thread.Length != 0;
+            if (reply && !entries.Exists(e => e.Main && e.id == item.Thread && Conversation.CanResume(e)))
+            { notice = "Conversation unavailable"; return; }
+            if (draft.NeedsPicture) { notice = "Finish your drawing first"; return; }
+            var restored = new Draft { Text = item.Text };
+            Texture2D image = null;
+            try
+            {
+                using (var reader = new BinaryReader(File.OpenRead(item.FileName)))
+                {
+                    if (reader.ReadInt32() != 1 || reader.ReadString() != item.Text || reader.ReadString() != item.Thread ||
+                        reader.ReadString() != item.Question) throw new InvalidDataException();
+                    int size = reader.ReadInt32();
+                    if (size < 0 || size > 65536) throw new InvalidDataException();
+                    reader.BaseStream.Position += size;
+                    int kind = reader.ReadInt32(), length = reader.ReadInt32();
+                    if (length < 0 || length > 1000000) throw new InvalidDataException();
+                    var voice = reader.ReadBytes(length);
+                    var data = reader.ReadBytes(checked((int)(reader.BaseStream.Length - reader.BaseStream.Position)));
+                    if (kind != 0)
+                    {
+                        if (!restored.Attach(data, kind)) throw new InvalidDataException();
+                    }
+                    else if (data.Length > 0)
+                    {
+                        image = new Texture2D(2, 2, TextureFormat.RGB24, false);
+                        if (!image.LoadImage(data)) throw new InvalidDataException();
+                        restored.BeginCapture();
+                        restored.FinishCapture(true, false);
+                    }
+                    if (length > 0 && !restored.Attach(voice, 1)) throw new InvalidDataException();
+                    restored.Write();
+                }
+                if (!reply && draft.HasContent && !ParkPicture()) throw new IOException();
+                File.Delete(item.FileName);
+                SyncPictures();
+            }
+            catch (Exception)
+            {
+                if (image) Destroy(image);
+                restored.Clear();
+                notice = "Could not restore draft";
+                return;
+            }
+            if (item.Preview) Destroy(item.Preview);
+            drawings.Remove(item);
+            if (reply)
+            {
+                savedDraft = draft;
+                savedFrame = frame;
+                savedThumbnail = thumbnailTexture;
+                mediaThread = item.Thread;
+                mediaQuestion = item.Question;
+                // Never remove newer text or voice from this thread on send.
+                mediaKey = "drawing-" + Path.GetFileName(item.FileName);
+            }
+            draft = restored;
+            frame = image;
+            thumbnailTexture = null;
+            scroll = default;
+            draftError = notice = "";
+            Show(Sheet.None);
+        }
+    }
+}
+#endif

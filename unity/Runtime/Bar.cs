@@ -23,7 +23,7 @@ namespace TryWink
 
         internal readonly bool Flat, Compact;
         internal readonly float X, Y, Width, Height;
-        private readonly bool reverse;
+        private readonly bool reverse, mini;
         private readonly float button, gap, pad;
 
         internal readonly struct Bounds
@@ -88,8 +88,9 @@ namespace TryWink
             }
         }
 
-        internal Bar(float width, float height, bool left, float markY)
+        internal Bar(float width, float height, bool left, float markY, bool mini = false)
         {
+            this.mini = mini;
             Flat = height < 352 + 16;
             Compact = !Flat && height < 420 + 16;
             reverse = Flat ? left : markY <= height / 2;
@@ -99,6 +100,12 @@ namespace TryWink
             button = Flat ? Math.Min(48, (width - 20 - fixedSpace) / 6) : Compact ? 44 : 48;
             Width = Flat ? fixedSpace + 6 * button : 72;
             Height = Flat ? 72 : Compact ? 352 : 420;
+            if (mini)
+            {
+                button = Compact ? 44 : 48;
+                Width = Flat ? 230 : 72;
+                Height = Flat ? 72 : Compact ? 210 : 240;
+            }
             X = left ? Center - 36 : width - Width - (Center - 36);
             Y = Math.Max(8, Math.Min(height - Height - 8, markY - (reverse ? 36 : Height - 36)));
         }
@@ -109,11 +116,18 @@ namespace TryWink
 
         private float Pair => 2 * (button + pad) + (Compact || Flat ? 0 : 4);
         private float Offset(float start, float length) => reverse ? (Flat ? Width : Height) - start - length : start;
-        internal Bounds Group(bool second) => At(Offset(8 + (second ? Pair + gap : 0), Pair), Pair, 56);
+        private float Tools => Pair + button + (Compact || Flat ? 0 : 4);
+        internal Bounds Group(bool second) => mini ? At(Offset(4, Tools), Tools, 56) :
+            At(Offset(8 + (second ? Pair + gap : 0), Pair), Pair, 56);
 
         internal Bounds Button(Tool tool)
         {
             int index = (int)tool;
+            if (mini)
+            {
+                if (tool == Tool.Close) return At(reverse ? 4 : (Flat ? Width : Height) - 68, 64, 64);
+                return At(Offset(4, Tools) + pad + (index - (int)Tool.Draw) * (button + (Compact || Flat ? 0 : 4)), button, 48);
+            }
             if (tool == Tool.Close) return At(reverse ? 8 : (Flat ? Width : Height) - 64, 56, 56);
             float start = index < 4
                 ? Offset(8 + (index / 2) * (Pair + gap), Pair) + pad + (index % 2) * (button + (Flat || Compact ? 0 : 4))

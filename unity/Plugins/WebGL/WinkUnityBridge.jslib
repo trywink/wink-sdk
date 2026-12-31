@@ -1,5 +1,13 @@
 // Synchronous ABI over asynchronous browser clients. Never retain a WASM heap view.
 var WinkUnityBridge = {
+  wink_sync_drawings: function () {
+    try {
+      FS.syncfs(false, function (error) {
+        if (error) console.warn("Wink could not persist local drafts");
+      });
+      return 1;
+    } catch (_) { return 0; }
+  },
   $WinkBridge: {
     event: null,
     image: null,
