@@ -29,23 +29,33 @@ from pathlib import Path
 import sys
 
 seen = set()
+logical = set()
 
-def cases(nodes):
+def cases(nodes, parent=None):
     for node in nodes:
         if node["nodeType"] in ("Test Case", "Arguments"):
-            identifier = node["nodeIdentifierURL"]
-            if not identifier or identifier in seen:
+            # Xcode 26 can omit nodeIdentifierURL. Argument labels are scoped
+            # to their test, so the same value in two methods stays distinct.
+            case = node["nodeType"] == "Test Case"
+            key = node["nodeIdentifier"] if case else (parent, node["name"])
+            identifier = node.get("nodeIdentifierURL", key)
+            if not identifier or identifier in seen or key in logical:
                 raise SystemExit(f"Duplicate or empty identifier: {identifier}")
             seen.add(identifier)
+            logical.add(key)
             if node.get("result") != "Passed":
                 raise SystemExit(f"Unsuccessful case: {node['name']}")
-            if node["nodeType"] == "Test Case":
-                yield node["nodeIdentifier"]
-        yield from cases(node.get("children", []))
+            if case:
+                yield key
+        yield from cases(node.get("children", []), node.get("nodeIdentifier", parent))
 
 def inventory(phase):
     data = json.loads((Path(sys.argv[1]) / (phase + ".json")).read_text())
+    before = len(seen)
     names = list(cases(data["testNodes"]))
+    arguments = len(seen) - before - len(names)
+    if arguments < {"parallel": 199, "serial": 6}[phase]:
+        raise SystemExit(f"Missing parameterized cases in {phase}: {arguments}")
     print(f"{phase}: {len(names)} cases")
     return names
 
