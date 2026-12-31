@@ -17,8 +17,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  swift:
-    name: Swift package
+  # One simulator worker per job. Swift Testing can schedule independent suites
+  # within it. Suites sharing the overlay still take turns via sharesWink.
+  swift-iphone:
+    name: Swift on iPhone
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test it in an iOS simulator
+        run: bash scripts/parity/simulator.sh 'iPhone 17'
+
+  swift-ipad:
+    name: Swift on iPad
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the tablet layout in its own simulator
+        run: bash scripts/parity/simulator.sh 'iPad (A16)' -only-testing:WinkTests
+
+  swift-macos:
+    name: Swift on macOS, iOS device and Mac Catalyst
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -31,14 +59,6 @@ jobs:
         run: xcrun swift-format lint --parallel --recursive --strict Package.swift ios/Sources ios/Tests scripts
       - name: Test the package on macOS
         run: swift test --no-parallel
-      - name: Test it in an iOS simulator
-        run: >-
-          xcodebuild test -scheme Wink-Package -destination 'platform=iOS Simulator,name=iPhone 17'
-          -parallel-testing-enabled NO -collect-test-diagnostics never
-      - name: Test the tablet layout in its own simulator
-        run: >-
-          xcodebuild test -scheme Wink-Package -destination 'platform=iOS Simulator,name=iPad (A16)'
-          -parallel-testing-enabled NO -collect-test-diagnostics never -only-testing:WinkTests
       - name: Compile it for a device
         run: xcodebuild build -quiet -scheme Wink-Package -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO
       # The tests that draw need an app, and a package has none on a Mac.
@@ -48,8 +68,27 @@ jobs:
           -only-testing:WinkTests/OverlayKeyTests '-only-testing:WinkTests/aMacNeedsADebugBuildSignedToRun()'
           CODE_SIGN_IDENTITY=-
 
-  web:
-    name: Web packages
+  swift:
+    name: Swift package
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [swift-iphone, swift-ipad, swift-macos]
+    steps:
+      - name: Require every Swift job
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os
+          jobs = json.loads(os.environ["RESULTS"])
+          expected = {"swift-iphone", "swift-ipad", "swift-macos"}
+          if set(jobs) != expected or any(job["result"] != "success" for job in jobs.values()):
+              raise SystemExit("Swift tests incomplete: " + str({key: job["result"] for key, job in jobs.items()}))
+          PY
+
+  web-overlay:
+    name: Web overlay in Chrome
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -69,19 +108,23 @@ jobs:
       - name: Check the format and lint the web packages
         working-directory: web
         run: npm run lint
-      # Chrome comes with the machine. Without the other two, their tests are skipped.
-      - name: Install Firefox and WebKit
-        working-directory: web
-        run: npx playwright install firefox webkit
-      - name: Test the suite checks, the overlay, sealed messages and resuming in three browsers
+      - name: Check all overlay pages in isolated Chrome profiles
         run: |
-          npm ci --prefix scripts/sealed-vectors --no-audit --no-fund
           node --test scripts/parity/web-suite.test.mjs
-          node scripts/parity/web-suite.mjs
-      - name: Exercise HTML, Vite and both Next.js routers in Chrome
-        run: |
-          npm ci --prefix scripts/parity/browser --no-audit --no-fund
-          node scripts/parity/browser.mjs
+          node scripts/parity/web-suite.mjs --overlay
+
+  web:
+    name: Web packages
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [web-overlay, adapters]
+    steps:
+      - name: Require overlay, browser and host checks
+        env:
+          OVERLAY: ${{ needs.web-overlay.result }}
+          HOSTS: ${{ needs.adapters.result }}
+        run: test "$OVERLAY" = success && test "$HOSTS" = success
 
   vectors:
     name: Test vectors
@@ -127,11 +170,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Select every registered integration present in this checkout
-        id: list
         run: |
           python3 -I -B scripts/parity/gate.py runners --base "$PARITY_BASE" > "$RUNNER_TEMP/adapters"
           cat "$RUNNER_TEMP/adapters"
-          if test -s "$RUNNER_TEMP/adapters"; then echo 'active=true' >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -142,13 +183,16 @@ jobs:
         if: hashFiles('unity/package.json', 'unreal/Wink/Wink.uplugin') != ''
         with:
           dotnet-version: '8.0.x'
-      - name: Build this candidate's web core for its adapters
-        if: steps.list.outputs.active == 'true'
+      # Keep the browser suites off the Mac capturing live Chrome windows.
+      # This build also supplies the Web core required by the registered adapters.
+      - name: Check three browsers and four host examples
         run: |
+          node scripts/parity/web-suite.mjs --preflight
           npm ci --prefix scripts/sealed-vectors --no-audit --no-fund
-          cd web
-          npm ci --no-audit --no-fund
-          npm run build -w @trywink/web
+          npm ci --prefix scripts/parity/browser --no-audit --no-fund
+          npm ci --prefix web --no-audit --no-fund
+          (cd web && npx playwright install firefox webkit)
+          node scripts/parity/web-suite.mjs --hosts
       - name: Run every extra suite
         run: node scripts/parity/adapters.mjs "$RUNNER_TEMP/adapters"
 
