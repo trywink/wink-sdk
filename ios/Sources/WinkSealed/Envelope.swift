@@ -68,7 +68,7 @@ extension Envelope {
     /// How many recipients it may have.
     static let recipientCounts = 1...32
     /// The most files that may go with it.
-    static let maxFileCount = 32
+    package static let maxFileCount = 32
     /// The most that a document may measure, in bytes.
     static let maxDocumentByteCount = 65_532
     /// The padding takes a document to a multiple of these bytes, so that its size says little of it.

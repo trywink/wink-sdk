@@ -134,6 +134,8 @@ extension Courier {
         var instruction = previous.instruction
         instruction.text = text
         if let replacement {
+            // A replacement names no target. Never discard a whole group to replace one file.
+            guard (instruction.attachments ?? []).filter({ !$0.isVoiceNote }).count <= 1 else { return false }
             // Without its document nobody takes the folder, so it goes first and is written last.
             try? FileManager.default.removeItem(at: record.manifest(of: id))
             guard replace(with: replacement, in: &instruction) else {
