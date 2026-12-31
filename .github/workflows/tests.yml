@@ -30,9 +30,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test it in an iOS simulator
-        run: >-
-          xcodebuild test -scheme Wink-Package -destination 'platform=iOS Simulator,name=iPhone 17'
-          -parallel-testing-enabled YES -parallel-testing-worker-count 1 -collect-test-diagnostics never
+        run: bash scripts/parity/simulator.sh 'iPhone 17'
 
   swift-ipad:
     name: Swift on iPad
@@ -45,9 +43,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test the tablet layout in its own simulator
-        run: >-
-          xcodebuild test -scheme Wink-Package -destination 'platform=iOS Simulator,name=iPad (A16)'
-          -parallel-testing-enabled YES -parallel-testing-worker-count 1 -collect-test-diagnostics never -only-testing:WinkTests
+        run: bash scripts/parity/simulator.sh 'iPad (A16)' -only-testing:WinkTests
 
   swift-macos:
     name: Swift on macOS, iOS device and Mac Catalyst
