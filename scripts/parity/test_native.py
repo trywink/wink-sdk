@@ -16,12 +16,12 @@ class NativeTests(unittest.TestCase):
         self.root = Path(temp.name)
 
     def test_webgl_needs_bridge_and_delivery_results(self):
-        bridge = ["PASS Unity WebGL bridge 40 imports"]
+        bridge = ["PASS Unity WebGL bridge 41 imports"]
         passed = ["# pass 10", "# fail 0", "# cancelled 0", "# skipped 0", "# todo 0"]
         with patch.object(native.shutil, "which", return_value="/tools/node"):
             with patch.object(native, "isolated", side_effect=[bridge, passed]):
                 native.webgl(self.root)
-            for results in ([[], passed], [["PASS Unity WebGL bridge 39 imports"], passed],
+            for results in ([[], passed], [["PASS Unity WebGL bridge 40 imports"], passed],
                             [bridge, passed[1:]], [bridge, passed[:-1]], [bridge, ["# pass 9", *passed[1:]]]):
                 with self.subTest(results=results), patch.object(native, "isolated", side_effect=results), self.assertRaises(ValueError):
                     native.webgl(self.root)
@@ -85,7 +85,7 @@ class NativeTests(unittest.TestCase):
 
 
 def binding_fixture():
-    names = sorted("wink_" + key for key in gate.ENGINE_API)
+    names = sorted("wink_" + key for key in gate.ENGINE_API | gate.UNREAL_ONLY_API)
     files = {
         "scripts/engine-client/exports.txt": "".join("_" + name + "\n" for name in names),
         gate.SLATE + "WinkSession.h": "\n".join(f'decltype(&{name}) F{i} = nullptr; F{i} = reinterpret_cast<decltype(F{i})>(dlsym(Library, "{name}"));'

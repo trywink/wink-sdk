@@ -3,6 +3,7 @@ import { cardSession, draftKeys, pending, stash } from "./card.js";
 import { c } from "./config.js";
 import { forgetDelivery } from "./delivery.js";
 import { text } from "./dom.js";
+import { drawings, forgetDrawing, loadDrawings } from "./drawing-drafts.js";
 import { resolvedHeard } from "./follow-ups.js";
 import { forgetSignals } from "./kept-signals.js";
 import { keep, sentList, waits } from "./list.js";
@@ -15,7 +16,7 @@ import { pictureName, pictures } from "./thumbnail.js";
 // Something of a channel has not reached the computer: a task or an edit still to go, or a card half written.
 export function hasUnsent(ch) {
   const hasDraft = cardSession.channel === ch && !!(pending || stash || text.value.trim());
-  return hasDraft || sentList().some(item => item.ch === ch && waits(item));
+  return hasDraft || drawings(ch).length > 0 || sentList().some(item => item.ch === ch && waits(item));
 }
 
 // As on iOS: its tasks and their files, its conversations and its drafts. `forgetTransport` ends it, once they are gone.
@@ -37,7 +38,12 @@ export async function forgetChannel(ch, forgetTransport) {
   forgetSignals(id);
   c.setPresence(ch, null);
   delete facts[ch];
-  const names = [...gone.map(({ thumb }) => thumb), draft?.pending?.thumb].map(pictureName).filter(Boolean);
+  await loadDrawings();
+  const archived = drawings(ch);
+  await Promise.all(archived.map(item => forgetDrawing(item.key)));
+  const names = [...archived.map(item => item.pending.thumb), ...gone.map(({ thumb }) => thumb), draft?.pending?.thumb]
+    .map(pictureName)
+    .filter(Boolean);
   for (const name of names) {
     pictures.delete(name);
     keys.add(name);

@@ -3,12 +3,37 @@ import SwiftUI
 
 /// Capturing the screen: what to take of it, and the card that comes back with the picture.
 extension OverlayModel {
+    /// Opens a draft with the annotated window when the user asks to write.
+    func writeAboutDrawing(inConversation id: String?) {
+        let draftID = draftID
+        pendingCapture = Task {
+            let capture = await Wink.capture(.whole, requiresDrawing: true)
+            if !Task.isCancelled { pendingCapture = nil }
+            guard !Task.isCancelled, self.draftID == draftID, !state.isHidden else {
+                releaseDraftFile(capture?.file)
+                return
+            }
+            guard let capture else {
+                recordingFailure = .cannotCapture
+                return
+            }
+            if id == nil {
+                keptCard = parkedCard
+                parkedCard = nil
+            }
+            stopDrawing()
+            compose(capture.file, inConversation: id)
+        }
+    }
+
     /// Asks what to capture.
     ///
     /// - Parameter id: The task whose conversation it is made from. Without one, the capture is for a new task.
     func startCapture(inConversation id: String? = nil) {
         let canCapture = screenRecording.phase == .idle || screenRecording.phase == .recording
-        guard canCapture, !state.isHidden, !voiceNoteTakesTouch() else { return }
+        guard canCapture, !state.isHidden, !voiceNoteTakesTouch(),
+            canUseDrawing(inConversation: id ?? (openCard ?? parkedCard)?.conversationID), canAddFile(inConversation: id)
+        else { return }
         pendingCapture?.cancel()
         pendingCapture = nil
         markedZone = nil

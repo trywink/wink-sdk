@@ -99,6 +99,12 @@ int main()
     assert(Roomy.All == 110 && Roomy.Send == 110 && Roomy.Progress == 110);
     assert(!WinkPlacement::InboxTabs(252, 64, 82, 122).Fits);
     WinkPlacement::Position Place;
+    const auto Mini = Place.Shape(390,844,{},true);
+    assert(!Mini.Flat && Mini.Width == 72 && Mini.Height == 168);
+    const auto Low = Place.Shape(844,160,{},true);
+    assert(Low.Flat && Low.Height == 72 && Low.Width == 168);
+    const auto MiniAt = Place.Bar(390,844,{},true);
+    assert(MiniAt.Left + Mini.Width <= 390 - 8 && MiniAt.Top + Mini.Height <= 844 - 8);
     const WinkPlacement::Insets Safe{10, 20, 30, 40};
     const auto Default = Place.Center(1200, 675, {});
     assert(Default.X == 1152 && Default.Y == 540);

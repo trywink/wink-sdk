@@ -43,7 +43,7 @@ ENGINE_BRIDGE = {
     )),
 }
 # C# imports provided by the browser alone. Keep the shared native ABI unchanged.
-WEBGL_ONLY_API = {"canvas_scale": ""}
+WEBGL_ONLY_API = {"canvas_scale": "", "sync_drawings": ""}
 WEBGL_PLAYBACK = {"preview_status": 4, "preview_control": 2, "preview_frame": 3}
 WEBGL_BRIDGE = "unity/Plugins/WebGL/WinkUnityBridge.jslib"
 WEBGL_MODULES = {"scripts/engine-client/webgl/" + name + ".mjs" for name in (
@@ -370,6 +370,7 @@ WEB_RUNTIME = re.compile(
 
 
 # ABI checks complement the in-engine exercises. Read only indexed files.
+UNREAL_ONLY_API = {"client_drafts_read": "oi", "client_drafts_write": "bi"}
 ENGINE_API = {
     "client_preview": "sbii", "client_preview_close": "", "client_image": "oi", "client_glyph": "sioi",
     "client_open": "ss", "client_pair": "ss", "client_confirm": "si", "client_alias": "sl",
@@ -387,7 +388,7 @@ VOID_API = {"client_close", "video_cancel", "voice_cancel"}
 def engine_bindings(family, read):
     if family not in ("unity", "unreal"):
         return
-    names = {"wink_" + key for key in ENGINE_API}
+    names = {"wink_" + key for key in ENGINE_API | UNREAL_ONLY_API}
     exports = read("scripts/engine-client/exports.txt").splitlines()
     require(exports == sorted("_" + name for name in names), "unexpected engine export inventory")
     if family == "unreal":

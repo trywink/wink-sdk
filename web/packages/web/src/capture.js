@@ -3,14 +3,15 @@ import { onScreen, strings } from "./api.js";
 import { answering, cardSession, compose, composing, editing, inThread, parked, pending, saveDraft } from "./card.js";
 import { c } from "./config.js";
 import { text } from "./dom.js";
-import { strokesSVG } from "./draw.js";
+import { stopDrawing, strokes, strokesSVG } from "./draw.js";
 import { pageCopy } from "./page-copy.js";
 import { nearThings } from "./page-files.js";
 import { pagePicture } from "./page-picture.js";
 import { cardVoice } from "./panels.js";
-import { cancelScreenRequest } from "./record.js";
+import { cancelScreenRequest, recording } from "./record.js";
 import { draftOf, sayDrafts } from "./talk.js";
 import { keepPicture } from "./thumbnail.js";
+import { noteOf, withVoice } from "./voice-note.js";
 import { stopVoice } from "./voice.js";
 import { capturing, closePicker } from "./zone.js";
 
@@ -41,9 +42,8 @@ export const arrived = attachment => Promise.all((attachment?.files || []).map(f
 export const stillArriving = attachment => (attachment?.files || []).some(file => arriving.has(file));
 
 // Takes an area, or the whole page with null, for what asked for it.
-export function captureArea(area) {
-  const { into } = capturing;
-  closePicker();
+export function captureArea(area, into = capturing.into) {
+  if (capturing) closePicker();
   cancelScreenRequest();
   const view = viewNow();
   if (area) view.zone = wholePixels(area, view);
@@ -51,10 +51,13 @@ export function captureArea(area) {
   const page = pageCopy(near, view.zone);
   const writePage = () => new Blob(near.fill([page]), { type: "text/html" });
   const file = ["page.html", writePage()];
-  const strokes = new Blob([strokesSVG(view.width, view.height)], { type: "image/svg+xml" });
+  const ink = new Blob([strokesSVG(view.width, view.height)], { type: "image/svg+xml" });
+  const annotated = !!strokes.length && !recording;
+  if (annotated) stopDrawing();
   const shot = {
+    annotated,
     kind: "capture",
-    files: [file, ["strokes.svg", strokes]],
+    files: [file, ["strokes.svg", ink]],
     context: captureContext(),
     view,
     thumb: keepPicture(pagePicture(view)),
@@ -88,11 +91,13 @@ function placeCapture(shot, into) {
     compose(shot, { item: editing, words: text.value });
   } else if (into) {
     const draft = draftOf(into);
-    const words = sayDrafts[draft] || "";
+    const words = composing && inThread === into ? text.value : sayDrafts[draft] || "";
     sayDrafts[draft] = "";
-    compose(shot, { thread: into, words });
+    compose(shot, { thread: into, words, from: shot.annotated ? "chat" : null });
   } else {
     const isCarried = (composing || parked) && !editing && !inThread && cardSession.channel === c.channel();
-    compose(shot, isCarried ? { words: text.value, answer: answering } : {});
+    const note = isCarried && noteOf(pending);
+    const options = isCarried ? { words: text.value, answer: answering } : {};
+    compose(note ? withVoice(shot, note) : shot, { ...options, from: shot.annotated ? "chat" : null });
   }
 }

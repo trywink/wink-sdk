@@ -273,6 +273,10 @@
       "where": "the web's `retry` and `resend`"
     },
     {
+      "id": "saved-drawing",
+      "what": "Inbox: reopen a saved drawing with its message"
+    },
+    {
       "id": "draft-attachment",
       "what": "Card: the thumbnail of what is attached opens it",
       "only": "ios",

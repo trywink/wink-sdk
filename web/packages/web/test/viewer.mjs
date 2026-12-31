@@ -2,7 +2,8 @@
 // is still there after a reload, and the gestures the iPhone's viewer has.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { chromium } from "playwright";
+import { existsSync } from "node:fs";
+import { chromium, firefox, webkit } from "playwright";
 import { source } from "./source.mjs";
 
 let browser;
@@ -27,7 +28,9 @@ async function load(page) {
         return true;
       },
       reachable: true,
-      async send() {
+      async send(manifest, files) {
+        window.delivered ??= {};
+        window.delivered[manifest.text] = new Map(files);
         return "accepted";
       },
       async edit() {
@@ -43,8 +46,8 @@ async function load(page) {
   });
 }
 
-async function open(t, body = APP) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 760 }, hasTouch: true, deviceScaleFactor: 2 }),
+async function open(t, body = APP, engine = browser) {
+  const context = await engine.newContext({ viewport: { width: 390, height: 760 }, hasTouch: true, deviceScaleFactor: 2 }),
     page = await context.newPage();
   t.after(() => context.close());
   page.setDefaultTimeout(20_000);
@@ -482,4 +485,182 @@ test("a recording of the page plays, follows the slider and ends where it lasts"
   assert.equal((await shown()).isLast, false);
   await page.keyboard.press("Escape");
   assert.equal(await page.locator(".viewer iframe").count(), 0);
+});
+
+for (const engine of [chromium, firefox, webkit]) {
+  const skip = engine !== chromium && !existsSync(engine.executablePath()) && "not installed here";
+  test(engine.name() + ": drawing Chat previews the ink, closes back to it, and saves each outside tap separately", { skip }, async t => {
+    const instance = engine === chromium ? browser : await engine.launch();
+    if (instance !== browser) t.after(() => instance.close());
+    const page = await open(t, "<!doctype html><title>Canvas</title><p>App</p>", instance);
+    const press = name => opt(page, name).click();
+    const draw = async y => {
+      await page.mouse.move(80, y);
+      await page.mouse.down();
+      await page.mouse.move(260, y);
+      await page.mouse.up();
+    };
+    const write = async words => {
+      await press("chat");
+      assert.equal(await page.locator(".compose h2").textContent(), "Capture ready");
+      await page.locator(".compose textarea").fill(words);
+    };
+    await press("mark");
+    await press("draw");
+    assert.equal(await opt(page, "chat").getAttribute("aria-label"), "Write a message");
+    await draw(300);
+    await write("discard me");
+    await page.locator(".compose .hthumb").first().click();
+    const preview = page.locator(".viewer .crop canvas");
+    await preview.waitFor();
+    assert.ok(await preview.evaluate(c => c.getContext("2d").getImageData(160, 300, 1, 1).data[3]));
+    await press("close-attachment");
+    await press("close-card");
+    assert.equal(await opt(page, "draw").getAttribute("aria-pressed"), "true");
+    await draw(400);
+    await write("first");
+    await page.mouse.click(10, 680);
+    assert.ok(await opt(page, "erase").isDisabled());
+    await press("mark");
+    await press("draw");
+    await draw(500);
+    await press("draw");
+    await press("mark");
+    await write("second");
+    await page.mouse.click(10, 680);
+    assert.deepEqual(await page.evaluate(() => __overlay.rows()), []);
+    await page.reload();
+    await load(page);
+    await inbox(page);
+    const drafts = page.locator(".row.draft");
+    assert.deepEqual(await drafts.locator("b").allTextContents(), ["second", "first"]);
+    const saved = await page.evaluate(async () => {
+      const keys = (await __overlay.store.keys()).filter(key => key.startsWith("draft:drawing:"));
+      const records = await Promise.all(keys.map(key => __overlay.store.get(key)));
+      return records
+        .filter(item => item.archived)
+        .map(item => item.words)
+        .sort();
+    });
+    assert.deepEqual(saved, ["first", "second"]);
+    await press("tab-to-send");
+    assert.equal(await drafts.count(), 0);
+    await press("tab-all");
+    for (const [words, paths] of [
+      ["first", [300, 400]],
+      ["second", [500]],
+    ]) {
+      await drafts.filter({ hasText: words }).click();
+      assert.equal(await page.locator(".compose textarea").inputValue(), words);
+      await send(page, words);
+      const svg = await page.evaluate(async words => {
+        const files = window.delivered[words];
+        if (!files.has("page.html")) throw Error("Missing page");
+        return files.get("strokes.svg").text();
+      }, words);
+      assert.deepEqual(
+        [...svg.matchAll(/M80.0 (\d+)/g)].map(match => Number(match[1])),
+        paths,
+      );
+      assert.ok(await opt(page, "erase").isDisabled());
+      await inbox(page);
+    }
+    assert.equal(await drafts.count(), 0);
+  });
+}
+
+test("failed drawing storage warns before reload and keeps the complete draft in this tab", async t => {
+  const page = await open(t, "<!doctype html><title>Local only</title>");
+  await page.evaluate(() => {
+    const { store } = __overlay;
+    const commit = store.commit;
+    store.commit = async (key, value) => {
+      if (key.startsWith("draft:drawing:")) throw new DOMException("Full", "QuotaExceededError");
+      return commit(key, value);
+    };
+  });
+  const press = name => opt(page, name).click();
+  await press("mark");
+  await press("draw");
+  await page.mouse.click(100, 300);
+  await press("chat");
+  await page.locator(".compose textarea").fill("Keep this");
+  await page.mouse.click(10, 680);
+  await page.locator(".record-error").filter({ hasText: "only in this tab" }).waitFor();
+  await inbox(page);
+  const draft = page.locator(".row.draft");
+  await draft.locator("small").waitFor();
+  assert.equal(await draft.locator("b").textContent(), "Keep this");
+  assert.deepEqual(await page.evaluate(() => __overlay.rows()), []);
+  await draft.click();
+  assert.equal(await page.locator(".compose textarea").inputValue(), "Keep this");
+  await send(page, "Keep this");
+  assert.match(await page.evaluate(() => window.delivered["Keep this"].get("strokes.svg").text()), /M100.0 300.0L/);
+});
+
+for (const action of ["send", "discard"])
+  test("a failed local delete after " + action + " retries without restoring or sending twice", async t => {
+    const page = await open(t, "<!doctype html><title>Delete</title>");
+    const press = name => opt(page, name).click();
+    await press("mark");
+    await press("draw");
+    await page.mouse.click(100, 300);
+    await press("chat");
+    await page.locator(".compose textarea").fill("Once");
+    await page.evaluate(() => {
+      const remove = IDBObjectStore.prototype.delete;
+      window.tries = 0;
+      IDBObjectStore.prototype.delete = function (key) {
+        if (String(key).startsWith("draft:drawing:")) {
+          window.tries++;
+          throw new DOMException("Blocked", "UnknownError");
+        }
+        return remove.call(this, key);
+      };
+    });
+    await press(action);
+    await page.locator(".record-error").filter({ hasText: "retry" }).waitFor();
+    await page.waitForFunction(() => window.tries >= 2);
+    assert.equal(await page.evaluate(() => __overlay.rows().length), action === "send" ? 1 : 0);
+    await page.reload();
+    await load(page);
+    await page.waitForFunction(async () => !(await __overlay.store.keys()).some(key => key.startsWith("draft:drawing:")));
+    await press("mark");
+    await press("queue");
+    await page.locator(".sheet.shown").waitFor();
+    assert.equal(await page.locator(".row.draft").count(), 0);
+    assert.equal(await page.locator(".compose.shown").count(), 0);
+    assert.equal(await page.evaluate(() => __overlay.rows().length), action === "send" ? 1 : 0);
+    assert.equal(await page.evaluate(() => window.delivered), undefined);
+  });
+
+test("Inbox marks a drawing as saving until the archive transaction commits", async t => {
+  const page = await open(t, "<!doctype html><title>Delayed commit</title>");
+  const press = name => opt(page, name).click();
+  await press("mark");
+  await press("draw");
+  await page.mouse.click(100, 300);
+  await press("chat");
+  await page.locator(".compose textarea").fill("Wait for disk");
+  await page.evaluate(() => {
+    const { store } = __overlay;
+    const commit = store.commit;
+    const gate = new Promise(resolve => {
+      window.releaseArchive = resolve;
+    });
+    store.commit = async (key, value, now) => {
+      if (value.archived && key.startsWith("draft:drawing:")) await gate;
+      return commit(key, value, now);
+    };
+  });
+  await page.mouse.click(10, 680);
+  await inbox(page);
+  const label = page.locator(".row.draft small");
+  assert.equal(await label.textContent(), "Saving draft…");
+  await page.evaluate(() => window.releaseArchive());
+  await label.waitFor({ state: "detached" });
+  await page.reload();
+  await load(page);
+  await inbox(page);
+  assert.deepEqual(await page.locator(".row.draft b").allTextContents(), ["Wait for disk"]);
 });

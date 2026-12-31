@@ -5,23 +5,30 @@ import Foundation
 extension OverlayModel {
     /// Saves the card as it is, or deletes the draft when there is nothing to save.
     ///
-    /// Only a new card is a draft. The words of one that writes to a conversation go back to the composer of that conversation, and
-    /// an instruction that is being changed stays in the queue.
+    /// An open screenshot reply must keep its destination across a restart.
+    /// Plain replies live in the conversation composer, edits in the queue.
     func saveDraft() {
-        guard parkedCard == nil, cardConversationID == nil else { return }
+        // Clearing the visible fields during capture must not clear the waiting draft on disk.
+        guard parkedCard == nil, keptCard == nil else { return }
+        guard cardConversationID == nil || cardMedia.hasCapture else { return }
         let hasWords = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let hasFile = attachment != nil || voice.readyNote != nil
-        guard panel == .card, editedItem == nil, hasWords || hasFile else {
-            Draft.clear()
+        guard let card = openCard, editedItem == nil, hasWords || hasFile else {
+            if recordingCard == nil { Draft.clear() }
             return
         }
+        guard recordingCard == nil || belongsToRecording(card) else { return }
+        let draft = card.including(recordingCard)
+        let media = draft.media
         Draft(
-            text: text,
-            attachment: attachment?.lastPathComponent,
-            recording: attachmentDetails?.recording,
-            view: attachmentDetails?.view,
-            answering: answeredItem?.id,
-            note: voice.readyNote?.deletingLastPathComponent().lastPathComponent
+            text: draft.text,
+            attachment: media.files.first?.lastPathComponent,
+            recording: media.details?.recording,
+            view: media.details?.view,
+            answering: draft.answeredItem?.id,
+            note: draft.note?.deletingLastPathComponent().lastPathComponent,
+            additionalAttachments: media.files.count > 1 ? media.files.dropFirst().map(\.lastPathComponent) : nil,
+            conversationID: draft.conversationID
         ).save()
     }
 
@@ -32,18 +39,25 @@ extension OverlayModel {
         guard !hasCard, !isRecording, let draft = Draft.load() else { return }
 
         let file = draft.attachmentFile
+        let files = [file].compactMap { $0 } + draft.additionalAttachmentFiles
         let note = VoiceNote.file(inFolder: draft.note)
         let hasWords = !draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        guard hasWords || file != nil || note != nil else {
+        guard hasWords || !files.isEmpty || note != nil else {
             Draft.clear()
             return
         }
 
         let details = draft.view.map { AttachmentDetails(recording: draft.recording, view: $0) }
-        compose(file, details: file == nil ? nil : details)
-        if let id = draft.answering, let item = Wink.items().first(where: { $0.id == id }) { answeredItem = item }
-        text = draft.text
-        voice.attach(note)
+        let media = CardMedia(files: files, details: file == nil ? nil : details)
+        let answer = draft.answering.flatMap { id in Wink.items().first(where: { $0.id == id }) }
+        keptCard = SavedCard(
+            text: draft.text,
+            answeredItem: answer,
+            conversationID: draft.conversationID,
+            media: media,
+            note: note
+        )
+        giveBackCard()
     }
 }
 #endif

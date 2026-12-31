@@ -10,6 +10,7 @@ namespace TryWink
         internal View Mode { get; private set; }
         internal bool HasFrame { get; private set; }
         internal string Text = "";
+        internal string DrawingPath;
         internal bool HasContent => HasFrame || Media != null || Text.Length != 0;
         internal byte[] Media { get; private set; }
         internal byte[] Narration { get; private set; }
@@ -85,7 +86,23 @@ namespace TryWink
 
         internal void Write() { End(); Mode = View.Writing; }
         internal void Back() { End(); Mode = HasFrame ? View.Preview : View.Actions; }
-        internal void Draw() { if (HasFrame) { End(); Mode = View.Drawing; } }
+        internal void Draw() { End(); Mode = View.Drawing; }
+        internal bool NeedsPicture => !HasFrame && Lines.Count > 0;
+        internal bool Annotated { get; private set; }
+
+        internal void Review()
+        {
+            Annotated = HasFrame && Lines.Count > 0;
+            Write();
+        }
+
+        internal void ReturnToInk()
+        {
+            Text = "";
+            RemoveMedia();
+            HasFrame = Annotated = false;
+            Draw();
+        }
 
         internal bool Add(float x, float y, bool start)
         {
@@ -110,8 +127,9 @@ namespace TryWink
         {
             Erase();
             RemoveMedia();
-            HasFrame = false;
+            HasFrame = Annotated = false;
             Text = "";
+            DrawingPath = null;
             Mode = View.Folded;
         }
     }

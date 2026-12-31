@@ -1,8 +1,8 @@
 # Wink for Unreal Engine · native preview
 
-This experimental plugin adds a Slate overlay to one desktop game viewport. By default it keeps a text draft
-and one annotated capture in memory. Closing the card keeps the draft for that viewport. Discard clears it.
-Losing the viewport or unloading the plugin drops any unsent draft. The exclamation mark indicates that the
+This experimental plugin adds a Slate overlay to one desktop game viewport. The open card and live strokes
+belong to that viewport. Losing the viewport or unloading the plugin drops them. With a compatible paired
+client, saved capture drafts survive a restart and stay private to the channel. The exclamation mark indicates that the
 client is not paired. The optional macOS client can encode movies of the game viewport. Sound is off by default for each recording. Wink does not
 request microphone, webcam or desktop permissions. Only use the lab library with a synthetic
 voice source for the isolated tests below.
@@ -61,9 +61,18 @@ intercepting game input. Erase removes all live strokes. The pink close button f
 Choose Capture and drag an area, or tap for the entire viewport. Press Escape to cancel. The console command `Wink.Capture` captures the entire viewport immediately. The overlay hides before Slate reads the viewport.
 The plugin applies the live strokes to the captured pixels and opens a local preview. It accepts dimensions up
 to 8192 per side and a total of 16,777,216 pixels. Ink is bounded to 256 strokes, 8192 points and 32 viewport
-lengths of normalized travel. Discard an existing attachment before drawing again or capturing another. A failed capture returns to the bar with the strokes intact.
+lengths of normalized travel. A failed capture leaves the strokes intact.
 
-Chat opens the same draft without taking a screenshot. The counter uses the SDK's initial limits of 280 character
+With ink on the canvas, choose Write a message on the drawing bar or Chat on the full bar. Review the
+annotated viewport, add text or a voice note, then choose Send. The X discards that card and returns to
+the pencil with the strokes intact. Without ink, Chat opens the composer directly.
+
+When paired, click outside a capture card or press Escape to save it under **Inbox → All → Drafts**.
+Each saved card keeps its own picture, words, voice note and reply destination. The next drawing starts
+a separate message. Opening a saved card keeps its last saved version on disk. Click outside to update it.
+The X and Discard remove a reopened card, as does a successful queue confirmation. Older clients without draft storage keep saved cards in memory.
+
+The counter uses the SDK's initial limits of 280 character
 boundaries and 5000 UTF-8 bytes until the session reports its own limits. The draft and reply counters
 update when the limits change. Going over either limit leaves the text intact. Slate uses the engine's character
 break iterator and the bundled Inter and Space Grotesk fonts. Press Escape to return to the game without

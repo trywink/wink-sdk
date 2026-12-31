@@ -23,7 +23,12 @@ enum Canvas {
 
     private static let watcher = Watcher()
 
+    /// The overlay can move to another window while the strokes are still on it.
+    private(set) static weak var drawingWindow: UIWindow?
+    private(set) static var drawingID = UUID()
+
     static func erase() {
+        drawingWindow = nil
         shared.drawing = PKDrawing()
         Wink.state.hasStrokes = false
     }
@@ -32,13 +37,17 @@ enum Canvas {
     private final class Watcher: NSObject, PKCanvasViewDelegate {
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
             MainActor.assumeIsolated {
+                drawingID = UUID()
                 let hasStrokes = !canvasView.drawing.strokes.isEmpty
                 if Wink.state.hasStrokes != hasStrokes { Wink.state.hasStrokes = hasStrokes }
             }
         }
 
         func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
-            MainActor.assumeIsolated { Wink.state.isStroking = true }
+            MainActor.assumeIsolated {
+                if canvasView.drawing.strokes.isEmpty { drawingWindow = canvasView.window }
+                Wink.state.isStroking = true
+            }
         }
 
         func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {

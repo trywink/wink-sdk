@@ -43,7 +43,7 @@ struct QueueSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("wink.inbox-notice")
             }
-            QueueTabs(state: state, tab: $tab)
+            QueueTabs(state: state, draftCount: model.savedDrawings.count, tab: $tab)
         }
         .padding(.bottom, 8)
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { headerHeight = $0 }

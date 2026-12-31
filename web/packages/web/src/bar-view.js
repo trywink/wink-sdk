@@ -101,7 +101,14 @@ function renderRecording() {
   const duration = recording && spokenElapsed(seconds);
   const isSaving = !!recording?.ending;
   pill.classList.toggle("off", open || !recording);
-  dock.classList.toggle("mini", !open && !!recording && !isSaving);
+  const writing = !open && drawing && !recording;
+  dock.classList.toggle("mini", writing || (!open && !!recording && !isSaving));
+  if (dock.classList.contains("writing") !== writing) {
+    dock.classList.toggle("writing", writing);
+    if (writing) opt("erase").after(opt("chat"));
+    else opt("queue").before(opt("chat"));
+  }
+  setTitle(opt("chat"), writing ? L("Write a message") : L("Chat"));
   dock.classList.toggle("saving", isSaving);
   overpill.hidden = !recording || !dock.classList.contains("away");
   const stopTitle = isSaving ? L("Saving recording…") : L("Stop recording");

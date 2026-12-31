@@ -549,8 +549,9 @@ namespace TryWink
             bool detail = thread != null;
             Conversation.Lines(entries, thread, lines);
             bool compact = width < (detail ? 345 : 356);
-            int total = 0, pending = 0, working = 0, position = 0;
-            float rows = 0;
+            int total = info.Channel.Length == 0 ? 0 : drawings.Count, pending = 0, working = 0, position = 0;
+            bool showDrafts = !detail && tab == 0 && total > 0;
+            float rows = showDrafts ? 24 + 88 * total : 0;
             var root = detail ? entries.Find(row => row.Main && row.id == thread) : null;
             var question = root != null && Conversation.InboxSection(entries, root) == 2 ? Conversation.LatestQuestion(entries, thread) : null;
             var editing = detail ? entries.Find(row => row.Root == thread && row.id == conversation.Editing && row.editable == "true") : null;
@@ -696,7 +697,7 @@ namespace TryWink
                 return item.state == "question" ? Mathf.Max(42, body + (shortThread ? 20 : 24)) : Mathf.Max(shortThread ? 42 : 50, Mathf.Ceil(field.CalcHeight(new GUIContent(Body(item)), width - 24)) + (shortThread ? 20 : 24));
             }
             foreach (var line in lines) rows += Height(line);
-            string message = submitting ? "Sending…" : notice.Length > 0 ? notice : !detail && info.Notice.Length > 0 ?
+            string message = pendingRemovals.Count > 0 ? RemovalNotice : submitting ? "Sending…" : notice.Length > 0 ? notice : !detail && info.Notice.Length > 0 ?
                 info.Notice : info.Outdated && Paired ? "Update needed" : "";
             float messageHeight = message.Length == 0 ? 0 : Mathf.Min(54, Mathf.Max(18, Mathf.Ceil(statusText.CalcHeight(new GUIContent(message), width)))) + 8;
             string TabName(int i) => i == 0 ? "All" : i == 1 ? "To send" : "In progress";
@@ -906,6 +907,35 @@ namespace TryWink
             sheetScroll = GUI.BeginScrollView(viewport, sheetScroll, new Rect(0, 0, inner, Mathf.Max(scrollHeight, viewport.height)),
                 false, false, GUIStyle.none, GUIStyle.none);
             float top = 0;
+            if (showDrafts)
+            {
+                CardLabel(new Rect(0, 0, inner, 16), "DRAFTS", overline);
+                top = 24;
+                int number = 0;
+                foreach (var picture in drawings)
+                {
+                    number++;
+                    var face = new Rect(0, top, inner, 80);
+                    Box(face, Surface, 14);
+                    if (top + 80 > sheetScroll.y && top < sheetScroll.y + viewport.height)
+                        picture.ShowThumbnail(new Rect(12, top + 12, 56, 56));
+                    string name = string.IsNullOrWhiteSpace(picture.Text) ? "Drawing " + number : picture.Text.Trim();
+                    float height = Mathf.Min(2 * queueTitle.lineHeight, Mathf.Ceil(queueTitle.CalcHeight(new GUIContent(name), inner - 92)));
+                    CardLabel(new Rect(80, top + Mathf.Round((80 - height) / 2), inner - 92, height), name, queueTitle);
+                    var hit = face;
+                    hit.position += viewport.position - sheetScroll;
+                    hit.yMin = Mathf.Max(hit.yMin, viewport.yMin);
+                    hit.yMax = Mathf.Min(hit.yMax, viewport.yMax);
+                    Accessible("draft-" + System.IO.Path.GetFileName(picture.FileName), hit, "Draft · " + name, () => ResumePicture(picture));
+                    if (GUI.Button(face, GUIContent.none, GUIStyle.none))
+                    {
+                        GUI.EndScrollView();
+                        ResumePicture(picture);
+                        return;
+                    }
+                    top += 88;
+                }
+            }
             if (rows == 0) CardLabel(new Rect(0, 0, inner, 40), "Nothing in the queue", smallTab);
             var display = detail ? lines : queueItems;
             foreach (var item in display)

@@ -128,10 +128,12 @@ namespace TryWink
         {
             // A public capture can arrive from Update while an inactive control still owns the press.
             // Never hide its receiver before MouseUp, and never queue a delayed screenshot.
-            if (voice != VoicePhase.Idle || movie != MoviePhase.Idle || sheet != Sheet.None || submitting || owned != 0 || shield.Holding || draft.Mode == View.Capturing) return;
+            if (pictureSync != null || voice != VoicePhase.Idle || movie != MoviePhase.Idle || sheet != Sheet.None || submitting || owned != 0 || shield.Holding || draft.Mode == View.Capturing) return;
             if (screen != null && !draft.HasFrame && draft.Media == null &&
                 !Screen(new Dictionary<string, string> { ["screen"] = screen })) return;
             confirm = false;
+            if (draw && !draft.HasFrame) { draft.Draw(); return; }
+            if (draft.NeedsPicture) { WriteCard(); return; }
             if (chooseArea && !draft.HasFrame)
             {
                 if (draft.Mode == View.Actions && draft.Media == null) PickZone(true);
@@ -145,15 +147,20 @@ namespace TryWink
         }
 
         private int focusRevision;
-        private IEnumerator TakeFrame(bool draw, bool picked = false, MovieZone? zone = null)
+        private IEnumerator TakeFrame(bool draw, bool picked = false, MovieZone? zone = null, bool review = false)
         {
             int revision = focusRevision;
+            var safe = UnityEngine.Screen.safeArea;
+            int width = UnityEngine.Screen.width, height = UnityEngine.Screen.height;
             // Even when invoked late in OnGUI, wait for an entire frame without Wink.
             yield return null;
             yield return new WaitForEndOfFrame();
             try
             {
                 if (picked && (revision != focusRevision || inactive || suspended || !Application.isFocused || ViewChanged))
+                    throw new System.InvalidOperationException();
+                if (review && (revision != focusRevision || inactive || suspended || safe != UnityEngine.Screen.safeArea ||
+                    width != UnityEngine.Screen.width || height != UnityEngine.Screen.height))
                     throw new System.InvalidOperationException();
                 frame = ScreenCapture.CaptureScreenshotAsTexture();
                 if (picked && frame && (frame.width != gameWidth || frame.height != gameHeight))
@@ -188,6 +195,7 @@ namespace TryWink
             catch (System.Exception) { if (frame) Destroy(frame); frame = null; }
             failed = !frame;
             draft.FinishCapture(!failed, draw);
+            if (review && !failed) ReviewPicture(safe);
             if (picked && failed && InReply) EndReply(true, true);
         }
 
@@ -231,7 +239,7 @@ namespace TryWink
             }
             thumbnailTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
             thumbnailTexture.SetPixels32(pixels);
-            thumbnailTexture.Apply(false, true);
+            thumbnailTexture.Apply(false, false);
             return thumbnailTexture;
         }
 
@@ -286,6 +294,13 @@ namespace TryWink
                 var e = Event.current;
                 int shieldId = GUIUtility.GetControlID(FocusType.Passive);
                 if (shield.Continue(e)) return;
+                if (pictureSync != null)
+                {
+                    ClearAccess();
+                    shield.Cover(e, shieldId, area);
+                    GUI.Label(area, "Saving…");
+                    return;
+                }
                 if (previewTask != null) { AttachmentPanel(area, shieldId); return; }
                 if (owned != 0 && (GUIUtility.hotControl != owned || e.type == EventType.Ignore)) Release();
                 if (draft.Mode != View.Folded && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape)
@@ -436,7 +451,13 @@ namespace TryWink
 
         private void Fold()
         {
-            if (InReply && !submitting) { EndReply(true, true); return; }
+            if (!submitting && (draft.Annotated || (draft.HasFrame && draft.Mode == View.Writing)))
+            {
+                GUI.FocusControl(null);
+                ParkPicture(() => { if (InReply) EndReply(false, true); else draft.Toggle(); });
+                return;
+            }
+            if (InReply && !submitting && !draft.NeedsPicture) { EndReply(true, true); return; }
             GUI.FocusControl(null);
             draft.Toggle();
             confirm = false;
@@ -470,9 +491,10 @@ namespace TryWink
 
         private void Controls(Rect area, int shieldId, float markY)
         {
-            var bar = new Bar(area.width, area.height, left, markY);
+            bool drawing = draft.Mode == View.Drawing;
+            var bar = new Bar(area.width, area.height, left, markY, drawing);
             var bounds = new Rect(bar.X, bar.Y, bar.Width, bar.Height);
-            bool preview = draft.Mode == View.Preview || draft.Mode == View.Drawing;
+            bool preview = draft.HasFrame && (draft.Mode == View.Preview || drawing);
             if (preview)
             {
                 Box(area, Ink);
@@ -487,56 +509,81 @@ namespace TryWink
                 if (QualitySettings.activeColorSpace != ColorSpace.Linear) GUI.DrawTexture(image, frame);
                 else if (Event.current.type == EventType.Repaint) Graphics.DrawTexture(image, frame);
                 previewScale = factor;
-                Annotate(image);
+                if (!draft.Annotated) Annotate(image);
+            }
+            else if (drawing || draft.NeedsPicture)
+            {
+                previewScale = 1 / GUI.matrix.m00;
+                Annotate(area, bounds);
             }
             Elevation(bounds, 36);
             Panel(bounds, 36);
-            Box(RectOf(bar.Group(false)), Surface, 28);
-            Box(RectOf(bar.Group(true)), Surface, 28);
-            bool drawing = draft.Mode == View.Drawing;
-            bool ink = draft.Lines.Count != 0;
+            bool ink = draft.Lines.Count != 0 && !draft.Annotated;
             tip = null;
-            if (draft.Media == null)
-                Accessible("capture", RectOf(bar.Button(Bar.Tool.Capture)), draft.HasFrame ? "Preview" : "Capture", () => Request(false, chooseArea: true));
-            if (Action(bar, Bar.Tool.Capture, captureIcon, draft.Media != null ? "Recording attached" : draft.HasFrame ? "Preview" : "Capture", draft.Media == null)) { Request(false, chooseArea: true); return; }
-            bool video = client.Active && !draft.HasFrame && draft.Media == null && (canRecord ??= VideoEncoder.Available());
-            if (video) Accessible("recordGame", RectOf(bar.Button(Bar.Tool.Record)), "Record game", () =>
+            var shown = draft;
+            var mode = draft.Mode;
+            bool Current() => draft == shown && draft.Mode == mode && sheet == Sheet.None && !submitting && previewTask == null &&
+                draft.Mode != View.Capturing && draft.Mode != View.Writing && draft.Mode != View.Folded;
+            void Pencil()
             {
-                if (draft.Mode == View.Actions && client.Active && !draft.HasFrame && draft.Media == null &&
-                    !submitting && sheet == Sheet.None && movie == MoviePhase.Idle) PickZone(false);
-            });
-            if (Action(bar, Bar.Tool.Record, video ? movieAccent : record, video ? "Record game" : "Record unavailable", video))
-            {
-                PickZone(false);
-                return;
+                if (!Current()) return;
+                if (drawing) draft.Back();
+                else if (draft.Annotated) ParkPicture(() => Request(true));
+                else Request(true);
             }
+            void Erase() { if (Current() && !draft.Annotated) draft.Erase(); }
+            void Write() { if (Current()) WriteCard(); }
+            Box(RectOf(bar.Group(false)), Surface, 28);
+            if (!drawing)
+            {
+                Box(RectOf(bar.Group(true)), Surface, 28);
+                if (draft.Media == null)
+                    Accessible("capture", RectOf(bar.Button(Bar.Tool.Capture)), draft.HasFrame ? "Preview" : "Capture", () => Request(false, chooseArea: true));
+                if (Action(bar, Bar.Tool.Capture, captureIcon, draft.Media != null ? "Recording attached" : draft.HasFrame ? "Preview" : "Capture", draft.Media == null)) { Request(false, chooseArea: true); return; }
+                bool video = client.Active && !draft.NeedsPicture && !draft.HasFrame && draft.Media == null && (canRecord ??= VideoEncoder.Available());
+                if (video) Accessible("recordGame", RectOf(bar.Button(Bar.Tool.Record)), "Record game", () =>
+                {
+                    if (draft.Mode == View.Actions && client.Active && !draft.HasFrame && draft.Media == null &&
+                        !submitting && sheet == Sheet.None && movie == MoviePhase.Idle) PickZone(false);
+                });
+                if (Action(bar, Bar.Tool.Record, video ? movieAccent : record, video ? "Record game" : "Record unavailable", video))
+                {
+                    PickZone(false);
+                    return;
+                }
+            }
+            if (draft.Media == null) Accessible("draw", RectOf(bar.Button(Bar.Tool.Draw)), drawing ? "Stop drawing" : "Draw", Pencil);
+            if (ink) Accessible("erase", RectOf(bar.Button(Bar.Tool.Erase)), "Erase strokes", Erase);
             if (Action(bar, Bar.Tool.Draw, drawing ? activePencil : pencil, draft.Media != null ? "Recording attached" : drawing ? "Stop drawing" : "Draw", draft.Media == null, drawing))
             {
-                if (drawing) draft.Back();
-                else Request(true);
+                Pencil();
                 return;
             }
-            if (Action(bar, Bar.Tool.Erase, ink ? erase : mutedErase, "Erase strokes", ink)) draft.Erase();
-            void Write()
-            {
-                confirm = false;
-                requestFocus = true;
-                draft.Write();
-            }
+            if (Action(bar, Bar.Tool.Erase, ink ? erase : mutedErase, "Erase strokes", ink)) Erase();
             Accessible("chat", RectOf(bar.Button(Bar.Tool.Chat)), "Chat", Write);
             if (Action(bar, Bar.Tool.Chat, chat, "Chat")) { Write(); return; }
-            Accessible("inbox", RectOf(bar.Button(Bar.Tool.Inbox)), Paired ? "Inbox" : "Connections",
-                () =>
-                {
-                    if (InReply) EndReply(true, true);
-                    else Show(Paired ? Sheet.Inbox : Sheet.Connections);
-                });
-            if (Action(bar, Bar.Tool.Inbox, inbox, "Inbox"))
+            if (drawing)
             {
-                if (InReply) EndReply(true, true);
-                else Show(Paired ? Sheet.Inbox : Sheet.Connections);
+                var expand = RectOf(bar.Button(Bar.Tool.Close));
+                Picture(expand, left ? mirrored : mark);
+                Accessible("mark", expand, "Open Wink", Pencil);
+                if (GUI.Button(expand, GUIContent.none, GUIStyle.none)) { Pencil(); return; }
+                shield.Cover(Event.current, shieldId, area);
                 return;
             }
+            void OpenInbox()
+            {
+                if (!Current()) return;
+                if (draft.Annotated)
+                {
+                    ParkPicture(() => { if (InReply) EndReply(false, true); else Show(Sheet.Inbox); });
+                    return;
+                }
+                if (InReply && !draft.NeedsPicture) EndReply(true, true);
+                else Show(Paired ? Sheet.Inbox : Sheet.Connections);
+            }
+            Accessible("inbox", RectOf(bar.Button(Bar.Tool.Inbox)), Paired ? "Inbox" : "Connections", OpenInbox);
+            if (Action(bar, Bar.Tool.Inbox, inbox, "Inbox")) { OpenInbox(); return; }
             if (Paired && waiting > 0)
             {
                 var queue = RectOf(bar.Button(Bar.Tool.Inbox));
@@ -546,7 +593,8 @@ namespace TryWink
             Accessible("fold", exit, "Close Wink", Fold);
             if (GUI.Button(exit, GUIContent.none, GUIStyle.none)) Fold();
             Picture(exit, left ? closeLeft : close);
-            if (failed) { tip = "Capture unavailable"; tipSource = RectOf(bar.Button(Bar.Tool.Capture)); }
+            if (pendingRemovals.Count > 0) { tip = RemovalNotice; tipSource = RectOf(bar.Button(Bar.Tool.Inbox)); }
+            else if (failed) { tip = "Capture unavailable"; tipSource = RectOf(bar.Button(Bar.Tool.Capture)); }
             if (tip != null)
             {
                 float w = label.CalcSize(new GUIContent(tip)).x + 20;
@@ -561,13 +609,13 @@ namespace TryWink
             shield.Cover(Event.current, shieldId, preview ? area : bounds);
         }
 
-        private void Annotate(Rect image)
+        private void Annotate(Rect image, Rect excluded = default)
         {
             var e = Event.current;
             int id = GUIUtility.GetControlID(FocusType.Passive);
             if (draft.Mode == View.Drawing)
             {
-                bool start = e.type == EventType.MouseDown && e.button == 0 && GUIUtility.hotControl == 0 && image.Contains(e.mousePosition);
+                bool start = e.type == EventType.MouseDown && e.button == 0 && GUIUtility.hotControl == 0 && image.Contains(e.mousePosition) && !excluded.Contains(e.mousePosition);
                 if (start || (owned == id && GUIUtility.hotControl == id && e.type == EventType.MouseDrag))
                 {
                     var p = e.mousePosition - image.position;
@@ -709,6 +757,14 @@ namespace TryWink
                 h = Mathf.Min(maxHeight, chrome + meterHeight);
             }
             var panel = new Rect(Mathf.Round(area.center.x - w / 2), Mathf.Round(area.center.y - h / 2), w, h);
+            if (draft.HasFrame && !submitting && voice == VoicePhase.Idle && Event.current.type == EventType.MouseDown &&
+                Event.current.button == 0 && GUIUtility.hotControl == 0 && !panel.Contains(Event.current.mousePosition))
+            {
+                shield.Cover(Event.current, shieldId, area);
+                GUI.FocusControl(null);
+                ParkPicture(() => { if (InReply) EndReply(false, true); });
+                return;
+            }
             Elevation(panel, 22);
             Panel(panel, 22);
             float x = panel.x + pad, y = panel.y + pad, right = panel.xMax - pad;
@@ -773,15 +829,31 @@ namespace TryWink
             Box(exit, Surface, 18);
             Picture(new Rect(exit.x + 8, y + 8, 20, 20), dismiss);
             var closeDraft = new Rect(exit.x - 4, y - 4, 44, 44);
+            var card = draft;
             void BackToDraft()
             {
+                if (card != draft || draft.Mode != View.Writing || submitting || sheet != Sheet.None) return;
                 GUI.FocusControl(null);
                 confirm = false;
                 // Keep the card open until the recorder attaches the note for review.
                 if (voice == VoicePhase.Recording) { StopVoice(false); return; }
                 if (voice == VoicePhase.Saving) return;
                 CancelVoice();
-                if (InReply) EndReply(true, true);
+                if (draft.HasFrame)
+                {
+                    RetirePicture();
+                    bool resume = draft.Annotated;
+                    if (InReply) conversation.Discard(mediaThread, mediaKey);
+                    if (resume)
+                    {
+                        draft.ReturnToInk();
+                        DropPicture();
+                        draftError = "";
+                    }
+                    else if (InReply) EndReply(false, true);
+                    else { Clear(); draft.Toggle(); }
+                }
+                else if (InReply) EndReply(true, true);
                 else draft.Back();
             }
             Accessible("closeDraft", closeDraft, "Close", BackToDraft);
@@ -909,6 +981,7 @@ namespace TryWink
             if (submitting) return;
             if (!confirm) { confirm = true; return; }
             GUI.FocusControl(null);
+            RetirePicture();
             if (InReply) { conversation.Discard(mediaThread, mediaKey); EndReply(false, true); }
             else Clear();
         }
@@ -920,10 +993,7 @@ namespace TryWink
             requestFocus = placeCaret = false;
             draftError = "";
             draft.Clear();
-            if (thumbnailTexture) Destroy(thumbnailTexture);
-            thumbnailTexture = null;
-            if (frame) Destroy(frame);
-            frame = null;
+            DropPicture();
             if (ring) Destroy(ring);
             ring = null;
             counted = null;
@@ -938,6 +1008,7 @@ namespace TryWink
             CancelMovie();
             Show(Sheet.None);
             client.Close();
+            UnloadPictures();
             ResetInfo();
             connection = "unavailable";
             revoked = false;

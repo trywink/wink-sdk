@@ -124,10 +124,12 @@ export const STYLE = `
   .dock.flat .tip:not(.rec){display:none}
   .dock.flat .bar .tip.rec{right:auto;left:50%;top:auto;bottom:calc(100% + 16px);transform:translateX(-50%)}
   .dock.flat.under .bar .tip.rec{bottom:auto;top:calc(100% + 16px)}
-  .dock.mini .bar>:not(.g2):not(.slot),.dock.mini .g2 .tip{display:none}
+  .dock.mini .bar>:not(.g2):not(.slot),.dock.mini .tip{display:none}
   .dock.mini .bar>.g2{margin:0}
   .dock.mini .bar>.slot{margin:8px 0 0}
   .dock.mini.down .bar>.slot{margin:0 0 8px}
+  .dock.writing.compact .bar>.slot{margin:2px 0 0}
+  .dock.writing.compact.down .bar>.slot{margin:0 0 2px}
   .slot{width:56px;height:56px;flex:none}
   .btn{position:relative;width:48px;height:48px;display:grid;place-items:center;color:var(--wk-text);flex:none}
   .btn>.face{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;transition:background .15s,color .15s,transform .1s}

@@ -45,6 +45,7 @@ SWinkDock::CaptureBrush SWinkDock::ScreenshotBrush(int32 Width, int32 Height, co
 
 void SWinkDock::FinishCapture(TArray<FColor>& Pixels, FIntVector Size)
 {
+    if (!Is(Mode::Capturing)) return;
     const auto Crop = Draft->Area.Pixels(Size.X,Size.Y,false);
     Draft->Area = {};
     if (WinkDraft::Fits(Size.X, Size.Y) && WinkDraft::Fits(Crop.W,Crop.H) && Pixels.Num() == Size.X * Size.Y)
@@ -69,10 +70,35 @@ void SWinkDock::FinishCapture(TArray<FColor>& Pixels, FIntVector Size)
         Bytes.Append(reinterpret_cast<const uint8*>(Pixels.GetData()), Pixels.Num() * sizeof(FColor));
         Picture = ScreenshotBrush(Size.X,Size.Y,Bytes);
     }
+    if (Draft->Points)
+    {
+        if (Attachment.IsEmpty() && Session.Available) Picture.Reset();
+        if (Picture)
+        {
+            EditableInk = *Draft;
+            EditableInk.AcceptingStroke = false;
+            if (!CaptureRoot.IsEmpty())
+            {
+                DrawingRoot = CaptureRoot;
+                DrawingQuestion = ReplyQuestion;
+                CaptureRoot.Empty();
+                for (auto& Row : Conversations)
+                {
+                    if (Row.Id!=DrawingRoot) continue;
+                    Editor->SetText(FText::FromString(Row.DraftText));
+                    Row.DraftText.Empty();
+                    CaptureAudio = MoveTemp(Row.DraftVoice);
+                    break;
+                }
+            }
+        }
+        else Attachment.Empty();
+    }
     Draft->Captured(Picture.IsValid());
     bFailed = !Picture;
     Ink->Invalidate(EInvalidateWidgetReason::Paint);
     SetVisibility(EVisibility::SelfHitTestInvisible);
+    if (!Picture && Draft->Points) return Change(Mode::Drawing);
     if (!CaptureRoot.IsEmpty()) return EndAttachment(Picture.IsValid());
     if (Is(WinkDraft::Mode::Writing)) Write();
     else Change(WinkDraft::Mode::Bar);

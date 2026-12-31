@@ -1,6 +1,6 @@
 package dev.trywink
 
-/** The IDs are local routing information only. No draft is serialized or shared between channels. */
+/** The IDs are local routing information only. Saved cards retain their destination and never cross channels. */
 internal data class DraftScope(val channel: String, val thread: String? = null, val question: String? = null) {
     init { require((thread == null) == (question == null)) }
 
@@ -12,12 +12,14 @@ internal data class DraftScope(val channel: String, val thread: String? = null, 
 /** At most the general draft and one unanswered question survive while the activity is foregrounded. */
 internal class DraftStore<Image, Stroke> {
     class Draft<Image, Stroke> {
+        var editing: DrawingDrafts.Card? = null
         var text = ""
         var photo: Image? = null
         var media: Recordings? = null
         val paths = mutableListOf<Stroke>()
 
         fun clear() {
+            editing = null
             text = ""
             photo = null
             media = null
@@ -36,6 +38,8 @@ internal class DraftStore<Image, Stroke> {
     var scope: DraftScope? = null
         private set
     val current get() = response ?: general
+
+    fun editing(card: DrawingDrafts.Card) = general.editing == card || response?.editing == card
 
     fun select(next: DraftScope?) {
         if (scope == next) return
@@ -57,6 +61,8 @@ internal class DraftStore<Image, Stroke> {
 internal class ReplyDrafts<Image, Stroke> {
     private var channel: String? = null
     private val byRoot = mutableMapOf<String, DraftStore<Image, Stroke>>()
+
+    fun editing(card: DrawingDrafts.Card) = byRoot[card.root]?.editing(card) == true
 
     fun retain(next: String?, roots: Set<String>) {
         if (next != channel) clear()

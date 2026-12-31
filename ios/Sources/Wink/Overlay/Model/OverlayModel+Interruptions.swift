@@ -45,13 +45,18 @@ extension OverlayModel {
         fold()
         parkedCard = nil
         keptCard = nil
+        Draft.clear()
         recordingCard = nil
         recordingConversationID = nil
-        drawingConversationID = nil
+        clearDrawing()
+        parkedDrawingConversationID = nil
+        StoredDrawing.clear()
+        savedDrawings = []
         viewedItem = nil
         draftPreview = nil
         replyNotes.values.forEach(VoiceNote.discard)
         replyNotes = [:]
+        replyMedia = [:]
         replyTexts = [:]
         seenQuestionIDs = []
     }

@@ -22,6 +22,9 @@ TSharedRef<SWidget> SWinkDock::AttachmentTools()
     {
         if (ReplyNote())
         {
+            if (Session.ReplyCaptureVoice)
+                Tools->AddSlot().AutoWidth()
+                    [Action(TEXT("Reply with drawing"),Pencil.Get(),FOnClicked::CreateSP(this,&SWinkDock::StartAttachment,3,ThreadId),SendingThread.IsEmpty(),40)];
             if (Session.Preview)
                 Tools->AddSlot().AutoWidth()
                     [Action(TEXT("Play reply voice note"),PlayIcon.Get(),FOnClicked::CreateSP(this,&SWinkDock::Play,FString(),1,ThreadId),true,44)];
@@ -83,7 +86,7 @@ FReply SWinkDock::StartAttachment(int32 Kind, FString Root)
 {
     if (!ActiveReply(Root) || !Session.ReplyMedia || !PendingTarget.IsEmpty() ||
         !SendingThread.IsEmpty() || bSubmitting || bVoice || bVideo || !CaptureRoot.IsEmpty()) return FReply::Handled();
-    if (ReplyNote()) return FReply::Handled();
+    if (ReplyNote() && (Kind!=3 || !Session.ReplyCaptureVoice)) return FReply::Handled();
     const bool AddingVoice = Kind==1 && MediaRoot==ThreadId && ReplyAudio.IsEmpty() && Session.ReplyCaptureVoice;
     const bool StandaloneVoice = Kind==1 && MediaRoot!=ThreadId;
     if (MediaKind || Picture || Draft->Points || (!MediaRoot.IsEmpty() && !AddingVoice && !StandaloneVoice) || !Editor->GetText().IsEmpty())
@@ -94,6 +97,7 @@ FReply SWinkDock::StartAttachment(int32 Kind, FString Root)
     }
     ReplyError.Empty();
     Notice.Empty();
+    LastDrawingRoot.Empty();
     CaptureRoot = ThreadId;
     bAccount = false;
     if (Kind==1)

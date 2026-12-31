@@ -295,6 +295,11 @@
     "expect": "One new message preserves the original text and thread A. Its retryOf identifies the failed reply."
   },
   {
+    "id": "control.saved-drawing",
+    "action": "Draw a circle, open Chat, type 'First' and tap outside. Repeat with a line and 'Second'. After saving, restart and open each draft from Inbox.",
+    "expect": "Two independent drafts restore their own text and marks. Neither message reached the host and neither draft appears in To send."
+  },
+  {
     "id": "control.draft-attachment",
     "action": "On a capture card type 'Hold', open its thumbnail (web .hthumb), inspect the image and dismiss the viewer.",
     "expect": "The preview matches the unsent capture. The card retains 'Hold' and its attachment, with no task at the host."

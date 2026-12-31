@@ -15,6 +15,7 @@ struct QueueTabs: View {
     }
 
     @ObservedObject var state: OverlayState
+    let draftCount: Int
     @Binding var tab: QueueSheet.Tab
 
     var body: some View {
@@ -30,7 +31,7 @@ struct QueueTabs: View {
 
     private func tabs(_ fit: Fit) -> some View {
         HStack(spacing: fit == .roomy ? 4 : 2) {
-            button(.all, L("All · \(state.items.count)"), "wink.tab-all", fit)
+            button(.all, L("All · \(state.items.count + draftCount)"), "wink.tab-all", fit)
             button(.toSend, L("To send · \(state.toSend.count)"), "wink.tab-to-send", fit)
             button(.inProgress, L("In progress · \(inProgressCount)"), "wink.tab-working", fit)
         }

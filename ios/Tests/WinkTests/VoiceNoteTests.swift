@@ -19,6 +19,7 @@ import WinkProtocol
         Wink.cloudAddress = "" // nothing to pair with: what is sent waits in the queue
         try? FileManager.default.removeItem(at: Wink.outbox)
         Draft.clear()
+        StoredDrawing.clear()
         Canvas.erase()
         model = OverlayModel(state: state)
         model.stage = window.bounds.size
@@ -95,16 +96,31 @@ import WinkProtocol
 
     // MARK: What closing keeps
 
-    @Test(arguments: [false, true]) func closingTheCardKeepsEverythingForChat(outside: Bool) async throws {
+    @Test func closingACardWithOnlyAVoiceNoteKeepsItForChat() async throws {
+        model.compose(nil)
+        let note = try await stopped()
+        model.closeCard()
+        model.toggleChat()
+        #expect(model.voice.readyNote == note && FileManager.default.fileExists(atPath: note.path))
+        model.discardCard()
+    }
+
+    @Test(arguments: [false, true]) func onlyTappingOutsideKeepsThePictureAndItsNote(outside: Bool) async throws {
         let capture = try newCapture()
         model.compose(capture)
         model.text = "Before"
         let note = try await stopped()
         if outside { model.tapOutside() } else { model.closeCard() }
         #expect(model.panel == nil && model.voice.readyNote == nil)
-        #expect(FileManager.default.fileExists(atPath: note.path))
-        model.toggleChat()
+        for file in [capture, note] { #expect(FileManager.default.fileExists(atPath: file.path) == outside) }
+        #expect(Wink.queue().isEmpty)
+        guard outside else {
+            #expect(model.savedDrawings.isEmpty)
+            return
+        }
+        model.resumeDrawing(try #require(model.savedDrawings.first?.id))
         #expect(model.text == "Before" && model.attachment == capture && model.voice.readyNote == note)
+        model.discardCard()
     }
 
     @Test func closingTheCardWhileRecordingStopsTheNoteAndKeepsIt() async throws {
@@ -227,7 +243,11 @@ import WinkProtocol
         model.compose(try newCapture(), inConversation: task)
         model.text = "Reply"
         let note = try await stopped()
-        model.closeCard()
+        model.tapOutside()
+        model.resumeDrawing(try #require(model.savedDrawings.first?.id))
+        #expect(model.cardConversationID == task && model.text == "Reply" && model.voice.readyNote == note)
+        model.closePanel()
+        model.openConversation(task)
         #expect(model.conversationID == task && model.replyTexts[task] == "Reply" && model.voice.readyNote == note)
         // And «Discard» in that card leaves nothing in it.
         model.backToQueue()

@@ -1,13 +1,14 @@
-// Drawing: pink strokes stay on screen until erased; they only catch the pointer while drawing. «Draw»
-// folds the bar into the mark, the page free to draw; opening the bar again ends it (the strokes stay, «Erase
-// strokes» on); stopping from the open bar leaves it open. While a stroke is drawn the mark fades away, back when
-// it ends.
+// The pencil catches the pointer only while drawing. The mini bar fades while a stroke is in progress.
+import { composing, editing, inThread, putAwayMedia, sending } from "./card.js";
+import { c } from "./config.js";
 import { layout } from "./dock-layout.js";
 import { canvas, ctx, dock, opt } from "./dom.js";
 import { foldBar } from "./mark.js";
 import { closePanels } from "./panels.js";
 import { recording } from "./record.js";
 import { render, update } from "./render.js";
+import { replying } from "./talk.js";
+import { stopVoice, voice } from "./voice.js";
 import { ACCENT, INK_WIDTH } from "./theme.js";
 
 export let drawing = false;
@@ -18,9 +19,38 @@ export let current = null;
 export let drawFor = null;
 
 // Draw for a conversation, which the mark then goes back to; null: for none.
-export function drawFrom(thread) {
+let drawingChannel;
+let previousThread = null;
+export let returnsToThread = false;
+
+export function ownsInk(thread) {
+  return (
+    !strokes.length || ((!drawingChannel || drawingChannel === c.channel()) && drawFor?.id === thread?.id && drawFor?.ch === thread?.ch)
+  );
+}
+
+export function drawFrom(thread, returns = true) {
   drawFor = thread;
-  if (thread) drawing = true;
+  drawingChannel = c.channel();
+  previousThread = null;
+  returnsToThread = returns && !!thread;
+  drawing = true;
+}
+
+export function stopDrawing() {
+  drawing = returnsToThread = false;
+  endStroke();
+  if (!strokes.length) drawFor = null;
+}
+
+export function rememberThread(thread) {
+  previousThread = thread;
+}
+
+export function moveDrawing(task, replacement) {
+  const same = owner => owner?.id === task.id && owner.ch === task.ch;
+  if (same(drawFor)) drawFor = replacement;
+  if (same(previousThread)) previousThread = replacement;
 }
 
 export function clearDrawing() {
@@ -28,7 +58,8 @@ export function clearDrawing() {
   endStroke();
   paint();
   drawFor = null;
-  drawing = false;
+  previousThread = drawingChannel = null;
+  drawing = returnsToThread = false;
 }
 
 // Painting.
@@ -65,7 +96,10 @@ function paintStroke(stroke) {
 
 export function strokesSVG(width, height) {
   const written = ([x, y], index) => (index ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
-  const paths = strokes.map(stroke => `<path d="${stroke.map(written).join("")}"/>`).join("");
+  const paths = strokes
+    .map(stroke => (stroke.length === 1 ? [stroke[0], [stroke[0][0] + 0.1, stroke[0][1]]] : stroke))
+    .map(stroke => `<path d="${stroke.map(written).join("")}"/>`)
+    .join("");
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
     `<g fill="none" stroke="${ACCENT}" stroke-width="${INK_WIDTH}" stroke-linecap="round" stroke-linejoin="round">${paths}</g></svg>`
@@ -97,19 +131,26 @@ function endStroke() {
   dock.classList.remove("inking");
 }
 
-// Strokes go only with a send (all of them) or «Erase strokes», and only then does Draw turn off by itself:
-// opening Chat, Capture, Record or the queue, or the bar again, leaves both as they are.
+// Turning off the pencil leaves the strokes and their destination available to Chat.
 function toggleDrawing() {
-  drawing = !drawing;
-  if (drawing) {
+  if (sending || editing) return;
+  if (voice) return stopVoice(true, true);
+  if (drawing) stopDrawing();
+  else {
+    const owner = composing ? inThread : (replying ?? drawFor ?? previousThread);
+    if (!ownsInk(owner)) return;
+    if (!recording) putAwayMedia(owner, false);
+    const returns = !!replying;
     foldBar();
     closePanels();
+    drawFrom(owner, returns);
   }
   update();
 }
 
 // Clears them and folds the bar (and a panel on it) into the mark; drawing is over.
 function erase() {
+  if ((replying || composing) && !ownsInk(replying ?? inThread)) return;
   clearDrawing();
   foldBar();
   closePanels();

@@ -93,6 +93,12 @@ int32_t wink_client_action(const char *action, const char *target,
 // type=usage state=messages|media id=ISO8601 reset, text=used/limit. unknown clears both.
 // type=refreshed state=pairing status after manual sync. type=reset state=channel clears history.
 int32_t wink_client_poll(char *buffer, int32_t capacity);
+// One private local draft archive per paired client. Never submitted by the transport.
+// Read(NULL, 0) queries the byte count (0 empty). Read the complete archive before writing.
+// Read returns -1 on failure. Write returns 1 on success. Write(NULL, 0) deletes it.
+// Limit 64 MiB. Read again after a channel reset. Do not store external paths.
+int32_t wink_client_drafts_read(uint8_t *buffer, int32_t capacity);
+int32_t wink_client_drafts_write(const uint8_t *bytes, int32_t count);
 void wink_client_close(void);
 #ifdef __cplusplus
 }

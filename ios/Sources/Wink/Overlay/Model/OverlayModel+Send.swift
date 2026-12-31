@@ -37,15 +37,18 @@ extension OverlayModel {
     func send(voice note: URL? = nil) -> Bool {
         guard canSubmitCard, panel == .card, UserText.accepts(text), voice.canSend(note) else { return false }
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let destination = cardConversationID
         guard writeCard(words, note: note) else { return false }
-        finishSending()
+        finishSending(inConversation: destination)
         state.refresh()
         return true
     }
 
     /// Ends whatever was being done, as something was sent: the strokes go, and the overlay folds into the mark.
-    func finishSending() {
-        clearDrawing()
+    func finishSending(inConversation id: String? = nil) {
+        cardMedia = CardMedia()
+        if isRecording { text = "" }
+        clearDrawing(for: id)
         fold()
     }
 }
@@ -56,7 +59,8 @@ extension OverlayModel {
     /// Writes the card as what it is: a change to an instruction, a reply in a conversation, or a new task.
     private func writeCard(_ words: String, note: URL?) -> Bool {
         if let editedItem { return writeChange(to: editedItem, words) }
-        let files = [attachment, note].compactMap { $0 }
+        let files = cardMedia.files + [note].compactMap { $0 }
+        guard canSendFiles(files) else { return false }
         if let cardConversationID { return writeReply(in: cardConversationID, words, files: files) }
 
         let taskID = Wink.task(

@@ -3,6 +3,7 @@
 import { composing } from "./card.js";
 import { fitConnections } from "./connections.js";
 import { bar, dock, safeBox, stage } from "./dom.js";
+import { drawing } from "./draw.js";
 import { open } from "./mark.js";
 import { attached, placePanels } from "./panels.js";
 import { recording } from "./record.js";
@@ -15,6 +16,9 @@ const HALF = 36;
 // The open capsule's height, and its height where that does not fit.
 const BAR = 420;
 const COMPACT = 352;
+// The pencil, eraser and Chat in a single group, with the mark.
+const DRAWING = 240;
+const COMPACT_DRAWING = 210;
 // What stays free around the bar.
 const MARGIN = 8;
 // More on the right, where the badge hangs over the mark's corner: 8 at least from the edge.
@@ -74,8 +78,9 @@ export function layout() {
   if (seen.keyboard && open && attached() && barRoom(seen) < COMPACT) seen = { x: 0, y: 0, ...room };
 
   const isCompact = barRoom(seen) < BAR;
-  const isFlat = (open || isFading) && barRoom(seen) < COMPACT;
-  const height = isCompact ? COMPACT : BAR;
+  const mini = !open && drawing && !recording;
+  const isFlat = mini ? barRoom(seen) < COMPACT_DRAWING : (open || isFading) && barRoom(seen) < COMPACT;
+  const height = mini ? (isCompact ? COMPACT_DRAWING : DRAWING) : isCompact ? COMPACT : BAR;
   const limits = limitsOf(seen, safe, isFlat);
   let x = markX(limits);
   const isLeft = x < seen.x + seen.width / 2;
@@ -83,10 +88,10 @@ export function layout() {
   // The capsule grows up, unless there is no room above and more below.
   const fitsAbove = y - seen.y + HALF >= height + MARGIN;
   const growsDown = !isFlat && !fitsAbove && seen.y + seen.height - y > y - seen.y;
-  if (open && !isFlat && !dragAt) y = wholeBarY(y, { seen, safe, height, growsDown });
+  if ((open || mini) && !isFlat && !dragAt) y = wholeBarY(y, { seen, safe, height, growsDown });
   glide(!!seen.keyboard, y);
 
-  const width = Math.min(BAR, seen.width - safe.left - safe.right - 32);
+  const width = Math.min(mini ? DRAWING : BAR, seen.width - safe.left - safe.right - 32);
   // Lying down it goes with the finger as far as it is whole, and past the middle it is at the other side.
   if (isFlat && dragAt) {
     const farthest = seen.x + seen.width - safe.right - MARGIN - width + HALF;
@@ -158,8 +163,8 @@ export function keyboardLayout() {
 // Opening and closing.
 
 export function showFold() {
-  if (dock.classList.contains("open") === !!open) return;
-  isFading = !open && !recording && dock.classList.contains("flat");
+  if (dock.classList.contains("open") === !!open && dock.classList.contains("writing") === (!open && drawing && !recording)) return;
+  isFading = !open && !drawing && !recording && dock.classList.contains("flat");
   dock.classList.toggle("open", open);
   layout();
   if (isFading) waitUntilGone();

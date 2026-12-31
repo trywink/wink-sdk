@@ -31,6 +31,7 @@ internal class Clip @JvmOverloads constructor(val bytes: ByteArray, val duration
 internal class Recordings(val video: Clip? = null, val voice: Clip? = null)
 
 internal interface RecordingDelivery {
+    val supportsStillWithVideo: Boolean get() = false
     fun sendRecording(text: String, image: Bitmap?, media: Recordings, continuing: Boolean, saved: () -> Unit): Boolean
 }
 

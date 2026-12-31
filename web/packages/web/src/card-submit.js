@@ -20,7 +20,7 @@ import {
 } from "./card.js";
 import { c } from "./config.js";
 import { text } from "./dom.js";
-import { clearDrawing } from "./draw.js";
+import { clearDrawing, ownsInk } from "./draw.js";
 import { editOne } from "./edit.js";
 import { flushUnsent } from "./flush.js";
 import { holdBack, holdFirst, inTurn } from "./kept.js";
@@ -86,7 +86,7 @@ async function submitNew(session, { written, attachment, note, source }) {
   const isQueued = c.sealed(channel);
   const sent = await send({ channel, text: written, attachment, ...place, onRefusal, queueOnly: isQueued });
   if (isQueued) {
-    if (sent && thread && cardSession === session) forgetThreadDraft(thread);
+    if (sent && thread && cardSession === session && !session.drawingKey) forgetThreadDraft(thread);
     await endStaged(session, sent);
     return;
   }
@@ -103,9 +103,9 @@ async function submitNew(session, { written, attachment, note, source }) {
   finishComposing();
   if (thread && !wasLeft) {
     // Sent from a conversation's tool: back in it.
-    afterSend({ fold: false });
+    afterSend({ fold: false, thread });
     talkTo(thread);
-  } else afterSend({ fold: !wasLeft });
+  } else afterSend({ fold: !wasLeft, thread });
   refresh(); // no note beside the mark: its badge says it waits
 }
 
@@ -207,8 +207,9 @@ async function endStaged(session, isSaved) {
       return;
     }
     const folds = composing && !leaving;
+    const thread = inThread;
     finishComposing();
-    if (folds) afterSend();
+    if (folds) afterSend({ thread });
   }
   if (isSaved) await flushUnsent();
 }
@@ -221,8 +222,8 @@ export function forgetThreadDraft(thread) {
 
 // Whatever was sent (the card, a voice note, a reply, an edit, the queue's «Send» or «Retry»), every stroke goes from
 // the page, Draw is off and the overlay ends folded into its mark, panels and all. Refused, it stays as it was.
-export function afterSend({ fold = true } = {}) {
-  clearDrawing();
+export function afterSend({ fold = true, thread = null } = {}) {
+  if (ownsInk(thread)) clearDrawing();
   if (fold) foldAll();
   else update();
 }

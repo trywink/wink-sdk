@@ -12,15 +12,23 @@ extension Wink {
 
     /// Captures the window of the app, with its sheets and the strokes, and without the tools of Wink.
     ///
-    /// - Parameter area: What to take of it. What is out of it is never drawn.
+    /// - Parameters:
+    ///   - area: What to take of it. What is out of it is never drawn.
+    ///   - requiresDrawing: Only take the window in which the user drew, with the strokes still visible.
     /// - Returns: The capture, or nil when it cannot be saved or it is no longer wanted.
-    static func capture(_ area: CaptureArea) async -> Capture? {
+    static func capture(_ area: CaptureArea, requiresDrawing: Bool = false) async -> Capture? {
         guard let window else { return nil }
         state.isHidingTools = true
         defer { state.isHidingTools = false }
         // Until the tools are gone from the screen.
         try? await Task.sleep(for: .milliseconds(120))
-        guard !Task.isCancelled else { return nil }
+        guard !Task.isCancelled, window === self.window else { return nil }
+        if requiresDrawing {
+            guard window === Canvas.drawingWindow, window === Canvas.shared.window, !window.isHidden,
+                window.windowScene?.activationState == .foregroundActive, !state.isHidden, !isPresentingConnections,
+                !state.isStroking, !Canvas.shared.drawing.strokes.isEmpty
+            else { return nil }
+        }
 
         let picture = picture(of: window, area)
         let file = RecordingFile.capture(in: folder)

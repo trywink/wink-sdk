@@ -1,5 +1,6 @@
 import Foundation
 import WinkProtocol
+import WinkSealed
 
 /// What the person sends, written in the outbox for the next round.
 extension Courier {
@@ -34,7 +35,7 @@ extension Courier {
         option: Int? = nil,
         roundTrip: UUID? = nil
     ) -> String? {
-        guard UserText.accepts(text) else { return nil }
+        guard files.count <= Envelope.maxFileCount, UserText.accepts(text) else { return nil }
         let refersTo = refersTo.map(currentID(of:))
         let thread = thread.map(currentID(of:))
         if let parent = thread ?? refersTo, WinkProtocol.isValidID(parent), !acceptsMore(parent) { return nil }
@@ -134,6 +135,8 @@ extension Courier {
         var instruction = previous.instruction
         instruction.text = text
         if let replacement {
+            // A replacement names no target. Never discard a whole group to replace one file.
+            guard (instruction.attachments ?? []).filter({ !$0.isVoiceNote }).count <= 1 else { return false }
             // Without its document nobody takes the folder, so it goes first and is written last.
             try? FileManager.default.removeItem(at: record.manifest(of: id))
             guard replace(with: replacement, in: &instruction) else {

@@ -6,6 +6,12 @@ enum RecordingFile {
         /// What was recorded cannot be used.
         case invalidRecording
         case cannotSave
+        case cannotCapture
+        case tooManyAttachments
+        case alreadyHasMovie
+        case cannotReplaceGroup
+        case drawingInProgress
+        case cannotSaveDraft
     }
 
     private static let moviePrefix = "wink-video-"
@@ -52,15 +58,26 @@ extension RecordingFile {
     static func clearOrphans(in folder: URL) {
         let fileManager = FileManager.default
         let cardFile = folder.appendingPathComponent(Courier.draftFile)
-        var keptName: String?
+        var keptNames = Set<String>()
         if fileManager.fileExists(atPath: cardFile.path) {
             // While the device is locked it cannot be read, and nothing is known of what it names.
             guard let data = try? Data(contentsOf: cardFile) else { return }
             let card = try? JSONDecoder().decode(OpenCard.self, from: data)
-            keptName = card?.attachment
+            if let name = card?.attachment { keptNames.insert(name) }
+            keptNames.formUnion(card?.additionalAttachments ?? [])
+        }
+        let drawings = folder.appendingPathComponent(Courier.drawingsFile)
+        if fileManager.fileExists(atPath: drawings.path) {
+            guard let data = try? Data(contentsOf: drawings),
+                let cards = try? JSONDecoder().decode([OpenCard].self, from: data)
+            else { return }
+            for card in cards {
+                if let name = card.attachment { keptNames.insert(name) }
+                keptNames.formUnion(card.additionalAttachments ?? [])
+            }
         }
         let names = (try? fileManager.contentsOfDirectory(atPath: folder.path)) ?? []
-        for name in names where name != keptName {
+        for name in names where !keptNames.contains(name) {
             let file = folder.appendingPathComponent(name)
             if isDraft(file) || isOwn(file, prefix: cutPrefix) { try? fileManager.removeItem(at: file) }
         }
@@ -86,5 +103,6 @@ extension RecordingFile {
     private struct OpenCard: Decodable {
         /// The name of its capture or its movie.
         let attachment: String?
+        let additionalAttachments: [String]?
     }
 }

@@ -25,6 +25,12 @@ static void check(const char *text, int side, int expect_color) {
 }
 
 int main(void) {
+    // An unopened client cannot see or overwrite a previous channel's local drafts.
+    uint8_t sentinel = 0x7f;
+    assert(wink_client_drafts_read(NULL, 0) == -1);
+    assert(wink_client_drafts_read(&sentinel, 1) == -1 && sentinel == 0x7f);
+    assert(wink_client_drafts_write(&sentinel, 1) == 0);
+    assert(wink_client_drafts_write(NULL, 0) == 0);
     const char *samples[] = {"👋", "👋🏽", "🇪🇸", "🧑🏽‍💻", "👨‍👩‍👧‍👦", "中", "á", "a\xcc\x81"};
     int sizes[] = {8, 16, 24, 32, 64, 96, 128, 256};
     for (size_t n = 0; n < sizeof sizes / sizeof *sizes; ++n)

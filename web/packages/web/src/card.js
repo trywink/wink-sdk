@@ -1,9 +1,11 @@
 // The card: «New instruction» («Capture ready» after a capture, «Recording ready» after a recording, «Edit
 // instruction» for one still to send), what is attached, what to do, and «Send» (just that).
+import { captureArea } from "./capture.js";
 import { forgetThreadDraft, submit } from "./card-submit.js";
 import { c } from "./config.js";
 import { opt, text } from "./dom.js";
-import { clearDrawing } from "./draw.js";
+import { clearDrawing, drawFor, drawFrom, ownsInk, rememberThread, stopDrawing, strokes } from "./draw.js";
+import { drawings, forgetDrawing, loadDrawings, saveDrawing } from "./drawing-drafts.js";
 import { closeInbox } from "./inbox.js";
 import { sentList } from "./list.js";
 import { foldBar, openBar } from "./mark.js";
@@ -12,7 +14,7 @@ import { cancelScreenRequest, recording, requestingScreen } from "./record.js";
 import { refusalText } from "./refusals.js";
 import { render, update } from "./render.js";
 import { store } from "./store.js";
-import { draftOf, leaveTalk, resumeThreadAttachment, sayDrafts, sayNotes, talkTo, threadAttachments } from "./talk.js";
+import { draftOf, leaveTalk, replying, resumeThreadAttachment, sayDrafts, sayNotes, talkTo, threadAttachments } from "./talk.js";
 import { hiddenNow } from "./visibility.js";
 import { cancelVoiceRequest, leaveNote, startVoice, stopVoice, voice } from "./voice.js";
 import { noteOf, voiceFileOf, withVoice } from "./voice-note.js";
@@ -47,20 +49,29 @@ export function showRefusal(refusal) {
 // `from`: the bar button it hangs from ("chat", or "queue" for what comes from the queue); none, the bar folds.
 export function compose(
   attachment,
-  { item = null, answer = null, words, from = null, thread = null, channel = thread?.ch ?? item?.ch ?? answer?.ch ?? c.channel() } = {},
+  {
+    item = null,
+    answer = null,
+    drawingKey,
+    words,
+    from = null,
+    thread = null,
+    channel = thread?.ch ?? item?.ch ?? answer?.ch ?? c.channel(),
+  } = {},
 ) {
   cancelVoiceRequest();
   cancelScreenRequest();
   if (talkVoice()) return stopVoice(true, true);
   else if (voice) stopVoice(false);
   // A thread or queue edit borrows the card without replacing its parked draft.
-  if ((thread || item) && parked) stash = { words: text.value, pending, answering, cardSession, cardLimit };
-  cardSession = { channel };
+  if ((thread || item || drawingKey) && parked) stash = { words: text.value, pending, answering, cardSession, cardLimit };
+  cardSession = { channel, drawingKey };
+  rememberThread(null);
   leaving = false;
   sending = false;
   cardLimit = null;
   // A capture for a conversation takes along the note waiting in its composer.
-  const note = thread && attachment && !voiceFileOf(attachment) && sayNotes.get(draftOf(thread));
+  const note = thread && !drawingKey && attachment && !voiceFileOf(attachment) && sayNotes.get(draftOf(thread));
   if (note) {
     attachment = withVoice(attachment, note);
     sayNotes.delete(draftOf(thread));
@@ -97,6 +108,8 @@ export function typeHere() {
 
 // Another channel: nothing of the card goes with it.
 export function dropCard(channel) {
+  if (isDrawingCard()) keepDrawing(true);
+  clearDrawing();
   text.blur();
   text.value = "";
   composing = parked = sending = leaving = false;
@@ -105,12 +118,13 @@ export function dropCard(channel) {
 }
 
 export function finishComposing() {
+  if (cardSession.drawingKey) forgetDrawing(cardSession.drawingKey);
   cancelVoiceRequest();
   cardSession = { channel: cardSession.channel };
   sending = false;
   cardLimit = null;
   if (cardVoice()) stopVoice(false);
-  const borrowed = inThread || editing;
+  const borrowed = inThread || editing || stash;
   composing = false;
   parked = false;
   leaving = false;
@@ -140,6 +154,19 @@ export function finishComposing() {
 // with a voice note, stopped, is set aside with all it has until Chat opens again.
 export function backOut() {
   if (voice && voice.ended == null) return stopVoice(true, true);
+  if (isDrawingCard()) {
+    if (sending || voice) return;
+    const thread = inThread;
+    const resumeInk = strokes.length && ownsInk(thread) && !recording;
+    text.value = "";
+    finishComposing();
+    if (resumeInk) {
+      foldBar();
+      drawFrom(thread);
+      update();
+    } else if (thread) talkTo(thread);
+    return;
+  }
   const noted = voice ? voice.ended != null && voice.review : pending?.kind === "voice" || pending?.voiceDur;
   if (noted && !inThread && !editing) {
     park();
@@ -163,6 +190,53 @@ export function backOut() {
 // Parking stops the microphone for review. Only an explicit Send transmits the note.
 export let leaving = false;
 
+export const isDrawingCard = () => composing && !editing && !!(pending?.annotated || cardSession.drawingKey);
+
+export function moveCardThread(task, replacement) {
+  if (inThread && draftOf(inThread) === draftOf(task)) {
+    inThread = replacement;
+    if (isDrawingCard()) keepDrawing(false);
+  }
+}
+
+function keepDrawing(archived) {
+  const { channel, drawingKey: key } = cardSession;
+  cardSession.drawingKey = saveDrawing({ key, channel, pending, words: text.value, thread: inThread, answer: answering }, archived);
+}
+
+// A page capture has exactly one view and one strokes.svg. Keep the previous
+// picture or recording separately before starting another message.
+export function putAwayMedia(thread, includeMovie = true) {
+  if (!includeMovie && pending?.kind === "video") return;
+  if (!(composing || parked) || editing || inThread !== thread || !["capture", "video"].includes(pending?.kind)) return;
+  archiveMedia();
+  if (ownsInk(thread)) clearDrawing();
+  rememberThread(thread);
+}
+
+function archiveMedia() {
+  keepDrawing(true);
+  delete cardSession.drawingKey;
+  text.value = "";
+  finishComposing();
+}
+
+export function resumeDrawing(key) {
+  if (strokes.length || voice || recording || requestingScreen || sending) return;
+  const draft = drawings().find(item => item.key === key);
+  if (!draft) return;
+  const current = item =>
+    item && (sentList().find(row => row.ch === item.ch && (row.id === item.id || row.previousIDs?.includes(item.id))) || item);
+  stopDrawing();
+  compose(draft.pending, {
+    drawingKey: key,
+    words: draft.words,
+    thread: current(draft.thread),
+    answer: current(draft.answer),
+    from: "chat",
+  });
+}
+
 export function park() {
   cancelVoiceRequest();
   if (!composing || leaving) return;
@@ -172,6 +246,10 @@ export function park() {
     return;
   }
   if (editing) return finishComposing();
+  if (isDrawingCard()) {
+    if (!sending) putAwayMedia(inThread);
+    return;
+  }
   if (inThread) {
     const key = draftOf(inThread);
     if (pending) threadAttachments.set(key, { thread: inThread, attachment: pending, words: text.value });
@@ -229,6 +307,14 @@ export function draftKeys(ch) {
 export let draftTimer = 0;
 
 export function saveDraft(whole) {
+  if (isDrawingCard()) {
+    if (!inThread && !stash && !cardSession.drawingKey) {
+      clearTimeout(draftTimer);
+      for (const key of draftKeys(cardSession.channel)) store.del(key);
+    }
+    keepDrawing(false);
+    return;
+  }
   if (inThread || editing) return; // Keep any pending write of the parked draft.
   const [DRAFT, DRAFT_TEXT] = draftKeys(cardSession.channel);
   clearTimeout(draftTimer);
@@ -247,11 +333,16 @@ export function saveDraft(whole) {
 export async function restoreDraft() {
   const session = cardSession;
   const [DRAFT, DRAFT_TEXT] = draftKeys(session.channel);
-  const [draft, words] = await Promise.all([store.get(DRAFT), store.get(DRAFT_TEXT)]);
+  const [draft, words] = await Promise.all([store.get(DRAFT), store.get(DRAFT_TEXT), loadDrawings()]);
   const isSameCard = cardSession === session && c.channel() === session.channel;
   const isBusy = composing || recording || requestingScreen;
   const hasDraft = draft?.pending || (typeof words === "string" && words.trim());
-  if (!isSameCard || isBusy || !hasDraft) return;
+  if (!isSameCard || isBusy || strokes.length) return;
+  if (!hasDraft) {
+    const active = drawings().find(item => !item.archived);
+    if (active && !hiddenNow) resumeDrawing(active.key);
+    return;
+  }
   const answer = (draft?.answering && sentList().find(x => x.id === draft.answering)) || null;
   if (hiddenNow) {
     pending = draft?.pending || null;
@@ -298,12 +389,24 @@ export function setUpCard() {
       hiddenRecording = null;
       return compose(attachment, options);
     }
+    if (sending) return;
     if (cardVoice() && composing) return stopVoice(true, true);
     if (composing && anchor === "chat") {
       park();
       return update();
     } // its button again: set aside
+    if (voice) return;
+    if (!recording && strokes.length) {
+      if (!ownsInk(replying ?? inThread ?? drawFor)) return;
+      const owner = drawFor;
+      closePanels();
+      if (parked && !owner && pending?.kind === "video") archiveMedia();
+      return captureArea(null, owner);
+    }
+    const owner = drawFor;
+    if (!recording) stopDrawing();
     closePanels();
+    if (owner && !recording) return talkTo(owner);
     const draft = [...threadAttachments.values()].reverse().find(({ thread }) => thread.ch === c.channel());
     if (draft) return resumeThreadAttachment(draft.thread);
     if (parked) return resume(); // set aside: back as it was
@@ -312,8 +415,8 @@ export function setUpCard() {
   opt("discard").addEventListener("click", () => {
     if (!composing || editing || sending) return;
     const into = inThread;
-    if (into) forgetThreadDraft(into);
-    clearDrawing();
+    if (into && !isDrawingCard()) forgetThreadDraft(into);
+    if (ownsInk(into)) clearDrawing();
     text.value = "";
     finishComposing();
     if (into) talkTo(into);

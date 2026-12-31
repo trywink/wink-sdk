@@ -66,25 +66,9 @@ extension OverlayModel {
 
     /// Opens the card with a movie, for what the movie was started from.
     ///
-    /// It takes the words written meanwhile only when they are for the same thing. Those of another conversation go back to its composer.
-    private func composeRecording(_ file: URL, details: AttachmentDetails) {
-        let conversationID = recordingConversationID
-        let card = recordingCard
-        keptCard = card
-        if let openCard {
-            let isForSameTask =
-                openCard.conversationID == (conversationID ?? card?.conversationID)
-                && openCard.editedItem?.id == card?.editedItem?.id
-                && openCard.answeredItem?.id == card?.answeredItem?.id
-            if isForSameTask {
-                keptCard = openCard
-                keptCard?.note = card?.note
-            } else if let otherID = openCard.conversationID {
-                replyTexts[otherID] = openCard.text
-            }
-        }
-        recordingConversationID = nil
-        recordingCard = nil
+    /// Words and pictures made while it recorded stay with their own draft.
+    func composeRecording(_ file: URL, details: AttachmentDetails) {
+        let conversationID = takeRecordingCard()
         isOpen = false
         compose(file, details: details, inConversation: conversationID)
     }

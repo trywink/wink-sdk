@@ -31,6 +31,7 @@ namespace TryWink
         private bool revoked;
         private void ResetChannel()
         {
+            ForgetPictures();
             // The previous channel no longer owns any input, rendered image, or pending action.
             StopAllCoroutines();
             CancelPointer();
@@ -181,6 +182,14 @@ namespace TryWink
         private byte[] Attachment()
         {
             if (!frame) return null;
+            if (draft.Annotated) return frame.EncodeToPNG();
+            var copy = PaintedFrame(new Rect(0, 0, frame.width, frame.height));
+            try { return copy.EncodeToPNG(); }
+            finally { Destroy(copy); }
+        }
+
+        private Texture2D PaintedFrame(Rect bounds)
+        {
             int width = frame.width, height = frame.height;
             Color32[] pixels = frame.GetPixels32();
             float radius = Mathf.Max(1, 1.5f / previewScale);
@@ -189,7 +198,7 @@ namespace TryWink
                 Vector2 previous = default;
                 for (int i = 0; i < line.Count; ++i)
                 {
-                    var point = new Vector2(line[i].X * width, (1 - line[i].Y) * height);
+                    var point = new Vector2(bounds.x + line[i].X * bounds.width, bounds.y + (1 - line[i].Y) * bounds.height);
                     if (i == 0) previous = point;
                     int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(previous, point) * 2 / radius));
                     for (int j = 0; j <= steps; ++j)
@@ -212,13 +221,15 @@ namespace TryWink
             {
                 copy.SetPixels32(pixels);
                 copy.Apply(false, false);
-                return copy.EncodeToPNG();
+                return copy;
             }
-            finally { Destroy(copy); }
+            catch { Destroy(copy); throw; }
         }
 
         private void Update()
         {
+            PollPictures();
+            if (pendingRemovals.Count > 0 && Time.realtimeSinceStartupAsDouble >= retryRemovalAt) RetryRemovals();
             if (activityPending) SyncActivity();
             MovieUpdate();
             VoiceUpdate();
@@ -245,7 +256,7 @@ namespace TryWink
                         if (Paired) info.SetEcho(item.state, item.id);
                         break;
                     case "identifier":
-                        if (Paired) info.Identify(item.state, item.text);
+                        if (Paired) { info.Identify(item.state, item.text); LoadPictures(); }
                         break;
                     case "policy":
                         if (item.state == "text" && TextPolicy.TryParse(item.text, out var policy))
@@ -315,6 +326,7 @@ namespace TryWink
                         {
                             if (InReply) { EndReply(false, false); submitting = false; }
                             conversation.ForgetDrafts();
+                            ForgetPictures();
                         }
                         if (connection == "revoked")
                         {
@@ -346,6 +358,7 @@ namespace TryWink
                             if (InReply && item.state == "reply")
                             {
                                 submitting = false;
+                                RetirePicture();
                                 EndReply(false, sheet != Sheet.None);
                             }
                             notice = "";
@@ -354,6 +367,7 @@ namespace TryWink
                         if (submitting && string.IsNullOrEmpty(item.state))
                         {
                             submitting = false;
+                            RetirePicture();
                             bool visible = sheet != Sheet.None;
                             Clear();
                             if (visible) { draft.Toggle(); Show(Sheet.Inbox); }

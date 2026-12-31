@@ -3,7 +3,7 @@
 // growing out of it (0.9 to 1 and fading in, 180 ms; closing, the other way). The button is selected meanwhile and
 // closes it again; the other one switches. With no room for 340 beside the bar (a phone upright leaves 294), or for a
 // capture or a recording (the bar folded), the panel goes in the middle, from the top.
-import { composing, leaving, park } from "./card.js";
+import { composing, isDrawingCard, leaving, park } from "./card.js";
 import { settle } from "./discard.js";
 import { insets, lying, usable } from "./dock-layout.js";
 import { $, bar, card, dock, opt, overpill, queueBox, replyCard, root, sayBox, scrim, stage } from "./dom.js";
@@ -69,7 +69,7 @@ export function foldAll() {
 
 // What takes a tap outside a panel, so that it does not reach the page. A card beside its bar covers little of the
 // page and one writes about what is seen there: the page is used as ever, and the card stays.
-export const pageFree = () => composing && attached();
+export const pageFree = () => composing && attached() && !isDrawingCard();
 
 export function veil() {
   scrim.hidden = !panelOpen() || pageFree();

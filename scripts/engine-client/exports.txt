@@ -4,6 +4,8 @@ _wink_client_alias
 _wink_client_capture_voice
 _wink_client_close
 _wink_client_confirm
+_wink_client_drafts_read
+_wink_client_drafts_write
 _wink_client_echo
 _wink_client_glyph
 _wink_client_image

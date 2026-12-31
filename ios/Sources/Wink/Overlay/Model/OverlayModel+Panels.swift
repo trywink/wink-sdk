@@ -187,6 +187,10 @@ extension OverlayModel {
 
 extension OverlayModel {
     func closePanel() {
+        // The mark and Inbox can also close a card on a wide screen.
+        let canPark = parkedCard == nil && keptCard == nil && (recordingCard == nil || isRecording)
+        let hasDraft = attachment != nil || (isRecording && !text.isEmpty)
+        if panel == .card, editedItem == nil, cardConversationID == nil, canPark, hasDraft { parkCard() }
         clearCard()
         panel = nil
     }
@@ -199,15 +203,14 @@ extension OverlayModel {
 
     /// Whether the panel has the whole screen, and a tap outside closes it.
     ///
-    /// A card does not while something else goes on, or when it writes to something that is already there.
+    /// Captures can be put away on a narrow phone or beside the bar on a tablet and Mac.
     var closesOnTapOutside: Bool {
         switch panel {
         case .queue?, .conversation?:
             return true
         case .card?:
-            let isBusy = isSubmittingCard || isDrawing || screenRecording.phase != .idle
-            let isNew = editedItem == nil && cardConversationID == nil
-            return isNew && !isBusy && !opensBesideBar
+            guard !isSubmittingCard, editedItem == nil, screenRecording.phase == .idle else { return false }
+            return cardMedia.hasCapture || (!isDrawing && cardConversationID == nil && !opensBesideBar)
         case nil:
             return false
         }
@@ -215,7 +218,7 @@ extension OverlayModel {
 
     /// Closes the panel, or only stops the voice note that is being recorded.
     ///
-    /// A card is put away until «Chat» opens it again.
+    /// Captures go to local drafts. Other new cards wait for «Chat».
     func tapOutside() {
         guard !voice.isSaving else { return }
         guard !voice.isRecording else {
@@ -223,13 +226,17 @@ extension OverlayModel {
             return
         }
         if panel == .card {
-            guard !isRecording, !isDrawing else { return }
-            parkCard()
+            guard !isRecording, !isSubmittingCard, !isDrawing || cardMedia.hasCapture else { return }
+            if cardMedia.hasCapture {
+                guard putAwayVisibleCapture() else { return }
+            } else {
+                parkCard()
+            }
         }
         fold()
     }
 
-    /// Closes the panel at the escape gesture of VoiceOver, as its ✕ does.
+    /// Closes the panel at the escape gesture of VoiceOver.
     ///
     /// A new card is put away instead, as after a tap outside.
     func escape() {
@@ -242,11 +249,14 @@ extension OverlayModel {
             fold()
             return
         }
-        guard editedItem == nil, cardConversationID == nil, !isRecording else {
+        if editedItem == nil, cardMedia.hasCapture {
+            guard putAwayVisibleCapture() else { return }
+        } else if editedItem == nil, cardConversationID == nil, !isRecording {
+            parkCard()
+        } else {
             closeCard()
             return
         }
-        parkCard()
         fold()
     }
 }

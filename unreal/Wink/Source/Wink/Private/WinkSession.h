@@ -73,6 +73,8 @@ public:
             Screen = reinterpret_cast<decltype(Screen)>(dlsym(Library, "wink_client_screen"));
             PreviewClose = reinterpret_cast<decltype(PreviewClose)>(dlsym(Library, "wink_client_preview_close"));
             Image = reinterpret_cast<decltype(Image)>(dlsym(Library, "wink_client_image"));
+            DraftsRead = reinterpret_cast<decltype(DraftsRead)>(dlsym(Library, "wink_client_drafts_read"));
+            DraftsWrite = reinterpret_cast<decltype(DraftsWrite)>(dlsym(Library, "wink_client_drafts_write"));
             ReplyMedia = reinterpret_cast<decltype(ReplyMedia)>(dlsym(Library, "wink_client_reply_media"));
             Media = reinterpret_cast<decltype(Media)>(dlsym(Library, "wink_client_media"));
             Action = reinterpret_cast<decltype(Action)>(dlsym(Library, "wink_client_action"));
@@ -138,6 +140,8 @@ public:
     decltype(&wink_client_screen) Screen = nullptr;
     decltype(&wink_client_preview_close) PreviewClose = nullptr;
     decltype(&wink_client_image) Image = nullptr;
+    decltype(&wink_client_drafts_read) DraftsRead = nullptr;
+    decltype(&wink_client_drafts_write) DraftsWrite = nullptr;
     decltype(&wink_client_reply_media) ReplyMedia = nullptr;
     decltype(&wink_client_media) Media = nullptr;
     decltype(&wink_client_action) Action = nullptr;
@@ -147,6 +151,9 @@ public:
     decltype(&wink_client_refresh) Refresh = nullptr;
 
 private:
+#if PLATFORM_MAC && WITH_DEV_AUTOMATION_TESTS
+    friend class FWinkDrawingTest;
+#endif
     decltype(&wink_client_glyph) Glyph = nullptr;
     decltype(&wink_client_open) Open = nullptr;
     decltype(&wink_client_close) Close = nullptr;

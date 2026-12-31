@@ -48,7 +48,7 @@ export const store = {
   // Fails when the key is taken.
   reserve: (key, value) => run("readwrite", files => files.add(value, key)),
   // Acknowledging a delivery requires a commit. A copy in memory cannot survive a restart.
-  commit: (key, value) => run("readwrite", files => files.put(value, key), { durability: "strict" }),
+  commit: (key, value, commitNow = false) => run("readwrite", files => files.put(value, key), { durability: "strict" }, commitNow),
   put: (key, value, commitNow = false) =>
     run("readwrite", files => files.put(value, key), undefined, commitNow).catch(() => {
       memory.set(key, value);
@@ -57,6 +57,8 @@ export const store = {
     run("readonly", files => files.get(key))
       .then(value => value || memory.get(key))
       .catch(() => memory.get(key)),
+  // Removing a sent or discarded draft must report transaction failures.
+  remove: key => run("readwrite", files => files.delete(key), { durability: "strict" }, true),
   del: key => {
     memory.delete(key);
     return run("readwrite", files => files.delete(key)).catch(() => {});

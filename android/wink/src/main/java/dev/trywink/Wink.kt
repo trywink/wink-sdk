@@ -22,7 +22,16 @@ object Wink {
 
     internal var delivery: Delivery? = null
     internal fun channelChanged() = overlays.values.forEach { it.channelChanged() }
-    internal fun changed() = overlays.values.forEach { it.deliveryChanged() }
+    internal lateinit var drawings: DrawingDrafts<android.graphics.Bitmap, android.graphics.Path>
+        private set
+
+    internal fun changed() {
+        // Revocation can complete after the last Activity has paused.
+        if (::drawings.isInitialized) delivery?.takeIf { it.state == Delivery.State.REVOKED }?.let {
+            drawings.revoke(it.draftScope.channel)
+        }
+        overlays.values.forEach { it.deliveryChanged() }
+    }
     internal var pairingTarget: PairingTarget? = null
     private val startup = WinkStartup()
     private val overlays = mutableMapOf<Activity, Overlay>()
@@ -42,6 +51,11 @@ object Wink {
     fun start(application: Application) {
         val info = application.applicationInfo
         startup.register(info.flags, Application.getProcessName(), info.processName) {
+            drawings = DrawingDrafts(
+                java.io.File(application.noBackupFilesDir, "dev.trywink/drawings-v1"),
+                { image, output -> check(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)) },
+                { input -> checkNotNull(android.graphics.BitmapFactory.decodeStream(input)) }
+            )
             application.registerActivityLifecycleCallbacks(Lifecycle())
         }
     }

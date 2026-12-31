@@ -283,7 +283,7 @@ function leaveInCard(take, note) {
   if (!remaining(take.started, take.maxDuration)) showTime(take);
   const attachment = withVoice(note.pending, note);
   const isLeaving = stopLeaving();
-  if (isLeaving && thread) {
+  if (isLeaving && thread && !take.session.drawingKey) {
     if (inThread === thread) finishComposing();
     sayDrafts[draftOf(thread)] = "";
     keepHidden(attachment, { thread, words: note.words, channel });

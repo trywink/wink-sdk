@@ -67,6 +67,7 @@ internal object WinkDevelopment {
     }
 
     private class Exchange(private val client: DeviceClient, @Volatile private var restored: Boolean) : Delivery, dev.trywink.RecordingDelivery, dev.trywink.FollowUps, dev.trywink.WaitingTask, dev.trywink.HistoryReplies {
+        override val supportsStillWithVideo = true
         override val canReplyToHistory get() =
             state in setOf(State.REPLIED, State.READY) && client.canReplyToHistory
 

@@ -125,6 +125,7 @@ namespace TryWink
         }
 
         internal bool Active { get; private set; }
+        internal string DrawingScope { get; private set; }
         private ulong previewSerial = 0, thumbnailSerial = 0;
         internal bool CurrentThumbnail(Item item) => !string.IsNullOrEmpty(item.text) && MatchesPreview(item.text, thumbnailSerial);
 
@@ -157,6 +158,8 @@ namespace TryWink
 #if UNITY_WEBGL && !UNITY_EDITOR
         private const string Library = "__Internal";
         [DllImport(Library)] private static extern int wink_canvas_scale();
+        [DllImport(Library)] private static extern int wink_sync_drawings();
+        internal static int SyncPictures() => wink_sync_drawings();
         private static int canvasFrame = -1, canvasScale;
 
         // Layout, input and repaint must use the same canvas bounds.
@@ -265,7 +268,11 @@ namespace TryWink
                 if (!Path.IsPathRooted(path)) return false;
 #endif
                 Active = wink_client_open(path, origin) == 1;
-                if (Active) thumbnailSerial = previewSerial = 0;
+                if (Active)
+                {
+                    DrawingScope = path + "\n" + origin;
+                    thumbnailSerial = previewSerial = 0;
+                }
                 return Active;
             }
             catch (Exception) { return false; }
