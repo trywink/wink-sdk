@@ -21,6 +21,31 @@ import WinkProtocol
         model.stage = CGSize(width: 390, height: 844)
     }
 
+    @Test func multipleCapturesSurviveCleanupInOrder() throws {
+        let folder = Wink.folder
+        let video = RecordingFile.movie(in: folder)
+        let first = RecordingFile.capture(in: folder)
+        let second = RecordingFile.capture(in: folder)
+        let orphan = RecordingFile.capture(in: folder)
+        let files = [video, first, second, orphan]
+        defer {
+            Draft.clear()
+            for file in files { RecordingFile.discardDraft(file, in: folder) }
+        }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for file in files { try Data([1]).write(to: file) }
+        Draft(text: "Check both", attachment: video.lastPathComponent,
+              additionalAttachments: [second.lastPathComponent, first.lastPathComponent, second.lastPathComponent,
+                                      "../" + orphan.lastPathComponent]).save()
+        RecordingFile.clearOrphans(in: folder)
+        let restored = try #require(Draft.load())
+        #expect(restored.attachmentFile == video)
+        #expect(restored.additionalAttachmentFiles == [second, first])
+        #expect(!FileManager.default.fileExists(atPath: orphan.path))
+        let legacy = try JSONDecoder().decode(Draft.self, from: Data(#"{"text":"Before"}"#.utf8))
+        #expect(legacy.additionalAttachmentFiles.isEmpty)
+    }
+
     @Test func cancelledWhatWasOpenIsAsItWas() throws {
         model.isOpen = true
         model.startCapture()

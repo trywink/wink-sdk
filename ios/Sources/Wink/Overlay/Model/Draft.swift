@@ -15,6 +15,8 @@ struct Draft: Codable {
     var answering: String?
     /// The name of the folder of its voice note, among the temporary ones.
     var note: String?
+    /// Other captures in display order. Absent in older drafts.
+    var additionalAttachments: [String]? = nil
 }
 
 // MARK: - Its file
@@ -40,9 +42,21 @@ extension Draft {
 
     /// Its capture or recording, if it is still there.
     var attachmentFile: URL? {
-        guard let attachment else { return nil }
-        let file = Wink.folder.appendingPathComponent(attachment)
-        return FileManager.default.fileExists(atPath: file.path) ? file : nil
+        attachment.flatMap(Self.resolve)
+    }
+
+    var additionalAttachmentFiles: [URL] {
+        var seen = Set([attachment].compactMap { $0 })
+        return (additionalAttachments ?? []).compactMap { name in
+            guard seen.insert(name).inserted, let file = Self.resolve(name), file.pathExtension == "png" else { return nil }
+            return file
+        }
+    }
+
+    private static func resolve(_ name: String) -> URL? {
+        let file = Wink.folder.appendingPathComponent(name)
+        guard file.lastPathComponent == name, RecordingFile.isDraft(file) else { return nil }
+        return file
     }
 }
 #endif
