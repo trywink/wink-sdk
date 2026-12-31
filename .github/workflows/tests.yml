@@ -17,8 +17,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  swift-iphone:
-    name: Swift on iPhone
+  swift-simulators:
+    name: Swift on iPhone and iPad
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -27,25 +27,37 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Test it in an iOS simulator
+      - name: Build once for both simulators
         run: >-
-          xcodebuild test -scheme Wink-Package -destination 'platform=iOS Simulator,name=iPhone 17'
+          xcodebuild build-for-testing -scheme Wink-Package -destination 'platform=iOS Simulator,name=iPhone 17'
+          -derivedDataPath "$RUNNER_TEMP/Simulators"
           -parallel-testing-enabled NO -collect-test-diagnostics never
-
-  swift-ipad:
-    name: Swift on iPad
-    runs-on: macos-26
-    timeout-minutes: 45
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Test the tablet layout in its own simulator
-        run: >-
-          xcodebuild test -scheme Wink-Package -destination 'platform=iOS Simulator,name=iPad (A16)'
-          -parallel-testing-enabled NO -collect-test-diagnostics never -only-testing:WinkTests
+      - name: Test both simulators concurrently
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifests=("$RUNNER_TEMP"/Simulators/Build/Products/*.xctestrun)
+          if [[ ${#manifests[@]} != 1 || ! -f ${manifests[0]} ]]; then
+            echo "Expected exactly one simulator test manifest." >&2
+            exit 1
+          fi
+          test_device() {
+            local device="$1"
+            shift
+            mkdir "$RUNNER_TEMP/$device" || return 1
+            cd "$RUNNER_TEMP/$device" || return 1
+            xcodebuild test-without-building -xctestrun "${manifests[0]}" \
+              -parallel-testing-enabled NO -collect-test-diagnostics never \
+              -resultBundlePath "$PWD/tests.xcresult" "$@" 2>&1 | sed "s/^/[$device] /"
+          }
+          test_device iPhone -destination 'platform=iOS Simulator,name=iPhone 17' &
+          phone=$!
+          test_device iPad -destination 'platform=iOS Simulator,name=iPad (A16)' -only-testing:WinkTests &
+          tablet=$!
+          status=0
+          wait "$phone" || status=1
+          wait "$tablet" || status=1
+          exit "$status"
 
   swift-macos:
     name: Swift on macOS, iOS device and Mac Catalyst
@@ -75,7 +87,7 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [swift-iphone, swift-ipad, swift-macos]
+    needs: [swift-simulators, swift-macos]
     steps:
       - name: Require every Swift job
         env:
@@ -84,7 +96,7 @@ jobs:
           python3 -I - <<'PY'
           import json, os
           jobs = json.loads(os.environ["RESULTS"])
-          expected = {"swift-iphone", "swift-ipad", "swift-macos"}
+          expected = {"swift-simulators", "swift-macos"}
           if set(jobs) != expected or any(job["result"] != "success" for job in jobs.values()):
               raise SystemExit("Swift tests incomplete: " + str({key: job["result"] for key, job in jobs.items()}))
           PY
