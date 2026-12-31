@@ -4,7 +4,11 @@
 set -euo pipefail
 device=${1:?simulator name}
 shift
-common=(-scheme Wink-Package -destination "platform=iOS Simulator,name=$device" -collect-test-diagnostics never)
+# Hosted images sometimes have no pre-created devices. Use the same model
+# and Xcode's default runtime for both phases, even on a fresh machine.
+udid=$(xcrun simctl create "Wink $device" "$device")
+trap 'xcrun simctl delete "$udid"' EXIT
+common=(-scheme Wink-Package -destination "platform=iOS Simulator,id=$udid" -destination-timeout 120 -collect-test-diagnostics never)
 timed=(CaptureTransferTests PairingLinkTests)
 exclude=()
 include=()
