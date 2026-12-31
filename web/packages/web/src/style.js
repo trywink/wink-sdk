@@ -474,6 +474,8 @@ export const STYLE = `
     .composer .tool::before{inset:0}
   }
   @container (max-width:260px){
+    .compose .head{gap:4px}
+    .replycard .head{gap:6px}
     .compose .head h2{font-size:min(20px,calc(20px*var(--wk-size)))}
     .replycard .nav{gap:0}
     .nav .step{width:30px;height:30px}
