@@ -1,5 +1,7 @@
 # Wink on the web
 
+[Install the published Web packages](INSTALLATION.md#web) for Vite, Next.js or a script tag.
+
 Start with the [installation guide](INSTALLATION.md#web) for Vite, Next.js or a plain script tag. On `localhost`, Wink connects to Wink Cloud without extra settings.
 
 - [Allow another origin](#options-of-the-script-tag) or [separate projects on the same port](#several-projects-at-one-address).

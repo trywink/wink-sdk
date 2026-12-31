@@ -52,7 +52,7 @@ android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("ge
 tasks.named("preBuild").configure { dependsOn(nativeAssets) }
 
 // Keep publishing local. Only the files for this immutable version belong in the portable repository.
-val winkVersion = "0.1.0-development"
+val winkVersion = "0.1.3-development"
 val versionPath = "dev/trywink/wink/$winkVersion"
 val staging = layout.buildDirectory.dir("wink-maven")
 val candidate = staging.map { it.dir(versionPath) }

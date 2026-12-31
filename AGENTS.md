@@ -2,6 +2,9 @@
 
 ## Add Wink to a project
 
+For new installs, resolve the [latest stable release](https://github.com/trywink/wink-sdk/releases/latest) once. Use its published assets and verify downloads against `SHA256SUMS`. Respect existing version pins and lockfiles.
+For SwiftPM, use Up to Next Major Version (`from:`) with the stable tag as the minimum. Follow the project’s dependency update policy. Use the matching Maven version for Android and the appropriate Unity or Unreal archive. Use the release tarballs for Web when matching a GitHub release.
+
 Use the project's existing build conventions. Follow the relevant section of the [installation guide](docs/INSTALLATION.md).
 
 | Project | Entry point |
@@ -9,12 +12,12 @@ Use the project's existing build conventions. Follow the relevant section of the
 | Xcode or Swift Package Manager | [iOS](docs/INSTALLATION.md#ios) · [Mac Catalyst](docs/INSTALLATION.md#mac-catalyst) · [TestFlight](docs/TESTFLIGHT.md) |
 | Website | [Vite](docs/INSTALLATION.md#vite) · [Next.js](docs/INSTALLATION.md#nextjs) · [Other sites](docs/INSTALLATION.md#any-other-site) |
 | Android Gradle project | [Android](docs/INSTALLATION.md#android) |
-| Unity project with Packages/manifest.json | [Unity](docs/INSTALLATION.md#unity) |
+| Unity project with Packages/manifest.json | [Unity](docs/INSTALLATION.md#unity) · [WebGL](docs/INSTALLATION.md#unity-webgl) |
 | Unreal project with a .uproject file | [Unreal Engine](docs/INSTALLATION.md#unreal-engine) |
 
 For a company project, flag the [license terms](LICENSE.md) before installation.
 Keep Wink and any native client out of production. Check the button in development and inspect the release bundle.
-Unity and Unreal support local drafts without the [macOS client](docs/INSTALLATION.md#game-client-for-macos). Verify connection availability separately.
+Unity desktop and Unreal include the Apple silicon development client. Unity WebGL includes its browser transport.
 
 Use the default Wink Cloud connection unless the owner asks for another supported setup.
 Leave pairing and microphone consent to the person using the app. Never request pairing digits or put them in code.

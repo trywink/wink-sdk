@@ -3,12 +3,12 @@
 Point at your page, say what to change, and your own coding agent does it on your computer. Wink appears while you develop, and stays out of production.
 
 ```sh
-npm install -D @trywink/next
+npm install -D @trywink/next@latest
 ```
 
-It takes a setting, a route and a script tag: follow the [installation guide](../../../docs/INSTALLATION.md#nextjs). There is a complete example for the [App Router](../../examples/next-app/app/layout.jsx) and another for the [Pages Router](../../examples/next-pages/pages/_app.jsx).
+It takes a setting, a route and a script tag: follow the [installation guide](https://github.com/trywink/wink-sdk/blob/main/docs/INSTALLATION.md#nextjs). There is a complete example for the [App Router](https://github.com/trywink/wink-sdk/blob/main/web/examples/next-app/app/layout.jsx) and another for the [Pages Router](https://github.com/trywink/wink-sdk/blob/main/web/examples/next-pages/pages/_app.jsx).
 
-Wink is free for people without employees and for nonprofit organizations. A company may try it for 15 days and then needs a commercial license: write to [hola@trywink.dev](mailto:hola@trywink.dev). The [license](../../../LICENSE.md) has the exact terms.
+Wink is free for people without employees and for nonprofit organizations. A company may try it for 15 days and then needs a commercial license: write to [hola@trywink.dev](mailto:hola@trywink.dev). The [license](https://github.com/trywink/wink-sdk/blob/main/LICENSE.md) has the exact terms.
 
 ## SDK tests
 

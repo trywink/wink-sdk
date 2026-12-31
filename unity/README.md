@@ -6,7 +6,7 @@ The overlay does not save unfinished drafts to disk. Closing the game or reloadi
 
 ## Import
 
-Use Unity 2022.3 or later. Download [Unity](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-v0.1.0.tgz) or [Unity WebGL](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-webgl-v0.1.0.tgz).
+Use Unity 2022.3 or later. Download [`wink-unity-vX.Y.Z.tgz`](https://github.com/trywink/wink-sdk/releases/latest) or [`wink-unity-webgl-vX.Y.Z.tgz`](https://github.com/trywink/wink-sdk/releases/latest).
 In **Window → Package Manager → + → Add package from tarball**, select the downloaded `.tgz`.
 For a source checkout, use **Add package from disk** with [package.json](package.json) instead. Enter Play Mode. There is no
 scene setup, generation step or companion installation. The package uses Unity's built-in IMGUI, Screen Capture, Image Conversion and JSON

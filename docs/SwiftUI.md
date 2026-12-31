@@ -2,7 +2,7 @@
 
 Wink adds a floating button when your app becomes active. You can keep your existing `App`, `WindowGroup` and views.
 
-1. [Add the Swift package](INSTALLATION.md#ios) and select the **Wink** product for your development or [TestFlight target](TESTFLIGHT.md). Keep Wink out of the App Store target and its dependencies.
+1. [Add the released Swift package](INSTALLATION.md#ios) and select the **Wink** product for your development or [TestFlight target](TESTFLIGHT.md). Keep Wink out of the App Store target and its dependencies.
 2. For voice notes, add `NSMicrophoneUsageDescription` to the target’s Info settings. Explain how your app uses the microphone.
 
 Wink uses Wink Cloud by default. You don’t need to set a server address.

@@ -3,7 +3,7 @@
 Copy this directory outside the SDK workspace. Run these commands from the copy with Node 24 or later.
 
 ```sh
-npm install -D @trywink/vite
+npm install -D @trywink/vite@latest
 npm test
 npm run build
 ```

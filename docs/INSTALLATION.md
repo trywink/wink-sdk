@@ -10,11 +10,16 @@
 If you work at a company, read the [license](../LICENSE.md) before you start. Companies can try Wink for 15 days.
 After that, you’ll need a commercial license. Contact [hola@trywink.dev](mailto:hola@trywink.dev).
 
+## Choose a release
+
+Open the [latest stable release](https://github.com/trywink/wink-sdk/releases/latest). Use its tag in place of `X.Y.Z` throughout this guide.
+Download the matching files under **Assets** and check them against `SHA256SUMS`. For an existing project, keep the version in its lockfile until you choose to upgrade.
+
 ## Set up your Mac
 
 1. On macOS 26 or later, go to [Wink for Mac](https://trywink.dev/#download) and choose **Download Wink**
    for the latest installer. For a specific version, see [releases](https://github.com/trywink/wink-sdk/releases).
-2. Open `wink-installer.dmg`, drag **Wink** to **Applications** and open it.
+2. Open [`wink-installer.dmg`](https://github.com/trywink/wink-sdk/releases/latest/download/wink-installer.dmg), drag **Wink** to **Applications** and open it.
 3. Follow the setup assistant. Sign in, choose your project folder and coding agent, then create or select a channel.
 
 Wink Cloud is the default. You only need to set a server address if you use [a server of your own](#a-server-of-your-own).
@@ -25,7 +30,7 @@ Use **Xcode 26.6 or later**. Your app can support iOS 17 and later. Wink needs C
 so the button appears on any iPhone or iPad running iOS 26 or later. On older versions your app runs as usual with Wink off.
 
 1. In Xcode, choose **File → Add Package Dependencies** and paste `https://github.com/trywink/wink-sdk.git`.
-2. Choose **Branch** and enter `main` to build from source. For the prebuilt SDK, select a tagged release when available.
+2. Choose **Up to Next Major Version** with the [latest stable tag](https://github.com/trywink/wink-sdk/releases/latest) as the minimum. SwiftPM downloads and verifies `wink-spm-vX.Y.Z.zip` automatically. The same XCFramework covers iOS, the simulator and Mac Catalyst.
 3. Link only the **Wink** product in your development or [TestFlight target](TESTFLIGHT.md). Keep it out of the App Store target.
 4. For voice notes, add `NSMicrophoneUsageDescription` in the target’s Info settings. Explain how your app uses the microphone.
 
@@ -36,6 +41,19 @@ You can [pair your device](#pair-your-device) without changing your views.
 - On an **iPhone**, sign the app with a development profile and install it from Xcode over Wi-Fi or by cable.
   Wink stays off in Release builds outside TestFlight.
 - For **TestFlight**, set `WinkEnableTestFlight` to Boolean **YES**. See [TestFlight and the App Store](#testflight-and-the-app-store).
+
+### Update Wink with SwiftPM
+
+For a `Package.swift` project, use a version range. For example, with 0.1.0 as the minimum:
+
+```swift
+.package(url: "https://github.com/trywink/wink-sdk.git", from: "0.1.0")
+```
+
+A fresh resolution selects the newest eligible release below 1.0.0. While Wink is at 0.x, minor releases can include breaking changes.
+An app’s `Package.resolved` keeps builds reproducible. To update, choose **File → Packages → Update to Latest Package Versions** in Xcode.
+For a Swift package, run `swift package update wink-sdk`. To automate updates, schedule that command in the consuming project’s CI,
+test the change and submit the updated lockfile for review.
 
 ### If the button is missing
 
@@ -165,10 +183,14 @@ Serve your development page on `localhost` or over HTTPS. You choose the channel
 so leave channel names, keys and server addresses out of your code.
 Before you connect, check [which pages to pair](#which-pages-to-pair).
 
+The commands below install the latest npm packages. To match a specific [GitHub release](https://github.com/trywink/wink-sdk/releases/latest), download
+`wink-vite-vX.Y.Z.tgz`, `wink-next-vX.Y.Z.tgz` or the standalone runtime `wink-web-vX.Y.Z.tgz`.
+Install the downloaded file with `npm install -D ./wink-vite-vX.Y.Z.tgz`, substituting your filename. Each adapter includes the runtime.
+
 ### Vite
 
 ```sh
-npm install -D @trywink/vite
+npm install -D @trywink/vite@latest
 ```
 
 Add `wink()` alongside your existing plugins in `vite.config.js` or `vite.config.ts`.
@@ -198,7 +220,7 @@ or, for TypeScript, `vite.config.mts`.
 **1. Install the adapter.** Include development dependencies when you build.
 
 ```sh
-npm install -D @trywink/next
+npm install -D @trywink/next@latest
 ```
 
 In `next.config.mjs`, add `'@trywink/next'` to `serverExternalPackages` so Next.js can read the packaged assets.
@@ -260,7 +282,7 @@ export default {
 
 You need one folder and one script tag. Your site can serve the files without Node or a framework.
 
-1. Download and unzip `wink-script-v*.zip` from [releases](https://github.com/trywink/wink-sdk/releases)
+1. Download and unzip `wink-script-vX.Y.Z.zip` from the [latest release](https://github.com/trywink/wink-sdk/releases/latest)
    or [build the folder locally](#build-the-folder-locally).
 2. Copy the entire `wink` folder into your static files directory, usually `public/`.
    For plain HTML or PHP, put it next to the page.
@@ -327,11 +349,11 @@ and [what the browser asks when you record](WEB.md#recording-on-a-computer).
 To pair and send tasks, use an ARM64 device. The connected build uses Wink Transfer for `arm64-v8a`.
 
 **1. Add the repositories.** Download
-[wink-android-v0.1.0.zip](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-android-v0.1.0.zip)
+[`wink-android-vX.Y.Z.zip`](https://github.com/trywink/wink-sdk/releases/latest)
 and extract its `maven` folder into `vendor/wink`. You should see `vendor/wink/maven` beside `settings.gradle.kts`.
 
 In `dependencyResolutionManagement.repositories`, keep Google and Maven Central.
-Add these two repositories for Wink and Wink Transfer.
+Add these two repositories for Wink and Wink Transfer. Use the Transfer version pinned in the downloaded development POM (shown here as `0.1.6`).
 
 ```kotlin
 exclusiveContent {
@@ -354,10 +376,10 @@ exclusiveContent {
 **2. Add Wink to Debug.** Put this line in your app module’s `dependencies` block. Keep Wink out of release builds.
 
 ```kotlin
-debugImplementation("dev.trywink:wink:0.1.0-development")
+debugImplementation("dev.trywink:wink:X.Y.Z-development")
 ```
 
-For a local preview without pairing or delivery, use version `0.1.0` instead.
+For a local preview without pairing or delivery, use version `X.Y.Z` instead.
 
 **3. Run Debug.** Tap the floating button to [pair your device](#pair-your-device).
 You can leave your Activity and Application unchanged.
@@ -370,7 +392,7 @@ for the callback and offline builds.
 
 **Preview.** Use Unity 2022.3 or later.
 
-Download [Unity](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-v0.1.0.tgz) for desktop or follow the [WebGL setup](#unity-webgl). Install only one package at a time.
+Download [`wink-unity-vX.Y.Z.tgz`](https://github.com/trywink/wink-sdk/releases/latest) for desktop or follow the [WebGL setup](#unity-webgl). Install only one package at a time.
 In **Window → Package Manager → + → Add package from tarball**, select the downloaded `.tgz`.
 Enter **Play Mode** to try a local draft in the Game view without changing your scene.
 
@@ -392,7 +414,7 @@ Open **Connections** in the floating panel to [pair your device](#pair-your-devi
 
 ### Unity WebGL
 
-1. Download [Unity WebGL](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-webgl-v0.1.0.tgz) and select its `.tgz` in **Package Manager → + → Add package from tarball**.
+1. Download [`wink-unity-webgl-vX.Y.Z.tgz`](https://github.com/trywink/wink-sdk/releases/latest) and select its `.tgz` in **Package Manager → + → Add package from tarball**.
    This variant includes the browser transport and compression worker. To build it from source, see the [Unity guide](../unity/README.md#webgl-development-player).
 2. Enable **Development Build**. Use the [guarded call above](#unity) to connect.
 3. Serve the full build over HTTPS or `localhost`. Keep `StreamingAssets/Wink/` in the build for attachment compression.
@@ -403,7 +425,7 @@ See the [Unity guide](../unity/README.md) for recording, browser permissions and
 
 **Preview.** Use a desktop C++ project. You can try a local draft without the macOS game client.
 
-**1. Add the plugin.** Close the editor. Extract the [Unreal plugin](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unreal-v0.1.0.zip) into your project’s `Plugins/` directory.
+**1. Add the plugin.** Close the editor. Extract the [`wink-unreal-vX.Y.Z.zip`](https://github.com/trywink/wink-sdk/releases/latest) into your project’s `Plugins/` directory.
 Check that `Plugins/Wink/Wink.uplugin` exists. From source, copy `unreal/Wink` there instead.
 
 Add this entry to the existing `Plugins` array in your `.uproject`.

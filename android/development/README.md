@@ -1,13 +1,15 @@
 # Wink for Android development builds
 
-Download `wink-android-v0.1.0.zip` from the [SDK release](https://github.com/trywink/wink-sdk/releases)
+Use the version in the downloaded ZIP filename for `X.Y.Z` in the Gradle dependency.
+
+Download `wink-android-vX.Y.Z.zip` from the [latest SDK release](https://github.com/trywink/wink-sdk/releases/latest)
 or [build both variants from source](../README.md#build-and-verify-the-sdk-from-source).
 Extract the archive under `vendor/wink/` beside your Gradle settings. Register `vendor/wink/maven/`
 as shown in the [Android guide](../README.md), then configure [Wink Transfer](#media-transfer).
 Use the development coordinate in your app:
 
 ```kotlin
-debugImplementation("dev.trywink:wink:0.1.0-development")
+debugImplementation("dev.trywink:wink:X.Y.Z-development")
 ```
 
 The private provider starts Wink in the debug application. No custom Application or Activity is needed.

@@ -1,5 +1,7 @@
 # Wink SDK guides
 
+[Latest stable downloads and checksums](https://github.com/trywink/wink-sdk/releases/latest) · [Choose a release](INSTALLATION.md#choose-a-release)
+
 [Set up Wink on your Mac](INSTALLATION.md#set-up-your-mac), then choose the platform you’re building for.
 
 <p>

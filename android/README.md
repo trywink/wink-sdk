@@ -1,5 +1,7 @@
 # Wink for Android · Native development preview
 
+Use the version in the downloaded ZIP filename for `X.Y.Z` in the Gradle dependency.
+
 This local build adds a floating native Android control to a debuggable app. It lets you annotate the current Activity,
 review a capture and write a draft. **Nothing is sent.** Connections reports that no computer is linked. Pairing,
 Inbox, recording, voice and delivery are unavailable. The library requests no permissions. The sample's release APK
@@ -7,8 +9,8 @@ excludes Wink. Read the [license](../LICENSE.md) before use.
 
 ## Add it to your app
 
-Use an app with `minSdk` 28 or higher and `compileSdk` 36 or higher. Download `wink-android-v0.1.0.zip`
-from the [SDK release](https://github.com/trywink/wink-sdk/releases) and extract it under `vendor/wink/`
+Use an app with `minSdk` 28 or higher and `compileSdk` 36 or higher. Download `wink-android-vX.Y.Z.zip`
+from the [latest SDK release](https://github.com/trywink/wink-sdk/releases/latest) and extract it under `vendor/wink/`
 beside your Gradle settings. Keep the entire `vendor/wink/maven/` directory, including the AAR, POM and
 Gradle module metadata for each variant. To generate it locally, follow the source build below.
 Use a fresh project for this preview. It shares the development coordinate of the previous build.
@@ -27,7 +29,7 @@ In your app module add the debug dependency and rebuild the Android app.
 
 ```kotlin
 dependencies {
-    debugImplementation("dev.trywink:wink:0.1.0")
+    debugImplementation("dev.trywink:wink:X.Y.Z")
 }
 ```
 
@@ -66,7 +68,7 @@ Use JDK 21, Gradle 9.3.1, Android SDK 36.1 and Build Tools 36.1.0. The native so
 Inter and Space Grotesk subsets and licenses. No browser, JavaScript runtime or Node build is needed.
 Run from the repository root with dependencies already cached, including [Wink Transfer](development/README.md#media-transfer).
 The build generates `android/maven/` locally. CI checks both variants against a second clean build
-before packaging the repository in `wink-android-v0.1.0.zip`.
+before packaging the repository in `wink-android-vX.Y.Z.zip`.
 
 ```sh
 gradle --offline -p android :wink:packageWink
@@ -75,7 +77,7 @@ python3 -IB android/package-maven.py
 (cd android && gradle --offline --max-workers=4 :wink:verifyWink :wink:testDebugUnitTest :wink:lintDebug :example:lintDebug :example:assembleDebug :example:assembleRelease :example:assembleDebugAndroidTest)
 python3 android/test/test_manifest.py
 python3 android/test/verify-apks.py
-python3 -IB android/package-maven.py --zip android/build/wink-android-v0.1.0.zip
+python3 -IB android/package-maven.py --zip "android/build/wink-android-v$(python3 -IB android/package-maven.py --version).zip"
 ```
 
 The example instrumentation suite runs on a disposable Android emulator. It checks lifecycle, touch routing,
