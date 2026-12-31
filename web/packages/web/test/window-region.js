@@ -519,7 +519,7 @@
     ]) {
       tones.length = 0;
       window.matchMedia = q =>
-        options.less && q.includes("reduced-motion") ? { matches: true, addEventListener() {}, removeEventListener() {} } : match(q);
+        q.includes("reduced-motion") ? { matches: Boolean(options.less), addEventListener() {}, removeEventListener() {} } : match(q);
       await begin(options);
       const most = Math.max(...tones.map(from => tones.filter(t => t >= from && t < from + 1000).length));
       check(
