@@ -17,6 +17,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One simulator worker per job. Swift Testing can schedule independent suites
+  # within it. Suites sharing the overlay still take turns via sharesWink.
   swift-iphone:
     name: Swift on iPhone
     runs-on: macos-26
@@ -30,7 +32,7 @@ jobs:
       - name: Test it in an iOS simulator
         run: >-
           xcodebuild test -scheme Wink-Package -destination 'platform=iOS Simulator,name=iPhone 17'
-          -parallel-testing-enabled NO -collect-test-diagnostics never
+          -parallel-testing-enabled YES -parallel-testing-worker-count 1 -collect-test-diagnostics never
 
   swift-ipad:
     name: Swift on iPad
@@ -45,7 +47,7 @@ jobs:
       - name: Test the tablet layout in its own simulator
         run: >-
           xcodebuild test -scheme Wink-Package -destination 'platform=iOS Simulator,name=iPad (A16)'
-          -parallel-testing-enabled NO -collect-test-diagnostics never -only-testing:WinkTests
+          -parallel-testing-enabled YES -parallel-testing-worker-count 1 -collect-test-diagnostics never -only-testing:WinkTests
 
   swift-macos:
     name: Swift on macOS, iOS device and Mac Catalyst
