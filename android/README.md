@@ -4,7 +4,7 @@ Use the version in the downloaded ZIP filename for `X.Y.Z` in the Gradle depende
 
 This local build adds a floating native Android control to a debuggable app. It lets you annotate the current Activity,
 review a capture and write a draft. **Nothing is sent.** Connections reports that no computer is linked. Pairing,
-Inbox, recording, voice and delivery are unavailable. The library requests no permissions. The sample's release APK
+recording, voice and delivery are unavailable. Inbox shows saved local drafts. The library requests no permissions. The sample's release APK
 excludes Wink. Read the [license](../LICENSE.md) before use.
 
 ## Add it to your app
@@ -56,8 +56,15 @@ Keep context small so the task fits its encrypted envelope. These calls belong i
 4. Review the image and write a draft. Close the panel and select **Write** to resume. **Discard** clears the draft and
    attachment. Android Back closes a panel or folds the bar. **Send** is disabled.
 
-The draft counter uses 280 graphemes and 5000 UTF-8 bytes. Text, drawings and captures stay in memory until the
-Activity pauses. Pausing, including a rotation that recreates the Activity, clears them. The optional screen map is
+To review a drawing immediately, choose **Chat** on the drawing bar. With strokes present it takes an annotated
+capture of the whole Activity. Close the card with **×** to discard it and continue drawing with the same strokes.
+Tap outside the card to save it under **Inbox → All → Drafts** and clear the canvas. A new drawing starts a new
+message. Opening a saved card keeps its original on disk until you save the changes, discard it
+or send it. Only **Send** submits a message on a connected build.
+
+The draft counter uses 280 graphemes and 5000 UTF-8 bytes. Pausing the Activity clears the active editor and strokes.
+Cards put away in Inbox survive app restarts in private, backup-excluded app storage. They are scoped to their
+channel and reply destination. The unpaired preview keeps a separate local collection. The optional screen map is
 process-local and stays set until replaced or cleared by the host. A capture draws only the Activity's content and
 the strokes into a bounded bitmap. Wink controls are excluded. Protected windows refuse capture. Separate surfaces
 and views requiring hardware rendering may be absent or prevent capture. Review the image before discarding it.
@@ -144,7 +151,7 @@ Choose **Write** to reply to a question with text, a PNG or both. The reply reta
 identifiers. The general draft stays separate from the reply, including its capture and strokes. Remove a reply
 image with **Remove capture**. A new question discards the previous reply draft. Open the inbox or return to it
 to check for updates, including while a question is open. Reply tools are unavailable while a question is being refreshed or a reply is in flight.
-Pausing the activity clears all unsent drafts.
+Pausing the activity clears the editor. Saved Inbox drafts remain available on their channel until discarded, sent or revoked.
 
 Open **Wink · Connections** from Inbox and choose **Load aliases**. The account name is read-only. Tap the device
 name or **Add alias** to edit it. A device alias can contain up to 48 Unicode scalar values after normalization.

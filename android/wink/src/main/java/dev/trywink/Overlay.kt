@@ -71,6 +71,9 @@ internal class Overlay(private val activity: Activity, private val content: Fram
     private var editor: EditText? = null
     private val ordinary = DraftStore<Bitmap, Path>()
     private val followDrafts = ReplyDrafts<Bitmap, Path>()
+    private val drawings = Wink.drawings
+    private var savedCards = emptyList<DrawingDrafts.Card>()
+    private var miniErase: ImageView? = null
     private var drafts = ordinary
     private var talking = false
     private var followRoot: String? = null
@@ -149,6 +152,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
 
     fun channelChanged() {
         editor?.text?.clear()
+        savedCards = emptyList()
         ordinary.clear()
         followDrafts.clear()
         followRoot = null
@@ -205,8 +209,20 @@ internal class Overlay(private val activity: Activity, private val content: Fram
         val channel = delivery?.draftScope?.channel
         val roots = delivery?.history?.mapNotNull { it.threadId }?.toMutableSet() ?: mutableSetOf()
         delivery?.conversation?.let { roots.add(it.root) }
-        if (delivery?.state == Delivery.State.REVOKED) roots.clear()
+        delivery?.draftScope?.thread?.let { roots.add(it) }
+        if (delivery?.state == Delivery.State.REVOKED) {
+            roots.clear()
+            ordinary.clear()
+        }
+        savedCards = if (next in setOf(Mode.BAR, Mode.INBOX) && delivery?.state != Delivery.State.REVOKED &&
+            activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0)
+            drawings.list(delivery?.draftScope).filter { card ->
+                !ordinary.editing(card) && !followDrafts.editing(card) &&
+                    (card.scope?.question == null || card.scope == delivery?.draftScope) &&
+                    (card.root == null || card.root in roots)
+            } else emptyList()
         followDrafts.retain(channel, roots)
+        miniErase = null
         ordinary.select(delivery?.draftScope)
         if (talking && followRoot == null) followRoot = delivery?.conversation?.root
         val selected = followRoot
@@ -240,8 +256,8 @@ internal class Overlay(private val activity: Activity, private val content: Fram
         updateBack()
         if (next != Mode.MARK) requestFocus() else clearFocus()
         when (next) {
-            Mode.MARK, Mode.DRAW -> mark()
-            Mode.BAR -> tools()
+            Mode.MARK -> mark()
+            Mode.BAR, Mode.DRAW -> tools()
             Mode.PICK, Mode.VIDEO_AREA -> chooseArea()
             Mode.RECORD -> record()
             Mode.HISTORY -> {
@@ -260,7 +276,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
 
     // Only explicit navigation reads the queue. Repainting after a reply must never poll.
     private fun enterInbox() {
-        val delivery = Wink.delivery ?: return show(Mode.MARK)
+        val delivery = Wink.delivery ?: return show(if (savedCards.isEmpty()) Mode.MARK else Mode.INBOX)
         show(Mode.INBOX)
         if (delivery === Wink.delivery && delivery.state in setOf(Delivery.State.WAITING, Delivery.State.ASKING)) {
             delivery.refresh()
@@ -344,7 +360,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
             val w = view.measuredWidth
             val h = view.measuredHeight
             val center = markCenterY(height * anchor)
-            val bar = mode == Mode.BAR
+            val bar = mode == Mode.BAR || mode == Mode.DRAW
             val margin = if (bar) dp(8) else dp(16)
             val insetX = if (bar) barInset else margin
             val start = paddingLeft + insetX
@@ -417,7 +433,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
         val open = ui.action("Wink", icon(), null) {
             if (mode == Mode.RECORD) {
                 videoDiscard?.let { it.visibility = if (it.visibility == VISIBLE) GONE else VISIBLE }
-            } else show(if (mode == Mode.DRAW || Wink.delivery != null) Mode.BAR else Mode.CONNECTIONS)
+            } else show(if (Wink.delivery != null) Mode.BAR else Mode.CONNECTIONS)
         }
         if (mode == Mode.RECORD) open.contentDescription = "Wink, recording controls"
         val unpaired = Wink.delivery == null
@@ -493,12 +509,68 @@ internal class Overlay(private val activity: Activity, private val content: Fram
         mount(frame, dp(64), dp(64))
     }
 
+    private fun finishSent(original: DrawingDrafts.Card?) {
+        if (drawings.discard(original)) return
+        val app = context.applicationContext
+        android.widget.Toast.makeText(app, "Sent. Retrying local draft cleanup.", android.widget.Toast.LENGTH_LONG).show()
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            if (!drawings.discard(original)) {
+                android.widget.Toast.makeText(app, "Sent. Check local drafts before sending again.", android.widget.Toast.LENGTH_LONG).show()
+            } else if (!closed && mode == Mode.INBOX) show(Mode.INBOX)
+        }, 1000)
+    }
+
+    private fun draftError(): Boolean {
+        android.widget.Toast.makeText(context, "Could not save or open the draft.", android.widget.Toast.LENGTH_SHORT).show()
+        return false
+    }
+
+    private fun parkCapture(): Boolean {
+        // A read-only page has no editor. It must never park the active question's card.
+        if (mode == Mode.TALK && editor == null) return true
+        if (followRoot != null && drafts.scope?.thread != null && drafts.scope?.thread != followRoot) return false
+        if (photo == null && drafts.current.editing == null) return true
+        editor?.let { draft = it.text.toString() }
+        if (!canCapture() || drafts.scope != Wink.delivery?.draftScope || !canEditDraft() ||
+            !drawings.park(drafts, followRoot)) return draftError()
+        editor?.text?.clear()
+        return true
+    }
+
+    private fun startDrawing() {
+        if (!canEditDraft()) return
+        if (parkCapture()) show(Mode.DRAW)
+    }
+
+    private fun write() {
+        if (pending != null || !canEditDraft()) return
+        if (paths.isEmpty()) show(if (talking) Mode.TALK else Mode.DRAFT)
+        else photograph(Rect(0, 0, width, height), annotated = true)
+    }
+
+    private val reviewingDrawing get() = photo != null && paths.isNotEmpty()
+
+    private fun closeCard() {
+        val resumePencil = reviewingDrawing
+        if (!resumePencil && drafts.current.editing == null) return back()
+        if (!drawings.discard(drafts.current.editing)) {
+            draftError()
+            return
+        }
+        editor?.text?.clear()
+        val ink = paths.toList()
+        drafts.current.clear()
+        paths.addAll(ink)
+        if (resumePencil) show(Mode.DRAW) else back()
+    }
+
     private fun tools() {
+        val mini = mode == Mode.DRAW
         val room = height - paddingTop - paddingBottom
-        val horizontal = room < 4 * dp(8) + 6 * dp(44) + 2 * dp(4) + 4 * dp(2) + dp(56)
+        val horizontal = if (mini) room < dp(260) else room < 4 * dp(8) + 6 * dp(44) + 2 * dp(4) + 4 * dp(2) + dp(56)
         val tight = !horizontal && room < dp(436)
         val reverse = if (horizontal) onLeft else markCenterY(height * anchor) <= height / 2f
-        val compact = horizontal && width - paddingLeft - paddingRight < dp(452)
+        val compact = !mini && horizontal && width - paddingLeft - paddingRight < dp(452)
         // Reserve both margins, bar padding, group padding, Close and four gaps before
         // sharing the remaining pixels. Each dp measurement rounds independently.
         val fixed = 2 * barInset + 2 * dp(8) + 2 * dp(12) + dp(56) + 4 * dp(2)
@@ -547,7 +619,9 @@ internal class Overlay(private val activity: Activity, private val content: Fram
         val record = ui.recordAction(false, ::beginRecording).apply {
             if (!isEnabled) alpha = 0.35f
         }
-        val draw = ui.action("Draw", R.drawable.wink_draw) { show(Mode.DRAW) }
+        val draw = ui.action(if (mini) "Stop drawing" else "Draw", R.drawable.wink_draw, if (mini) ui.pink else ui.ink) {
+            if (mini) show(Mode.BAR) else startDrawing()
+        }
         val erase = ui.action("Erase strokes", R.drawable.wink_erase, if (paths.isEmpty()) ui.iconMuted else ui.ink) {
             paths.clear()
             show(mode)
@@ -555,7 +629,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
             isEnabled = paths.isNotEmpty()
             if (!isEnabled) imageAlpha = 128
         }
-        val write = ui.action("Write", R.drawable.wink_chat) { show(if (talking) Mode.TALK else Mode.DRAFT) }
+        val write = ui.action("Write", R.drawable.wink_chat, run = ::write)
         write.announceAs("Chat")
         if (!canEditDraft()) {
             listOf(camera, record, draw, erase, write).forEach {
@@ -563,10 +637,20 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                 it.alpha = 0.35f
             }
         }
+        if (mini) {
+            miniErase = erase
+            group(draw, erase)
+            slot(write, cross = dp(48))
+            val icon = if (onLeft && ui.dark) R.drawable.wink_mark_dark_left else if (onLeft) R.drawable.wink_mark_left
+                else if (ui.dark) R.drawable.wink_mark_dark else R.drawable.wink_mark
+            slot(ui.action("Wink", icon, null) { show(Mode.BAR) }, dp(56))
+            mount(bar, if (horizontal) -2 else dp(72), if (horizontal) dp(72) else -2)
+            return
+        }
         group(camera, record)
         group(draw, erase)
         slot(write, cross = dp(48))
-        val inbox = if (Wink.delivery != null) ui.action("Inbox", R.drawable.wink_queue) { enterInbox() }
+        val inbox = if (Wink.delivery != null || savedCards.isNotEmpty()) ui.action("Inbox", R.drawable.wink_queue) { enterInbox() }
         else ui.action("Inbox unavailable", R.drawable.wink_queue) {}.apply { isEnabled = false; alpha = 0.35f }
         val pending = Wink.delivery?.pendingCount() ?: 0
         if (pending > 0) {
@@ -687,6 +771,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
 
     private fun beginRecording(audio: Boolean) {
         if (Wink.delivery !is RecordingDelivery || !canEditDraft() || audio && (Wink.pcm == null || media?.voice != null)) return
+        if (!audio && (Wink.delivery as? RecordingDelivery)?.supportsStillWithVideo != true && !parkCapture()) return
         voiceNote = audio
         videoArea = null
         videoSound = null
@@ -810,7 +895,9 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                     val clips = Recordings(media?.video, clip)
                     media = clips
                     if (submit && canSubmit() && owner.text == words && owner.photo === image) {
+                        val original = owner.editing
                         val saved: () -> Unit = {
+                            finishSent(original)
                             if (!closed && owner.media === clips) owner.saved(words, image)
                         }
                         val archive = recordingPage?.entry
@@ -818,12 +905,13 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                             (delivery as? HistoryReplies)?.replyTo(archive, words, image, clips, saved) == true
                         } else (delivery as RecordingDelivery).sendRecording(words, image, clips, continuing, saved)
                         if (sent) {
+                            owner.paths.clear()
                             show(Mode.INBOX)
                             return@Recording
                         }
                     }
                 } else {
-                    photo = null
+                    if ((delivery as? RecordingDelivery)?.supportsStillWithVideo != true) photo = null
                     paths.clear()
                     val density = resources.displayMetrics.density
                     val zone = videoArea?.let {
@@ -841,17 +929,34 @@ internal class Overlay(private val activity: Activity, private val content: Fram
     private fun canCapture() = !closed && isShown && hasWindowFocus() && !activity.isFinishing && !activity.isDestroyed &&
         activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0
 
-    private fun photograph(area: Rect) {
+    private fun photograph(area: Rect, annotated: Boolean = false) {
+        val owner = drafts.current
+        val delivery = Wink.delivery
+        val source = mode
         val bitmap = if (canCapture()) capture.snapshot(area, ::drawPaths) else null
+        if (closed || owner !== drafts.current || delivery !== Wink.delivery || mode != source ||
+            drafts.scope != delivery?.draftScope || !canEditDraft()) {
+            bitmap?.recycle()
+            return
+        }
         if (bitmap == null || !canCapture()) {
             bitmap?.recycle()
             photo = null
             show(Mode.BLOCKED)
             return
         }
-        media = media?.voice?.let { Recordings(voice = it) }
+        // Preserve the existing card before replacing an attachment the transport cannot combine.
+        if (photo != null || media?.video != null && (delivery as? RecordingDelivery)?.supportsStillWithVideo != true) {
+            val ink = paths.toList()
+            if (!drawings.park(drafts, followRoot)) {
+                bitmap.recycle()
+                draftError()
+                return
+            }
+            paths.addAll(ink)
+        }
         photo = bitmap
-        paths.clear()
+        if (!annotated) paths.clear()
         show(if (talking) Mode.TALK else Mode.DRAFT)
     }
 
@@ -866,7 +971,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        drawPaths(canvas)
+        if (!isPanel() && mode != Mode.MARK) drawPaths(canvas)
         if (picking) {
             canvas.save()
             selection?.let { canvas.clipOutRect(it) }
@@ -938,7 +1043,10 @@ internal class Overlay(private val activity: Activity, private val content: Fram
             return false
         }
         if (isPanel()) {
-            if (event.actionMasked == MotionEvent.ACTION_UP) back()
+            if (event.actionMasked == MotionEvent.ACTION_UP) {
+                if ((mode == Mode.DRAFT || mode == Mode.TALK) && !parkCapture()) return true
+                back()
+            }
             return true
         }
         val x = event.x.coerceIn(0f, width.toFloat())
@@ -961,6 +1069,11 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                     pending?.let {
                         if (paths.size >= 128) paths.removeAt(0)
                         paths.add(it)
+                        miniErase?.apply {
+                            isEnabled = true
+                            imageAlpha = 255
+                            setColorFilter(ui.ink)
+                        }
                     }
                     pending = null
                     selection?.let {
@@ -1091,7 +1204,9 @@ internal class Overlay(private val activity: Activity, private val content: Fram
             ?: return show(Mode.INBOX)
         val thread = page.thread
         val entry = page.entry
-        val readOnly = if (entry == null) index < 0 || delivery.state !in setOf(Delivery.State.ASKING, Delivery.State.REPLIED, Delivery.State.WAITING, Delivery.State.CHECKING)
+        val wrongQuestion = delivery.draftScope.thread?.let { it != page.root } == true
+        val readOnly = wrongQuestion || if (entry == null) index < 0 ||
+            delivery.state !in setOf(Delivery.State.ASKING, Delivery.State.REPLIED, Delivery.State.WAITING, Delivery.State.CHECKING)
             else delivery !is HistoryReplies || !delivery.canReplyToHistory
         val displayed = if (entry == null) delivery else object : Delivery by delivery {
             override val state = Delivery.State.REPLIED
@@ -1104,7 +1219,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
             val to = pages.getOrNull(index + offset) ?: return null
             return {
                 if (mode == Mode.TALK && delivery === Wink.delivery && followRoot == page.root &&
-                    delivery.pages().map { it.root } == pages.map { it.root }) {
+                    delivery.pages().map { it.root } == pages.map { it.root } && parkCapture()) {
                     followRoot = to.root
                     show(Mode.TALK)
                 }
@@ -1133,13 +1248,20 @@ internal class Overlay(private val activity: Activity, private val content: Fram
             discardVoice = { source ->
                 if (active() && currentCard === source && media?.voice != null) {
                     // show() saves the editor before rebuilding the conversation.
-                    source.input.text.clear()
-                    owner.clear()
+                    if (drawings.discard(owner.editing)) {
+                        source.input.text.clear()
+                        owner.clear()
+                    } else draftError()
                     show(Mode.TALK)
                 }
             },
-            back = { enterInbox() },
-            close = if (index >= 0) null else ({
+            back = {
+                if (mode == Mode.TALK && followRoot == page.root && owner === drafts.current &&
+                    (readOnly || parkCapture())) enterInbox()
+            },
+            close = if (active() && (reviewingDrawing || owner.editing != null)) ({
+                if (active()) closeCard()
+            }) else if (index >= 0) null else ({
                 if (mode == Mode.TALK && delivery === Wink.delivery && followRoot == page.root &&
                     delivery.queuedConversation(page.root) === thread) show(Mode.MARK)
             }),
@@ -1154,7 +1276,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                 }
             },
             take = { if (active()) show(Mode.PICK) },
-            draw = { if (active()) show(Mode.DRAW) },
+            draw = { if (active()) startDrawing() },
             remove = { if (active()) { photo = null; show(Mode.TALK) } },
             choose = { index ->
                 if (active() && delivery.choose(index) && activeChoice?.multiple != true) show(Mode.INBOX)
@@ -1170,13 +1292,24 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                     show(Mode.BLOCKED)
                     return@send
                 }
-                val saved: () -> Unit = { if (!closed && owner.media === clips) owner.saved(text, image) }
+                owner.text = text
+                val original = owner.editing
+                val saved: () -> Unit = {
+                    finishSent(original)
+                    if (!closed && owner.media === clips && owner.saved(text, image) &&
+                        owner === drafts.current && mode == Mode.TALK && editor?.text?.toString() == text) {
+                        editor?.text?.clear()
+                    }
+                }
                 val started = if (entry != null) (delivery as? HistoryReplies)?.replyTo(entry, text, image, clips, saved) == true
                     else if (clips != null) (delivery as? RecordingDelivery)?.sendRecording(
                     text, image, clips, delivery.state == Delivery.State.REPLIED, saved) == true
                     else if (delivery.state == Delivery.State.ASKING) delivery.send(text, image, saved)
                     else delivery.continueThread(text, image, saved)
-                if (started) show(Mode.INBOX)
+                if (started) {
+                    owner.paths.clear()
+                    show(Mode.INBOX)
+                }
             })
         currentCard?.let { card.preservePosition(it) }
         currentCard = card
@@ -1255,7 +1388,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
             }, dp(44), dp(44))
         }
         val close = if (inbox) R.drawable.wink_inbox_close else R.drawable.wink_close
-        header.addView(ui.closePanel(close, ::back), dp(44), dp(44))
+        header.addView(ui.closePanel(close, if (mode == Mode.DRAFT) ::closeCard else ::back), dp(44), dp(44))
         if (mode != Mode.PAIR) column.addView(header, LinearLayout.LayoutParams(-1, -2).apply {
             marginEnd = -dp(4)
             if (inbox) bottomMargin = dp(2)
@@ -1264,10 +1397,42 @@ internal class Overlay(private val activity: Activity, private val content: Fram
         fun row(view: View, h: Int = -2) {
             column.addView(view, LinearLayout.LayoutParams(-1, h).apply { topMargin = dp(16) })
         }
+        fun drawingRows(rows: InboxRows) {
+            if (inboxFilter != InboxFilter.ALL || savedCards.isEmpty()) return
+            rows.section("DRAFTS")
+            for (card in savedCards) {
+                val delivery = Wink.delivery
+                val root = card.root.takeUnless { card.scope?.question != null && delivery?.conversation == null }
+                fun available() = card.scope == delivery?.draftScope && canEditDraft() &&
+                    (root == null || delivery?.pages()?.any { page ->
+                        page.root == root && if (page.archived) delivery is HistoryReplies && delivery.canReplyToHistory
+                        else delivery.state == Delivery.State.REPLIED || delivery.state == Delivery.State.ASKING
+                    } == true)
+                row(ui.button(card.text.ifBlank { "Capture" }, available()) {
+                    if (mode != Mode.INBOX || delivery !== Wink.delivery || !available()) return@button
+                    val store = if (root != null && delivery != null && delivery.draftScope.question == null)
+                        followDrafts.select(delivery.draftScope, root) else ordinary
+                    if (!canCapture() || !drawings.resume(card, store, root)) {
+                        draftError()
+                        return@button
+                    }
+                    followRoot = root
+                    show(if (root == null) Mode.DRAFT else Mode.TALK)
+                }.apply {
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }, dp(52))
+            }
+        }
         when (mode) {
-            Mode.INBOX -> {
-                val delivery = Wink.delivery ?: return show(Mode.CONNECTIONS)
+            Mode.INBOX -> run {
                 val rows = InboxRows(ui, column)
+                val delivery = Wink.delivery
+                if (delivery == null) {
+                    row(ui.label("All · ${savedCards.size}", 14, ui.ink, ui.semibold))
+                    drawingRows(rows)
+                    return@run
+                }
                 val info = delivery.connectionInfo
                 val listedState = info?.checkingHistory ?: delivery.state
                 val connection = when {
@@ -1293,7 +1458,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                     val extra = delivery.parallel
                     val includeExtra = extra != null && (filter == InboxFilter.ALL ||
                         (filter == InboxFilter.OUTBOX) == (extra.parallelState == InboxEntry.ParallelState.QUEUED))
-                    val count = filter.count(listedState, delivery.history.size) + if (includeExtra) 1 else 0
+                    val count = filter.count(listedState, delivery.history.size + savedCards.size) + if (includeExtra) 1 else 0
                     ui.label(filter.label + " · " + count, 14, ui.secondary, ui.semibold).apply {
                         gravity = Gravity.CENTER
                         minimumHeight = dp(44)
@@ -1315,6 +1480,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                 }
                 layoutInboxTabs(tabs, choices, room)
                 column.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+                drawingRows(rows)
                 if (delivery.blockedUntil == UPDATE_NEEDED) {
                     row(ui.label("Update needed", 16, ui.secondary))
                 } else if (delivery.blockedUntil == Long.MAX_VALUE) {
@@ -1376,7 +1542,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                     if (replied && delivery.canResend) {
                         row(ui.button("Send again") { if (Wink.delivery === delivery) delivery.resend() }.apply { minimumHeight = dp(48) })
                     }
-                } else if (visible && delivery.state != Delivery.State.REVOKED && info?.checkingHistory == null && (delivery.state != Delivery.State.READY || (delivery.history.isEmpty() && other == null))) {
+                } else if (visible && delivery.state != Delivery.State.REVOKED && info?.checkingHistory == null && (delivery.state != Delivery.State.READY || (delivery.history.isEmpty() && other == null && savedCards.isEmpty()))) {
                     val inline = delivery is WaitingTask && delivery.waitingTaskId.isNotEmpty() &&
                         delivery.state == Delivery.State.WAITING && delivery.received
                     if (inline) {
@@ -1624,7 +1790,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                 if (conversation) {
                     actions.addView(ui.action("Capture", R.drawable.wink_capture) { show(Mode.PICK) }, tool, dp(44))
                     actions.addView(ui.recordAction(false, ::beginRecording), tool, dp(44))
-                    actions.addView(ui.action("Draw", R.drawable.wink_draw) { show(Mode.DRAW) }, tool, dp(44))
+                    actions.addView(ui.action("Draw", R.drawable.wink_draw, run = ::startDrawing), tool, dp(44))
                 }
                 if (media?.voice == null) actions.addView(voice, if (conversation) tool else dp(44), dp(44))
                 actions.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
@@ -1635,9 +1801,13 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                 fun pill(color: Int, outline: Boolean = false) =
                     android.graphics.drawable.InsetDrawable(ui.shape(color, 18, outline), 0, dp(4), 0, dp(4))
                 val discard = ui.button("Discard") {
+                    if (editor !== input) return@button
+                    if (!drawings.discard(drafts.current.editing)) {
+                        draftError()
+                        return@button
+                    }
                     input.text.clear()
-                    media = null
-                    photo = null
+                    drafts.current.clear()
                     show(Mode.BAR)
                 }.apply {
                     background = pill(ui.bg, true)
@@ -1649,7 +1819,8 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                 val owner = drafts.current
                 val send = ui.button("Send") {
                     val text = input.text.toString()
-                    if (!canEditDraft() || owner !== drafts.current || drafts.scope != Wink.delivery?.draftScope) return@button
+                    if (mode != Mode.DRAFT || editor !== input || !canEditDraft() || owner !== drafts.current ||
+                        drafts.scope != Wink.delivery?.draftScope) return@button
                     if ((text.isBlank() && photo == null && media == null) || !counter.valid) {
                         input.requestFocus()
                     } else if ((photo != null || media != null) && !canCapture()) {
@@ -1657,9 +1828,12 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                         photo = null
                         show(Mode.BLOCKED)
                     } else if (delivery != null && delivery === Wink.delivery) {
+                        owner.text = text
                         val attachment = photo
                         val clips = media
+                        val original = owner.editing
                         val saved: () -> Unit = {
+                            finishSent(original)
                             if (!closed && owner.media === clips && owner.saved(text, attachment)) {
                                 if (owner === drafts.current && mode == Mode.DRAFT && editor?.text?.toString() == text) {
                                     editor?.text?.clear()
@@ -1669,7 +1843,10 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                         }
                         val started = if (clips != null) (delivery as? RecordingDelivery)?.sendRecording(
                             text, attachment, clips, false, saved) == true else delivery.send(text, attachment, saved)
-                        if (started) show(Mode.INBOX)
+                        if (started) {
+                            owner.paths.clear()
+                            show(Mode.INBOX)
+                        }
                     }
                 }
                 val arrow = requireNotNull(context.getDrawable(R.drawable.wink_send)).mutate()
@@ -1709,7 +1886,12 @@ internal class Overlay(private val activity: Activity, private val content: Fram
                 if (compactLocal) column.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
                 else row(actions)
                 if (delivery == null) {
-                    column.addView(ui.label("Local draft only. Cleared when the app pauses.", 12, ui.secondary),
+                    val notice = when {
+                        drafts.current.editing != null -> "Tap outside to save changes. Discard deletes the saved draft."
+                        photo != null -> "Tap outside to save this capture in Inbox."
+                        else -> "Local draft only. Cleared when the app pauses."
+                    }
+                    column.addView(ui.label(notice, 12, ui.secondary),
                         LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
                 }
             }
@@ -1799,6 +1981,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
         content.removeView(this)
         editor?.text?.clear()
         editor = null
+        savedCards = emptyList()
         ordinary.clear()
         followDrafts.clear()
         removeAllViews()

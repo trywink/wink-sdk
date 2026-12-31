@@ -218,6 +218,149 @@ class OverlayTest {
             }
         }
     }
+    @Test
+    fun drawingChatClosesToPencilAndParksIndependentCardsOutside() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.inspect { root ->
+                root.click("Wink")
+                root.click("Open local tools")
+                root.click("Draw")
+            }
+            scenario.inspect { root ->
+                assertFalse(root.find("Erase strokes").isEnabled)
+                root.drag(root.width * .3f, root.height * .5f, root.width * .6f, root.height * .5f)
+                assertTrue(root.find("Erase strokes").isEnabled)
+                root.click("Write")
+                val shot = root.captureBitmap()
+                assertEquals(Color.rgb(255, 61, 139), shot.getPixel(shot.width / 2, shot.height / 2))
+                assertFalse(root.find("Send").isEnabled)
+                root.all().filterIsInstance<EditText>().single().setText("Discard this")
+                root.click("Close panel")
+                assertTrue(root.find("Erase strokes").isEnabled)
+                root.click("Write")
+                assertTrue(root.all().filterIsInstance<EditText>().single().text.isEmpty())
+                root.all().filterIsInstance<EditText>().single().setText("First drawing")
+            }
+            for (name in listOf("Second drawing", null)) {
+                scenario.inspect { root ->
+                    root.drag(2f, 2f)
+                    assertFalse(root.find("Erase strokes").isEnabled)
+                    if (name != null) root.click("Draw")
+                }
+                if (name != null) scenario.inspect { root ->
+                    root.drag(root.width * .3f, root.height * .4f, root.width * .6f, root.height * .4f)
+                    root.click("Write")
+                    assertTrue(root.all().filterIsInstance<EditText>().single().text.isEmpty())
+                    root.all().filterIsInstance<EditText>().single().setText(name)
+                }
+            }
+            scenario.recreate()
+            scenario.inspect { root ->
+                root.click("Wink")
+                root.click("Open local tools")
+                root.click("Inbox")
+                assertTrue(root.find("All · 2").isShown)
+                assertTrue(root.find("Second drawing").isShown)
+                root.click("First drawing")
+                assertEquals("First drawing", root.all().filterIsInstance<EditText>().single().text.toString())
+                val shot = root.captureBitmap()
+                assertEquals(Color.rgb(255, 61, 139), shot.getPixel(shot.width / 2, shot.height / 2))
+                root.all().filterIsInstance<EditText>().single().setText("Uncommitted edit")
+            }
+            scenario.recreate()
+            scenario.inspect { root ->
+                root.click("Wink")
+                root.click("Open local tools")
+                root.click("Inbox")
+                assertTrue(root.find("All · 2").isShown)
+                root.click("First drawing")
+                assertEquals("First drawing", root.all().filterIsInstance<EditText>().single().text.toString())
+                root.click("Discard")
+                root.click("Inbox")
+                assertTrue(root.find("All · 1").isShown)
+                root.click("Second drawing")
+                root.click("Discard")
+                assertFalse(root.find("Inbox unavailable").isEnabled)
+            }
+        }
+    }
+
+    @Test
+    fun onlySendDeliversTheAnnotatedCardAndClearsTheNextDrawing() {
+        DrawingReceiver().use { receiver ->
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.inspect { root ->
+                    root.click("Wink")
+                    root.click("Draw")
+                }
+                scenario.inspect { root ->
+                    root.drag(root.width * .3f, root.height * .5f, root.width * .6f, root.height * .5f)
+                    root.click("Stop drawing")
+                    root.click("Write")
+                    assertEquals(0, receiver.sends)
+                    root.all().filterIsInstance<EditText>().single().setText("Review annotation")
+                }
+                scenario.inspect { root ->
+                    root.drag(2f, 2f)
+                    root.click("Inbox")
+                    root.click("To send · 0")
+                    assertFalse(root.all().filterIsInstance<TextView>().any { it.text == "Review annotation" })
+                    root.click("All · 1")
+                    root.click("Review annotation")
+                    val image = root.captureBitmap()
+                    assertEquals(0, receiver.sends)
+                    root.click("Send")
+                    assertTrue(root.find("All · 0").isShown)
+                    assertSame(image, receiver.image)
+                    assertEquals("Review annotation", receiver.text)
+                    assertEquals(1, receiver.sends)
+                    root.click("Close panel")
+                    assertFalse(root.find("Erase strokes").isEnabled)
+                    root.click("Draw")
+                    root.click("Write")
+                    assertTrue(root.all().filterIsInstance<EditText>().single().text.isEmpty())
+                    assertFalse(root.all().any { it.contentDescription == "Local capture" })
+                    assertEquals(1, receiver.sends)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun readOnlyHistoryCannotParkOrDiscardTheActiveQuestionsCaptureAndVoice() {
+        DrawingReceiver(true).use { receiver ->
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.awaitHost { it.hasWindowFocus() }
+                scenario.inspect { root ->
+                    root.click("Wink")
+                    root.click("Inbox")
+                    root.click("Saved answer")
+                    assertTrue(root.find("Voice note").isShown)
+                }
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+                for (outside in listOf(false, true)) {
+                    scenario.inspect { root ->
+                        assertTrue(root.all().first { it.contentDescription?.startsWith("Older thread.") == true }.performClick())
+                        assertTrue(root.find("Read only").isShown)
+                        assertFalse(root.all().any { it.contentDescription in setOf("Close panel", "Voice note", "Local capture") })
+                    }
+                    scenario.inspect { root ->
+                        if (outside) root.drag(2f, 2f) else root.click("Back to Inbox")
+                        assertFalse(root.all().filterIsInstance<TextView>().any { it.text == "Saved answer" })
+                    }
+                }
+                scenario.inspect { root ->
+                    assertTrue(root.all().first { it.contentDescription?.startsWith("Active question.") == true }.performClick())
+                    assertEquals("Saved answer", root.all().filterIsInstance<EditText>().single().text.toString())
+                    assertEquals(3, root.captureBitmap().width)
+                    assertTrue(root.find("Voice note").isShown)
+                    root.click("Discard")
+                    assertEquals(0, receiver.sends)
+                }
+            }
+        }
+    }
+
     private fun View.captureBitmap(): Bitmap = ((find("Local capture") as ImageView).drawable as BitmapDrawable).bitmap
 
     @Test
@@ -731,12 +874,19 @@ class OverlayTest {
             }
             scenario.moveToState(Lifecycle.State.CREATED)
             scenario.moveToState(Lifecycle.State.RESUMED)
+            scenario.awaitHost { it.hasWindowFocus() }
             scenario.inspect { root ->
                 root.click("Wink")
                 root.click("Open local tools")
                 assertFalse(root.find("Erase strokes").isEnabled)
                 root.click("Write")
                 assertFalse(root.all().any { it.contentDescription == "Local capture" })
+                root.click("Close panel")
+                root.click("Inbox")
+                assertTrue(root.find("All · 1").isShown)
+                root.click("Capture")
+                assertEquals(fill, root.captureBitmap().getPixel(0, 0))
+                root.click("Discard")
             }
         }
     }
