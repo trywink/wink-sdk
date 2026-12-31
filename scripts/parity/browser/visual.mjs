@@ -20,10 +20,28 @@ const scenarios = [
 
 // Settle each surface independently. Never retry a difference against the reference.
 async function stablePixels(element, label) {
+  // Capturing just the element makes Chrome rasterize rounded edges again. Capture
+  // the existing viewport, then copy its pixels at integer offsets without scaling.
+  const box = await element.boundingBox();
+  assert.ok(box && box.width > 0 && box.height > 0, label);
   let previous;
   let consecutive = 0;
   for (let frame = 0; frame < 8; frame++) {
-    const png = await element.screenshot({ animations: "disabled", caret: "hide" });
+    assert.deepEqual(await element.boundingBox(), box, label + ": moving target");
+    const screen = await element.page().screenshot({ caret: "initial" });
+    const pixels = await element.evaluate(async (_, { image, box }) => {
+      const source = new Image();
+      source.src = "data:image/png;base64," + image;
+      await source.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(box.x + box.width) - Math.floor(box.x);
+      canvas.height = Math.ceil(box.y + box.height) - Math.floor(box.y);
+      if (box.x < 0 || box.y < 0 || box.x + box.width > source.width || box.y + box.height > source.height)
+        throw new Error("Capture outside viewport");
+      canvas.getContext("2d").drawImage(source, -Math.floor(box.x), -Math.floor(box.y));
+      return canvas.toDataURL();
+    }, { image: screen.toString("base64"), box });
+    const png = Buffer.from(pixels.split(",")[1], "base64");
     consecutive = previous?.equals(png) ? consecutive + 1 : 1;
     if (consecutive === 3) return png;
     previous = png;
