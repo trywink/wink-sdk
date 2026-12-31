@@ -5,7 +5,7 @@ bool SWinkDock::CanVoice() const
 {
     return !bVoiceSaving && (bVoice || (Is(Mode::Writing) && bPaired && !bAccount && !bSubmitting &&
         !bViewing && !PreviewImage && CaptureAudio.IsEmpty() &&
-        ((!Picture && !MediaKind) || (CaptureRoot.IsEmpty() && Session.CaptureVoice && (Picture || MediaKind==2))) &&
+        ((!Picture && !MediaKind) || (CaptureRoot.IsEmpty() && (DrawingRoot.IsEmpty() ? Session.CaptureVoice!=nullptr : Session.ReplyCaptureVoice!=nullptr) && (Picture || MediaKind==2))) &&
         Session.Available && Session.Media && Session.VoiceBegin && Session.VoiceNextLevel &&
         Session.VoiceFinish && Session.VoicePoll && Session.VoiceCancel && Session.VoiceAvailable && Session.VoiceAvailable()));
 }
@@ -67,7 +67,7 @@ void SWinkDock::TickVoice()
     VoiceLevel = 0;
     if (Picture || MediaKind==2)
     {
-        if (CaptureRoot.IsEmpty() && Session.CaptureVoice) CaptureAudio = MoveTemp(VoiceBytes);
+        if (CaptureRoot.IsEmpty() && (DrawingRoot.IsEmpty() ? Session.CaptureVoice!=nullptr : Session.ReplyCaptureVoice!=nullptr)) CaptureAudio = MoveTemp(VoiceBytes);
         else VoiceBytes.Empty();
         return;
     }

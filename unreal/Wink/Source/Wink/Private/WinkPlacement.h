@@ -61,18 +61,24 @@ namespace WinkPlacement
             double ButtonWidth, Width, Height;
         };
 
-        Layout Shape(double Width, double Height, Insets Safe) const
+        Layout Shape(double Width, double Height, Insets Safe, bool Drawing = false) const
         {
             const double Room = Height - Safe.Top - Safe.Bottom - 16;
+            if (Drawing)
+            {
+                const bool Flat = Room < 168;
+                return {Flat, false, Flat ? Left : Center(Width, Height, Safe).Y <= Height / 2,
+                        48, Flat ? 168. : 72., Flat ? 72. : 168.};
+            }
             const bool Flat = Room < 352;
             const double Button = Flat ? std::clamp((Width - Safe.Left - Safe.Right - 132) / 6, 24., 48.) : 48;
             return {Flat, Room < 420, Flat ? Left : Center(Width, Height, Safe).Y <= Height / 2,
                     Button, Flat ? 112 + Button * 6 : 72, Flat ? 72. : Room < 420 ? 352. : 420.};
         }
 
-        Insets Bar(double Width, double Height, Insets Safe) const
+        Insets Bar(double Width, double Height, Insets Safe, bool Drawing = false) const
         {
-            const auto Form = Shape(Width, Height, Safe);
+            const auto Form = Shape(Width, Height, Safe, Drawing);
             const Point Mark = Center(Width, Height, Safe);
             const double X = Mark.X - (Left ? 36 : Form.Width - 36);
             const double Y = Mark.Y - (Form.Reverse ? 36 : Form.Height - 36);

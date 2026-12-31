@@ -83,7 +83,8 @@ class SWinkDock final : public SCompoundWidget
     using Brush = TSharedPtr<FSlateDynamicImageBrush>;
 
 public:
-    SLATE_BEGIN_ARGS(SWinkDock) {}
+    SLATE_BEGIN_ARGS(SWinkDock) : _StartSession(true) {}
+        SLATE_ARGUMENT(bool, StartSession)
     SLATE_END_ARGS()
 
     bool SetContext(const TMap<FString,FString>& Defaults, const TMap<FString,FString>& Screen)
@@ -107,9 +108,9 @@ public:
         return Session.Screen(TCHAR_TO_UTF8(*Base),TCHAR_TO_UTF8(*Current))==1;
     }
 
-    void Construct(const FArguments&)
+    void Construct(const FArguments& Args)
     {
-        Session.Start();
+        if (Args._StartSession) Session.Start();
         SetVisibility(EVisibility::SelfHitTestInvisible);
         Load(Right, TEXT("Wink.Mark.Right"), WinkIcons::MarkRight, 192);
         Load(Left, TEXT("Wink.Mark.Left"), WinkIcons::MarkLeft, 192);
@@ -258,8 +259,16 @@ public:
             + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(16)
             [
                 SNew(SBorder).BorderImage(&Card).Padding(12)
-                .Visibility_Lambda([this]{ return bFailed && Is(Mode::Bar) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+                .Visibility_Lambda([this]{ return bFailed && (Is(Mode::Bar) || Is(Mode::Drawing)) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
                 [SNew(STextBlock).ColorAndOpacity(InkColor).Text(FText::FromString(TEXT("Capture failed. Try again.")))]
+            ]
+            + SOverlay::Slot()
+            [
+                SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("NoBrush"))
+                .Visibility_Lambda([this]{ return Visible(Is(Mode::Writing) && !bAccount && Picture.IsValid()); })
+                .OnMouseButtonDown_Lambda([this](const FGeometry&, const FPointerEvent& Event){
+                    return Event.GetEffectingButton()==EKeys::LeftMouseButton ? Fold() : FReply::Handled();
+                })
             ]
             + SOverlay::Slot().Padding(TAttribute<FMargin>::CreateLambda([this]{
                 if (!bAccount || !bPaired || bDetails) return FMargin(16);
@@ -311,9 +320,9 @@ public:
             bInboxDirty = true;
         if (!Is(Mode::Bar) && !Is(Mode::Drawing)) return;
         const FVector2D Size = GetCachedGeometry().GetLocalSize();
-        const auto Next = Position.Shape(Size.X, Size.Y, SafeArea());
+        const auto Next = Position.Shape(Size.X, Size.Y, SafeArea(), Is(Mode::Drawing));
         if (Next.Flat == Form.Flat && Next.Compact == Form.Compact && Next.Reverse == Form.Reverse
-            && Next.Width == Form.Width) return;
+            && Next.Width == Form.Width && Next.Height == Form.Height) return;
         Form = Next;
         BarScale->SetContent(Toolbar());
     }
@@ -447,6 +456,24 @@ private:
     static FLinearColor Color(uint8 R, uint8 G, uint8 B) { return FLinearColor::FromSRGBColor(FColor(R,G,B)); }
 
     using CaptureBrush = TSharedPtr<FDeferredCleanupSlateBrush>;
+    struct FSavedDrawing
+    {
+        FGuid Id;
+        FString Root, Question, Text;
+        TArray<uint8> Image, Audio;
+        bool Serialize(FArchive& Ar);
+    };
+    TArray<FSavedDrawing> Drawings;
+    FString DrawingRoot, DrawingQuestion, LastDrawingRoot;
+    WinkDraft::State EditableInk;
+    bool bArchiveReady = false;
+    bool LoadDrawings();
+    bool SaveDrawings(TArray<FSavedDrawing>& Cards);
+    bool ParkDrawing();
+    void ClearCard();
+    FReply ResumeDrawing(FGuid Id);
+    FReply ChatDrawing();
+    FReply CloseCard();
     static CaptureBrush ScreenshotBrush(int32 Width, int32 Height, const TArray<uint8>& Bytes);
     static Brush MakeBrush(FName Name, int W, int H, const TArray<uint8>& Data)
     {
@@ -489,8 +516,10 @@ private:
 
     FReply Fold()
     {
-        if (!CaptureRoot.IsEmpty()) { AbortVoice(false); EndAttachment(false); return FReply::Handled(); }
+        if (!CaptureRoot.IsEmpty() && !Draft->Points) { AbortVoice(false); EndAttachment(false); return FReply::Handled(); }
+        if (bSubmitting || (Picture && bVoice)) return FReply::Handled();
         AbortVoice(false);
+        if (Picture && bPaired && !ParkDrawing()) return FReply::Handled();
         const bool Restore = Editor->HasKeyboardFocus() || Editor->HasFocusedDescendants();
         Change(Mode::Folded);
         if (Restore) FSlateApplication::Get().SetUserFocusToGameViewport(0);
@@ -542,12 +571,22 @@ private:
         ];
         const auto Erase = Action(TEXT("Erase"), Eraser.Get(), FOnClicked::CreateSP(this, &SWinkDock::EraseInk),
             TAttribute<bool>::CreateLambda([this]{ return Draft->Points > 0; }));
+        const auto WriteMessage = Action(Is(Mode::Drawing) ? TEXT("Write a message") : TEXT("Chat"),
+            Chat.Get(), FOnClicked::CreateSP(this, &SWinkDock::ChatDrawing));
+        if (Is(Mode::Drawing))
+        {
+            auto Tools = SNew(SStackBox).Orientation(Form.Flat ? Orient_Horizontal : Orient_Vertical);
+            Tools->AddSlot().AutoSize()[Draw];
+            Tools->AddSlot().AutoSize()[Erase];
+            Tools->AddSlot().AutoSize()[WriteMessage];
+            return SNew(SBox).WidthOverride(Form.Width).HeightOverride(Form.Height)
+                [SNew(SBorder).BorderImage(&Capsule).Padding(12)[Tools]];
+        }
         TArray<TSharedRef<SWidget>> Parts{
             Group(Take, Action(TEXT("Record game"), Record.Get(), FOnClicked::CreateSP(this, &SWinkDock::StartVideo),
                 TAttribute<bool>::CreateLambda([this]{ return CanRecord(); }))),
             Group(Draw, Erase),
-            Action(TEXT("Local draft"), Chat.Get(), FOnClicked::CreateSP(this, &SWinkDock::Write),
-                TAttribute<bool>::CreateLambda([this]{ return CaptureRoot.IsEmpty(); })),
+            WriteMessage,
             SNew(SOverlay)
             + SOverlay::Slot()
             [
@@ -596,6 +635,12 @@ private:
     FText RecordingLabel(bool Video) const;
     FReply ToggleDraw()
     {
+        if (!Is(Mode::Drawing) && CaptureRoot.IsEmpty() && !LastDrawingRoot.IsEmpty())
+        {
+            CaptureRoot = LastDrawingRoot;
+            ThreadId = CaptureRoot;
+            LastDrawingRoot.Empty();
+        }
         if (Draft->CanDraw()) Change(Is(Mode::Drawing) ? Mode::Bar : Mode::Drawing);
         return FReply::Handled();
     }
@@ -608,6 +653,7 @@ private:
 
 #if PLATFORM_MAC && WITH_DEV_AUTOMATION_TESTS
     friend class FWinkMacFontTest;
+    friend class FWinkDrawingTest;
 #endif
     static FSlateFontInfo Font(const TCHAR* File, float Pixels)
     {
@@ -737,7 +783,7 @@ private:
                     + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
                     [
                         SNew(STextBlock).Text_Lambda([this]{ return FText::FromString(
-                            Picture ? TEXT("Capture ready") : MediaKind == 1 ? TEXT("Voice note") :
+                            !DrawingRoot.IsEmpty() ? TEXT("Reply") : Picture ? TEXT("Capture ready") : MediaKind == 1 ? TEXT("Voice note") :
                             MediaKind == 2 ? TEXT("Recording ready") : TEXT("New instruction")); }).ColorAndOpacity(InkColor)
                         .Font(Font(TEXT("SpaceGrotesk-Bold.ttf"),20))
                     ]
@@ -766,7 +812,7 @@ private:
                     ]
                     + SHorizontalBox::Slot().AutoWidth().Padding(8,0,0,0)
                     [SNew(SBorder).BorderImage(&Surface).Padding(0)
-                        [Action(TEXT("Keep draft and close"), Cross.Get(), FOnClicked::CreateSP(this, &SWinkDock::Fold), true, 36)]]
+                        [Action(TEXT("Close"), Cross.Get(), FOnClicked::CreateSP(this, &SWinkDock::CloseCard), true, 36)]]
                 ]
                 + SVerticalBox::Slot().AutoHeight().Padding(0,16,0,8)
                 [
@@ -885,14 +931,8 @@ private:
     FReply Discard()
     {
         if (!CaptureRoot.IsEmpty()) return Fold();
-        Editor->SetText(FText::GetEmpty());
-        Picture.Reset();
-        Attachment.Empty();
-        Recording.Empty(); CaptureAudio.Empty();
-        MediaKind = 0;
-        Draft->HasPicture = false;
-        bFailed = false;
-        EraseInk();
+        AbortVoice(false);
+        ClearCard();
         return Fold();
     }
 
@@ -1194,7 +1234,7 @@ private:
     FMargin BarInset() const
     {
         const FVector2D Size = GetCachedGeometry().GetLocalSize();
-        const auto At = Position.Bar(Size.X, Size.Y, SafeArea());
+        const auto At = Position.Bar(Size.X, Size.Y, SafeArea(), Is(Mode::Drawing));
         return FMargin(float(At.Left), float(At.Top), float(At.Right), float(At.Bottom));
     }
 

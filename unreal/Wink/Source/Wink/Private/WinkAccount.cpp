@@ -107,6 +107,7 @@ FReply SWinkDock::OpenAccount()
 {
     if (!Session.Available) return FReply::Handled();
     if (ConnectionScroll) ConnectionScroll->ScrollToStart();
+    LastDrawingRoot.Empty();
     bReturnToDraft = Is(Mode::Writing);
     bAccount = true;
     ThreadId.Empty();
@@ -221,7 +222,17 @@ FReply SWinkDock::Submit()
         Notice = TEXT("Capture unavailable or larger than 5 MB.");
         return FReply::Handled();
     }
-    if (!CaptureAudio.IsEmpty())
+    if (!DrawingRoot.IsEmpty())
+    {
+        if (!Picture || !SendingThread.IsEmpty()) return FReply::Handled();
+        const int32 Count = int32(Attachment.Num());
+        bSubmitting = CaptureAudio.IsEmpty() ?
+            Session.ReplyMedia && Session.ReplyMedia(TCHAR_TO_UTF8(*DrawingRoot),TCHAR_TO_UTF8(*Text),TCHAR_TO_UTF8(*DrawingQuestion),
+                Attachment.GetData(),Count,0)==1 :
+            Session.ReplyCaptureVoice && Session.ReplyCaptureVoice(TCHAR_TO_UTF8(*DrawingRoot),TCHAR_TO_UTF8(*Text),
+                TCHAR_TO_UTF8(*DrawingQuestion),Attachment.GetData(),Count,0,CaptureAudio.GetData(),CaptureAudio.Num())==1;
+    }
+    else if (!CaptureAudio.IsEmpty())
     {
         const auto* Bytes = Picture ? Attachment.GetData() : Recording.GetData();
         const int32 Count = Picture ? int32(Attachment.Num()) : Recording.Num();
@@ -248,6 +259,10 @@ void SWinkDock::ResetChannel()
     for (auto& Row : Conversations) Row.DraftVoice.Empty();
     const bool KeepAccount = bAccount;
     CaptureRoot.Empty();
+    EditableInk = {};
+    DrawingRoot.Empty(); DrawingQuestion.Empty(); LastDrawingRoot.Empty();
+    Drawings.Empty();
+    bArchiveReady = false;
     AbortVoice(false);
     AbortVideo(false);
     bSubmitting = bReturnToDraft = bDetails = bFailed = false;
@@ -431,6 +446,14 @@ void SWinkDock::Drain()
             BlockedUntil = bBlocked ? Text : FString();
             if (bBlocked && ConnectionScroll) ConnectionScroll->ScrollToStart();
             bPaired = State == TEXT("paired");
+            bArchiveReady = bPaired && LoadDrawings();
+            if (!bArchiveReady && !bBlocked) Drawings.Empty();
+            if (bRevoked && !bPaired)
+            {
+                CaptureAudio.Empty();
+                LastDrawingRoot.Empty();
+                if (!DrawingRoot.IsEmpty()) ClearCard();
+            }
             bPairing = State == TEXT("pairing");
             if (!bPairing) { Attempt.Empty(); Comparison.Empty(); }
             if (bBlocked)
@@ -552,16 +575,12 @@ void SWinkDock::Drain()
             bChoiceInFlight = false;
             Answering.Empty();
         }
-        else if (Type == TEXT("queued") && State.IsEmpty() && bSubmitting)
+        else if (Type == TEXT("queued") && bSubmitting &&
+            (DrawingRoot.IsEmpty() ? State.IsEmpty() : State==TEXT("reply")))
         {
             bSubmitting = false;
             Notice = TEXT("Queued locally.");
-            Editor->SetText(FText::GetEmpty());
-            Picture.Reset();
-            Attachment.Empty();
-            Recording.Empty(); CaptureAudio.Empty();
-            MediaKind = 0;
-            Draft->HasPicture = false;
+            ClearCard();
             if (Is(Mode::Writing) && !bAccount) Fold();
         }
         else if (Type == TEXT("error"))
@@ -572,7 +591,8 @@ void SWinkDock::Drain()
                 PendingVerb.Empty();
                 ActionNotice = TEXT("Could not complete the request. Refresh and check its status.");
             }
-            if (State == TEXT("send")) bSubmitting = false;
+            if (State == TEXT("send") || (State==TEXT("reply") && !DrawingRoot.IsEmpty()) || State==TEXT("busy"))
+                bSubmitting = false;
             if (State == TEXT("reply"))
             {
                 SendingThread.Empty();

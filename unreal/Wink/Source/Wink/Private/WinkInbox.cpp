@@ -794,7 +794,7 @@ void SWinkDock::RenderInbox()
         Content->AddSlot().AutoHeight().Padding(0,8,0,0)
         [SNew(SBorder).BorderImage(&TabGroup).Padding(4)[Tabs]];
         const TCHAR* Names[] = {TEXT("All"), TEXT("To send"), TEXT("In progress")};
-        int32 Totals[3] = {};
+        int32 Totals[3] = {Drawings.Num(),0,0};
         for (const auto& Item : Conversations)
             for (int32 I=0; I<3; ++I) if (Matches(Item,I)) ++Totals[I];
 
@@ -841,6 +841,34 @@ void SWinkDock::RenderInbox()
             if (const auto* Row = Conversations.FindByPredicate([&](const FConversation& Item){ return Item.Id==Key; })) Ordered.Add(Row);
         for (const auto& Row : Conversations) if (!FollowIds.Contains(Row.Id)) Ordered.Add(&Row);
         int32 Shown = 0;
+        if (!Filter && !Drawings.IsEmpty())
+        {
+            List->AddSlot().Padding(0,0,0,8)
+                [SNew(STextBlock).Font(Overline).ColorAndOpacity(Secondary).Text(FText::FromString(TEXT("DRAFTS")))];
+            for (const auto& Drawing : Drawings)
+            {
+                const FString Title = Drawing.Text.TrimStartAndEnd().IsEmpty() ?
+                    FString(Drawing.Root.IsEmpty() ? TEXT("Capture") : TEXT("Reply")) : Drawing.Text;
+                List->AddSlot().Padding(0,Shown ? 8 : 0,0,0)
+                [
+                    SNew(SBorder).BorderImage(&RowSurface).Padding(0)
+                    [
+                        SNew(SButton).ButtonStyle(&ButtonStyle).ContentPadding(12).HAlign(HAlign_Fill)
+                        .AccessibleText(FText::FromString(TEXT("Open draft, ")+Title))
+                        .OnClicked(this,&SWinkDock::ResumeDrawing,Drawing.Id)
+                        [
+                            SNew(SHorizontalBox)
+                            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,10,0)
+                            [SNew(SBox).WidthOverride(24).HeightOverride(24)[SNew(SImage).Image(CameraAccent.Get())]]
+                            + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+                            [SNew(STextBlock).Font(Body).ColorAndOpacity(InkColor).Text(FText::FromString(Title))
+                                .OverflowPolicy(ETextOverflowPolicy::Ellipsis).Clipping(EWidgetClipping::ClipToBounds)]
+                        ]
+                    ]
+                ];
+                ++Shown;
+            }
+        }
         for (int32 Section=0;Section<4;++Section)
         {
         bool First=true;
