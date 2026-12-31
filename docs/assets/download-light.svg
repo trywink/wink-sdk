@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="232" height="56" viewBox="0 0 232 56" role="img" aria-label="Download Wink">
+  <title>Download Wink</title>
+  <rect width="232" height="56" rx="28" fill="#16161d"/>
+  <g fill="#fff6ef">
+    <path transform="translate(33 16)" d="M12 3v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3" fill="none" stroke="#fff6ef" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="133" y="34" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold">Download Wink</text>
+  </g>
+</svg>

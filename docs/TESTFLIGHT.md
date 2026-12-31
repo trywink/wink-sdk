@@ -18,6 +18,6 @@ Calls made before the check completes fail closed.
 
 An app for Mac made with Mac Catalyst never starts Wink in TestFlight, with or without the key.
 
-[Pair the device](../README.md#pair-your-device) with the six-digit code from your computer. The opt-in
+[Pair the device](INSTALLATION.md#pair-your-device) with the six-digit code from your computer. The opt-in
 does not pair a device or give access to Wink Cloud. No beta signing key is needed.
 Keep the App Store build free of Wink.
