@@ -81,3 +81,5 @@ npm run lint -- --write
 - Names are whole words that say what a thing is for: `isPaired`, not `p`.
 - A condition with several parts gets a name. So does the result of `try?`, before anything is compared with it.
 - A comment says why, not what the next line does.
+
+<!-- Temporary check of the contributor agreement policy. -->
