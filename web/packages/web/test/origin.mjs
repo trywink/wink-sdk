@@ -496,11 +496,23 @@ test("opening shows the last confirmed light until Wink Cloud answers or the att
   await p.open();
   await page.waitForTimeout(600);
   assert.equal(relay.tries, tries, "no socket at startup");
-  assert.match((await lights()).at(-1), /^attended 0 Last connection/, "last status has a date and no live indicators");
-  assert.match(
-    await p.inside($ => $.querySelector(".presence").getAttribute("aria-label")),
-    /^This device ↔ Wink Cloud, Unknown\. Computer, Unknown\. Agent, Unknown\./,
-    "a stored ready light is never announced as a live connection",
+  const last = (await lights()).at(-1);
+  assert.match(last, /^attended 7 Last connection · .+\d+:\d{2}/, "the remembered path includes its last check");
+  const saved = await p.inside($ => {
+    const path = $.querySelector(".presence");
+    return {
+      label: path.getAttribute("aria-label"),
+      arrows: Array.from(path.querySelectorAll(".linkage"), link => [
+        getComputedStyle(link, "::after").animationName,
+        getComputedStyle(link.querySelector("svg")).visibility,
+      ]),
+    };
+  });
+  assert.deepEqual(saved.arrows, Array(3).fill(["none", "visible"]), "the remembered path has no live pulses");
+  assert.equal(
+    saved.label,
+    last.slice("attended 7 ".length) + ". This device ↔ Wink Cloud, Online. Computer, Online. Agent, Ready. Weekly quota remaining: 85%",
+    "the last check is announced before the remembered status",
   );
 
   relay.computer = false;

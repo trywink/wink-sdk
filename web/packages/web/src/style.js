@@ -301,6 +301,9 @@ export const STYLE = `
   @container (max-width:285px){.sheet .head{gap:4px}.sheet .head h2{font-size:calc(14px*var(--wk-size))}
     .sheet .presence svg{width:16px}.queueQuota{font-size:calc(11px*var(--wk-size))}
     .presence .cloud:has(.queueQuota:not(:empty)){padding-inline:3px 5px}}
+  /* Leave room for wider system fonts without shrinking the title or its controls. */
+  @container (max-width:260px){.sheet .head,.sheet .presence{gap:2px}.sheet .presence .host-pair{padding-inline:2px}}
+  @container (max-width:calc(168px + 3.25em)){.sheet .head{margin-inline:-10px}}
   /* Keep the computer–agent link when the close button, icons, title and full quota fit. */
   @container (max-width:calc(172px + 4.7em)){.sheet .host-pair .linkage{display:none}
     .presence .cloud:has(.queueQuota:not(:empty)){padding-inline:1px 3px}}

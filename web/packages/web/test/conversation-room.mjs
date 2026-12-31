@@ -274,22 +274,29 @@ test("the compact Inbox keeps the computer–agent link when the quota fits", as
     const header = el.querySelector(".head");
     const title = header.querySelector("h2");
     const link = header.querySelector(".host-pair .linkage");
-    return [1, 1.25].flatMap(size => {
-      el.closest(".stage").style.setProperty("--wk-size", size);
-      return ["", "99%", "100%"].map(quota => {
-        header.querySelector(".queueQuota").textContent = quota;
-        return { size, quota, link: link.offsetWidth, clipped: title.scrollWidth > title.clientWidth };
+    // Include wider fallback font metrics even on hosts with a narrow system font.
+    return [0, 1].flatMap(spacing => {
+      title.style.letterSpacing = spacing + "px";
+      return [1, 1.25].flatMap(size => {
+        el.closest(".stage").style.setProperty("--wk-size", size);
+        return ["", "99%", "100%"].map(quota => {
+          header.querySelector(".queueQuota").textContent = quota;
+          return { spacing, size, quota, link: link.offsetWidth, clipped: title.scrollWidth > title.clientWidth };
+        });
       });
     });
   });
   await page.setViewportSize({ width: 300, height: 568 });
-  await sheet.evaluate(el => {
-    el.closest(".stage").style.setProperty("--wk-size", "1");
-    el.querySelector(".queueQuota").textContent = "100%";
-  });
-  const title = sheet.locator(".head h2");
   await page.waitForFunction(() => window.innerWidth === 300);
-  assert.ok(await title.evaluate(el => el.scrollWidth <= el.clientWidth));
+  const title = sheet.locator(".head h2");
+  for (const size of [1, 1.25]) {
+    await sheet.evaluate((el, scale) => {
+      el.closest(".stage").style.setProperty("--wk-size", scale);
+      el.querySelector(".head h2").style.letterSpacing = "";
+      el.querySelector(".queueQuota").textContent = "100%";
+    }, size);
+    assert.ok(await title.evaluate(el => el.scrollWidth <= el.clientWidth), "the title fits at 300 and scale " + size);
+  }
   for (const row of rows) {
     if (row.size === 1) assert.equal(row.link, 14, JSON.stringify(row));
     assert.equal(row.clipped, false, JSON.stringify(row));
