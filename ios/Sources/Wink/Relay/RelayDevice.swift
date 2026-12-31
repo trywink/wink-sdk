@@ -8,7 +8,7 @@ import WinkSealed
 @available(iOS 26, macOS 26, *)
 actor RelayDevice: WinkTransport {
     /// What this device says of itself as a session opens, so that Wink Cloud can ask a version that is too old to update.
-    static let client = "?client=ios/0.1.3"
+    static let client = "?client=ios/0.1.4"
 
     /// Where the pairing is, with what is on its way.
     let folder: URL

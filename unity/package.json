@@ -1,7 +1,7 @@
 {
   "name": "dev.trywink.unity",
   "displayName": "Wink",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "unity": "2022.3",
   "description": "Annotate a Game view frame and keep a local draft in Unity development sessions.",
   "license": "SEE LICENSE IN LICENSE.md",

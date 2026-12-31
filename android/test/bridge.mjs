@@ -315,7 +315,7 @@ async function transferWorker(page) {
 
 if (!serial) {
   test("The packaged bridge reports an Ed25519 failure without leaking browser text and starts on a capable WebView", async t => {
-    const aar = fileURLToPath(new URL("../maven/dev/trywink/wink/0.1.3/wink-0.1.3.aar", import.meta.url));
+    const aar = fileURLToPath(new URL("../maven/dev/trywink/wink/0.1.4/wink-0.1.4.aar", import.meta.url));
     const asset = name => execFileSync("unzip", ["-p", aar, "assets/dev.trywink/" + name]);
     const html = asset("index.html");
     const script = asset("android.js");

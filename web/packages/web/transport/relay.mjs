@@ -1,7 +1,7 @@
 // The requests to a channel of Wink Cloud.
 
 // Said as a session opens, so that Wink Cloud can ask a version that is too old to update.
-export const CLIENT = "?client=web/0.1.3";
+export const CLIENT = "?client=web/0.1.4";
 
 // Nothing of the page goes with a request, and no redirect is followed.
 const isolated = { redirect: "error", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" };
