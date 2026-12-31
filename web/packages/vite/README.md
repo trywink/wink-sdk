@@ -13,6 +13,6 @@ import wink from "@trywink/vite";
 export default { plugins: [wink()] };
 ```
 
-Then [pair your browser](../../../README.md#pair-your-device) with your computer. The [installation guide](../../../docs/INSTALLATION.md#vite) has the details, and there is a [complete example](../../examples/vite/README.md).
+Then [pair your browser](../../../docs/INSTALLATION.md#pair-your-device) with your computer. The [installation guide](../../../docs/INSTALLATION.md#vite) has the details, and there is a [complete example](../../examples/vite/README.md).
 
 Wink is free for people without employees and for nonprofit organizations. A company may try it for 15 days and then needs a commercial license: write to [hola@trywink.dev](mailto:hola@trywink.dev). The [license](../../../LICENSE.md) has the exact terms.

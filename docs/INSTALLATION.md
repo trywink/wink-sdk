@@ -4,11 +4,11 @@
 
 ## Set up your Mac
 
-1. On macOS 26 or later, download **Wink.dmg** from the [release matching your SDK](https://github.com/trywink/wink-sdk/releases) when available.
+1. On macOS 26 or later, open [Wink for Mac](https://trywink.dev/#download) and select **Download Wink** to check for the latest installer. For a specific version, see [releases](https://github.com/trywink/wink-sdk/releases).
 2. Open the disk image, drag **Wink** to **Applications** and open it.
 3. Follow the setup assistant and create or select a channel for your project.
 
-Add the SDK to your development build below. Once the floating button appears, [pair your device](../README.md#pair-your-device) and [send your first task](#your-first-task).
+Add the SDK to your development build below. Once the floating button appears, [pair your device](#pair-your-device) and [send your first task](#your-first-task).
 
 If you work at a company, read the [license](../LICENSE.md) first. A company may try Wink for 15 days and then needs a commercial license. Contact [hola@trywink.dev](mailto:hola@trywink.dev).
 
@@ -373,9 +373,17 @@ The server has to speak the [protocol](PROTOCOL.md). Write its public HTTPS orig
 
 Pair each device again after you change the address.
 
+## Pair your device
+
+1. In Wink on your Mac, open your channel and select **Add Device…**.
+2. In your app, open **!** or **Connections**, choose **Wink Cloud** and enter the six digits.
+3. Compare the eight digits on both screens. Confirm on both only if they match.
+
+Pair once per app installation or once per project in each browser profile and origin.
+
 ## Your first task
 
-[Pair your device](../README.md#pair-your-device) once per app installation or once per project in each browser profile and origin. Wink Cloud relays tasks and replies without opening ports on your router. Open the floating button, send a short instruction and check **Inbox** for the reply.
+Circle a button, take a screenshot and send *“Move this below the total.”* Open **Inbox** to follow the task and reply to your agent.
 
 Use test data. A web capture can include the full page and URL, including content outside the visible area. The values of password and hidden fields, comments, templates and most `<meta>` tags are left out. Wink keeps drafts and pending messages locally. The SDK encrypts task content before transmission. Wink Cloud uses channel and device identifiers to route messages and apply the limits of your plan.
 

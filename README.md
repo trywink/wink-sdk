@@ -1,4 +1,14 @@
 <p align="center">
+  <a href="https://trywink.dev/#download">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/download-dark.svg">
+      <img src="docs/assets/download-light.svg" width="232" alt="Download Wink for Mac">
+    </picture>
+  </a><br>
+  <sub>macOS 26 or later</sub>
+</p>
+
+<p align="center">
   <a href="https://trywink.dev/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/demo-dark.gif">
@@ -16,6 +26,15 @@
 <p align="center">
   Talk to your coding agent in your app.<br>
   Circle a bug or send a voice note. See the reply on the same screen.
+</p>
+
+<p align="center">
+  <a href="docs/INSTALLATION.md#ios"><img src="docs/assets/ios.svg" alt="iOS" height="26"></a>
+  <a href="docs/INSTALLATION.md#mac-catalyst"><img src="docs/assets/mac-catalyst.svg" alt="Mac Catalyst" height="26"></a>
+  <a href="docs/INSTALLATION.md#web"><img src="docs/assets/web.svg" alt="Web" height="26"></a>
+  <a href="docs/INSTALLATION.md#android"><img src="docs/assets/android.svg" alt="Android" height="26"></a>
+  <a href="docs/INSTALLATION.md#unity"><img src="docs/assets/unity.svg" alt="Unity" height="26"></a>
+  <a href="docs/INSTALLATION.md#unreal-engine"><img src="docs/assets/unreal.svg" alt="Unreal Engine" height="26"></a>
 </p>
 
 ## Get started
@@ -76,14 +95,6 @@ You can try a local draft right away. To send tasks, add the [macOS game client]
 
 > [!IMPORTANT]
 > **Using Wink at a company?** Read the [license](LICENSE.md) before you start. A company may try Wink for 15 days and then needs a commercial license. Contact [hola@trywink.dev](mailto:hola@trywink.dev). It may not run Wink on a server of its own without our written agreement.
-
-## Pair your device
-
-1. In Wink on your Mac, open your channel and select **Add Device…**.
-2. In your app, open **!** or **Connections**, choose **Wink Cloud** and enter the six digits.
-3. Compare the eight digits on both screens. Confirm on both only if they match.
-
-Circle a button, take a screenshot and send *“Move this below the total.”* Open **Inbox** to follow the task and reply to your agent.
 
 <details>
 <summary>How does it work?</summary>
