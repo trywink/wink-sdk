@@ -2,11 +2,11 @@
 // come through the transport (receive({ entries })); the user's messages are instructions with kind "message" and the
 // task's id as thread. Writing, a voice note, a capture or a recording from here go to that thread; the bar's own
 // tools and the plain Chat start a new task.
-import { compose, showRefusal } from "./card.js";
+import { compose, moveCardThread, showRefusal } from "./card.js";
 import { afterSend } from "./card-submit.js";
 import { keyboardLayout } from "./dock-layout.js";
 import { $, opt, replyCard, root as overlay, sayBox } from "./dom.js";
-import { clearDrawing, drawFrom } from "./draw.js";
+import { clearDrawing, drawFrom, moveDrawing, ownsInk } from "./draw.js";
 import { awaitedQuestion } from "./follow-ups.js";
 import { closeInbox, openInbox } from "./inbox.js";
 import { textLeft } from "./limits.js";
@@ -119,6 +119,8 @@ export function moveTaskDraft(task, replacement, origin) {
   const from = draftOf(task);
   const to = draftOf(replacement);
   if (task.ch !== replacement.ch || from === to) return;
+  moveDrawing(task, replacement);
+  moveCardThread(task, replacement);
   if (replying && draftOf(replying) === from) {
     if (replying === origin && !talkVoice() && !voiceRequest && !sayingTo(replying)) afterSend();
     else {
@@ -176,7 +178,7 @@ export function sayHere() {
 // Capture, Record screen and Draw from here fold the overlay as usual; the card they open says «In: <task>».
 function useTool(kind) {
   const task = replying;
-  if (!task || talkVoice()) return;
+  if (!task || talkVoice() || !ownsInk(task)) return;
   keepSay();
   if (kind === "capture") pickCapture(task);
   else if (kind === "record") pickZone(task);
@@ -191,7 +193,7 @@ function useTool(kind) {
 
 function discardDraft() {
   if (!replying || sayingTo(replying) || talkVoice()) return;
-  clearDrawing();
+  if (ownsInk(replying)) clearDrawing();
   sayNotes.delete(draftOf(replying));
   sayDrafts[draftOf(replying)] = "";
   openTalk(replying);
@@ -277,7 +279,7 @@ function write(root, words) {
 }
 
 function endSaying(root) {
-  afterSend({ fold: false });
+  afterSend({ fold: false, thread: root });
   if (replying === root) {
     readyToWrite();
     requestAnimationFrame(() => {

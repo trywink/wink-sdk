@@ -1,10 +1,11 @@
 // The queue: to send, in progress, done; each row to send now, see the reply, or retry.
-import { compose, composing, editing, inThread, sending } from "./card.js";
+import { compose, composing, editing, inThread, isDrawingCard, resumeDrawing, sending } from "./card.js";
 import { c } from "./config.js";
 import { openConnections } from "./connections.js";
 import { discardMedia } from "./discard.js";
 import { list, opt, queueBox, root, scrim } from "./dom.js";
 import { drawing } from "./draw.js";
+import { drawings } from "./drawing-drafts.js";
 import { focusRow } from "./focus.js";
 import { pendingOf, queueView, resolveFollowUp } from "./follow-ups.js";
 import { resend } from "./identity.js";
@@ -17,6 +18,7 @@ import { anchor, closePanels, foldAll, hangFrom, panelOpen, refitTabs, talkVoice
 import { recording } from "./record.js";
 import { render, update } from "./render.js";
 import { retry } from "./retry.js";
+import { thumbOf } from "./row-thumb.js";
 import { rowOf } from "./rows.js";
 import { factsOf, unavailable } from "./signals.js";
 import { refresh } from "./sync.js";
@@ -70,7 +72,7 @@ export function renderQueue() {
 function renderTabs() {
   const { toSend, working, done } = groups();
   const counts = {
-    all: toSend.length + working.length + done.length,
+    all: toSend.length + working.length + done.length + drawings().length,
     toSend: toSend.length,
     // Too those over whose conversation has a reply of the user's the agent has not finished (just sent or with the
     // agent).
@@ -122,10 +124,24 @@ function listHTML({ talk, toSend, working, done }) {
     const rows = tasks.map(task => rowOf(task, shownState(task), isFollowUp));
     return (hasTitles ? `<div class="sec">${esc(title)}</div>` : "") + rows.join("");
   };
-  return sections
-    .filter(({ tabs, tasks }) => tasks.length && tabs.includes(tab))
-    .map(sectionHTML)
-    .join("");
+  return (
+    draftRows() +
+    sections
+      .filter(({ tabs, tasks }) => tasks.length && tabs.includes(tab))
+      .map(sectionHTML)
+      .join("")
+  );
+}
+
+function draftRows() {
+  const items = tab === "all" ? drawings() : [];
+  if (!items.length) return "";
+  const rows = items.map(({ key, pending, words }, index) => {
+    const title = words.trim() || L("Drawing %lld", index + 1);
+    const thumb = thumbOf({ media: pending.kind, thumb: pending.thumb });
+    return `<div class="row draft" data-id="${esc(key)}"><div class="main">${thumb}<div class="tx"><b role="button" tabindex="0" title="${esc(L("Resume this draft"))}">${esc(title)}</b></div></div></div>`;
+  });
+  return `<div class="sec">${esc(L("Drafts"))}</div>` + rows.join("");
 }
 
 // One that moved in or out of Follow-ups fades in where it lands.
@@ -161,6 +177,7 @@ function openRow(task) {
 function pressRow(event) {
   const button = event.target.closest("[data-option]");
   const row = event.target.closest(".row");
+  if (row?.classList.contains("draft")) return resumeDrawing(row.dataset.id);
   const task = row && mine().find(({ id }) => id === row.dataset.id);
   if (menuTookClick() || !task) return;
   if (button) pressRowButton(button, { task, row, event });
@@ -247,7 +264,7 @@ function pressOutside(event) {
 
 // An edit, a card for a conversation, a recording or a drawing stays when the page is tapped or moved: only its own ✕
 // closes it.
-export const cardStays = () => !!(sending || editing || inThread || recording || drawing);
+export const cardStays = () => !!(sending || editing || recording || (!isDrawingCard() && (inThread || drawing)));
 
 // A note being said stops, to be heard.
 function leaveCard() {

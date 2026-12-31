@@ -4,7 +4,7 @@ import { c } from "./config.js";
 import { openConnections } from "./connections.js";
 import { keyboardLayout, layout, setUpPlace, usable } from "./dock-layout.js";
 import { bar, dock, mark, root } from "./dom.js";
-import { drawFor, drawFrom, drawing, sizeCanvas } from "./draw.js";
+import { drawFor, drawing, returnsToThread, sizeCanvas, stopDrawing, strokes } from "./draw.js";
 import { sentList } from "./list.js";
 import { setUpDrag } from "./mark-drag.js";
 import { setUpHold, takeHold } from "./mark-hold.js";
@@ -59,8 +59,9 @@ function pressMark(event) {
 
 // Folded: a drawing started from a conversation goes back to it; an open question not yet seen opens its own.
 function taskToOpen() {
-  const drawnFor = drawFor && sentList().find(({ ch, id }) => ch === drawFor.ch && id === drawFor.id);
-  drawFrom(null);
+  const drawnFor = returnsToThread && drawFor && sentList().find(({ ch, id }) => ch === drawFor.ch && id === drawFor.id);
+  if (drawnFor) stopDrawing();
+  if (strokes.length) return drawnFor;
   return drawnFor || asking().find(task => openQuestion(task).id !== seenQ);
 }
 

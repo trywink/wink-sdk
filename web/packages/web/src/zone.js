@@ -4,6 +4,7 @@ import { compose, composing, editing, inThread, parked, resume } from "./card.js
 import { c } from "./config.js";
 import { usable } from "./dock-layout.js";
 import { $, dock, host, opt, stage, text } from "./dom.js";
+import { ownsInk } from "./draw.js";
 import { foldBar } from "./mark.js";
 import { closePanels, panelOpen } from "./panels.js";
 import { cancelScreenRequest, startRecording } from "./record.js";
@@ -42,13 +43,15 @@ export function forgetTool() {
 
 // Asking.
 
-export function pickCapture(into = null) {
+export function pickCapture(into = inThread) {
+  if (!ownsInk(into)) return;
   cancelScreenRequest();
   capturing = { into };
   openPicker();
 }
 
-export function pickZone(thread = null) {
+export function pickZone(thread = inThread) {
+  if (!ownsInk(thread)) return;
   cancelScreenRequest();
   const isNewCard = composing && !editing;
   toolFor = thread;

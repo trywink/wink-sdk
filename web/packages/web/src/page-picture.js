@@ -78,6 +78,7 @@ class PagePicture {
     for (const stroke of strokes) {
       context.beginPath();
       for (const [x, y] of stroke) context.lineTo(x, y);
+      if (stroke.length === 1) context.lineTo(stroke[0][0] + 0.1, stroke[0][1]);
       context.stroke();
     }
   }
