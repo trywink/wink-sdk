@@ -85,21 +85,32 @@ if (!chromePath || !fs.existsSync(chromePath)) {
   process.exit(2);
 }
 
-// Give the longest pages a head start. One shared iterator hands each page to exactly one browser,
-// and the next free browser takes the next page. Keep named reproductions in their original order.
-const workers = asked || process.env.WINK_WEB_WORKERS === "1" ? 1 : 2;
-if (workers > 1) {
-  const slow = ["queue-media.js", "bar-size.js", "window-region.js#refused", "recording.js#screen"];
+// Keep real captures in one profile so that a second capture cannot overlap a resize.
+// The other pages use a separate profile. Start the longest pages first in each.
+// A named reproduction or WINK_WEB_WORKERS=1 uses the original sequential order.
+const sequential = asked || process.env.WINK_WEB_WORKERS === "1";
+const queues = sequential ? [chosen] : [[], []];
+if (!sequential) {
+  const slow = [
+    "queue-media.js",
+    "bar-size.js",
+    "window-region.js#refused",
+    "recording.js#screen",
+    "tab-region.js",
+    "transport.js",
+    "recording.js#page",
+    "status.js",
+  ];
   const priority = page => {
     const index = slow.indexOf(page.name + page.hash);
     return index < 0 ? slow.length : index;
   };
-  chosen.sort((a, b) => priority(a) - priority(b));
+  for (const page of chosen) queues[page.capture ? 0 : 1].push(page);
+  for (const queue of queues) queue.sort((a, b) => priority(a) - priority(b));
 }
-const pending = chosen.values();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function run() {
+async function run(pending) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wink-web-test-"));
   const profile = path.join(dir, "profile");
   // With the GPU: without it Chrome does not sharpen a cropped tab, and tab-region.js would check nothing.
@@ -239,7 +250,7 @@ async function run() {
 }
 
 // Wait for both profiles to be cleaned up even if one browser could not start.
-const results = await Promise.allSettled(Array.from({ length: workers }, run));
+const results = await Promise.allSettled(queues.filter(queue => queue.length).map(run));
 for (const result of results) {
   if (result.status === "rejected") {
     console.error(result.reason);
