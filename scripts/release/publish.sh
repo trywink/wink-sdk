@@ -7,7 +7,7 @@ source "$(dirname "$0")/source.sh"
 approved=$(release_source "$version")
 [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
 # Fail before creating a tag or draft even when invoked outside the verification job.
-for file in Wink.dmg Wink-FFmpeg-source.tar.gz; do
+for file in Wink-Android-maven.zip Wink.dmg Wink-FFmpeg-source.tar.gz; do
     [[ -s "$dist/$file" && ! -L "$dist/$file" ]] || exit 1
     digest=$(shasum -a 256 "$dist/$file" | cut -d' ' -f1)
     grep -Fx "$digest  $file" "$dist/SHA256SUMS" >/dev/null
@@ -31,7 +31,7 @@ git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 git add -- Package.swift
 git commit --only -m "Pin Wink SDK $version to its prebuilt iOS binary" -- Package.swift
 [[ "$(git diff --name-only "$source_commit" HEAD)" == Package.swift ]] || exit 1
-notes="[Download Wink.dmg](https://github.com/$GITHUB_REPOSITORY/releases/download/$version/Wink.dmg) for Mac (Apple silicon and Intel), corresponding FFmpeg source, prebuilt SwiftPM, Web, Vite and Next.js packages, and the folder for a script tag. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$version/docs/INSTALLATION.md). Source: $source_commit."
+notes="[Download Wink.dmg](https://github.com/$GITHUB_REPOSITORY/releases/download/$version/Wink.dmg) for Mac (Apple silicon and Intel), corresponding FFmpeg source, Android Maven, prebuilt SwiftPM, Web, Vite and Next.js packages, and the folder for a script tag. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$version/docs/INSTALLATION.md). Source: $source_commit."
 if [[ "${WINK_PARITY_OPTIONAL:-}" == true ]]; then
     notes+=$'\n\n**Test coverage** — The full 4,672-case device parity matrix was deferred for this release. Physical iPhone video capture remains unverified.'
 fi

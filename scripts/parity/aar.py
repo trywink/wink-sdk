@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import tempfile
 import zipfile
 
 
@@ -162,28 +163,51 @@ def normalized(file):
     return contents, classes
 
 
-def check_native(root, rebuilt=None, rebuilt_development=None):
+def check_sources(root):
     android = root / "android"
     version = dependency(android, native=True)
-    packages = android / "maven/dev/trywink/wink"
+    if (android / "development").exists():
+        for path, digest in PAIRED_RULES.items():
+            source = android / "development" / path
+            require(source.is_file() and hashlib.sha256(source.read_bytes()).hexdigest() == digest,
+                    "Unreviewed Android development build or manifest: " + path)
+    return version
+
+
+def check_release(root, archive, version):
+    require(check_sources(root) == version, "Android version differs from the release")
+    expected = {f"maven/dev/trywink/wink/{v}/wink-{v}.{ext}"
+                for v in (version, version + "-development") for ext in ("aar", "module", "pom")}
+    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(archive) as package:
+        names = package.namelist()
+        require(len(names) == len(expected) and set(names) == expected, "Unexpected Android Maven archive layout")
+        for entry in package.infolist():
+            require(entry.file_size <= 100 * 1024 * 1024, "Oversized Maven file")
+            target = Path(tmp) / entry.filename
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(package.read(entry))
+        check_native(root, maven=Path(tmp) / "maven")
+
+
+def check_native(root, rebuilt=None, rebuilt_development=None, maven=None):
+    android = root / "android"
+    version = check_sources(root)
+    packages = (maven or android / "maven") / "dev/trywink/wink"
     paired = version + "-development"
     development = (android / "development").exists() or (packages / paired).exists()
     if rebuilt is not None or rebuilt_development is not None:
         require(rebuilt is not None and development == (rebuilt_development is not None),
                 "Provide an independent rebuild of every native variant")
     if development:
-        for path, digest in PAIRED_RULES.items():
-            source = android / "development" / path
-            require(source.is_file() and hashlib.sha256(source.read_bytes()).hexdigest() == digest,
-                    "Unreviewed Android development build or manifest: " + path)
-        check_variant(root, paired, rebuilt_development, paired=True)
+        require((android / "development").is_dir(), "Unreviewed Android development build")
+        check_variant(root, packages, paired, rebuilt_development, paired=True)
     require({p.name for p in packages.iterdir()} <= {version, paired}, "Unexpected Maven version")
-    check_variant(root, version, rebuilt=rebuilt)
+    check_variant(root, packages, version, rebuilt=rebuilt)
 
 
-def check_variant(root, version, rebuilt=None, paired=False):
+def check_variant(root, packages, version, rebuilt=None, paired=False):
     android = root / "android"
-    directory = android / "maven/dev/trywink/wink" / version
+    directory = packages / version
     expected = {name: (root / "ios/Sources/Wink/Fonts" / name).read_bytes() for name in FONTS}
     expected["LICENSE.md"] = (root / "LICENSE.md").read_bytes()
     check_package(directory, version, expected, native=True, paired=paired)
@@ -235,9 +259,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rebuilt", type=Path, help="compare a native AAR against a separate offline build")
     parser.add_argument("--rebuilt-development", type=Path, help="also compare the development AAR from the offline build")
+    parser.add_argument("--release", nargs=2, metavar=("ZIP", "VERSION"))
     args = parser.parse_args()
     try:
-        if args.rebuilt or args.rebuilt_development:
+        if args.release:
+            check_release(Path.cwd(), *args.release)
+        elif args.rebuilt or args.rebuilt_development:
             check_native(Path.cwd(), args.rebuilt, args.rebuilt_development)
             print("Native Maven package matches the supplied rebuild. Runtime evidence still required.")
         else:

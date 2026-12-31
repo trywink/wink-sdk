@@ -26,7 +26,7 @@ Open [Wink](https://trywink.dev/) on your Mac, create a channel and add Wink to 
 |---|---|
 | [iOS](docs/INSTALLATION.md#ios) · [Mac Catalyst](docs/INSTALLATION.md#mac-catalyst) | Add the **Wink** Swift package in Xcode and run Debug. |
 | [Web](docs/INSTALLATION.md#web) | Use [Vite](docs/INSTALLATION.md#vite), [Next.js](docs/INSTALLATION.md#nextjs) or [a script tag](docs/INSTALLATION.md#any-other-site). |
-| [Android](docs/INSTALLATION.md#android) | Configure both Gradle repositories and add Wink with `debugImplementation`. |
+| [Android](docs/INSTALLATION.md#android) | Download the [Maven ZIP](https://github.com/trywink/wink-sdk/releases/download/0.1.0/Wink-Android-maven.zip) and add Wink with `debugImplementation`. |
 | [Unity](docs/INSTALLATION.md#unity) | Add `unity/package.json` from disk in Package Manager and enter Play Mode. |
 | [Unreal Engine](docs/INSTALLATION.md#unreal-engine) | Copy `unreal/Wink` to `Plugins/Wink`, enable it for development and rebuild the editor. |
 

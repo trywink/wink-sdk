@@ -7,8 +7,10 @@ excludes Wink. Read the [license](../LICENSE.md) before use.
 
 ## Add it to your app
 
-Use an app with `minSdk` 28 or higher and `compileSdk` 36 or higher. Copy the complete [Maven folder](maven/)
-to `vendor/wink/maven` beside your Gradle settings. Keep the AAR, POM and Gradle module metadata together.
+Use an app with `minSdk` 28 or higher and `compileSdk` 36 or higher. Download `Wink-Android-maven.zip`
+from the [SDK release](https://github.com/trywink/wink-sdk/releases) and extract it under `vendor/wink/`
+beside your Gradle settings. Keep the entire `vendor/wink/maven/` directory, including the AAR, POM and
+Gradle module metadata for each variant. To generate it locally, follow the source build below.
 Use a fresh project for this preview. It shares the development coordinate of the previous build.
 
 In the existing `dependencyResolutionManagement.repositories` block of your settings file, keep Google Maven
@@ -62,13 +64,18 @@ and views requiring hardware rendering may be absent or prevent capture. Review 
 
 Use JDK 21, Gradle 9.3.1, Android SDK 36.1 and Build Tools 36.1.0. The native source uses the repository's artwork,
 Inter and Space Grotesk subsets and licenses. No browser, JavaScript runtime or Node build is needed.
-Run from the repository root with dependencies already cached.
+Run from the repository root with dependencies already cached, including [Wink Transfer](development/README.md#media-transfer).
+The build generates `android/maven/` locally. CI checks both variants against a second clean build
+before packaging the repository in `Wink-Android-maven.zip`.
 
 ```sh
-(cd android && gradle --offline --max-workers=4 :wink:packageWink)
+gradle --offline -p android :wink:packageWink
+gradle --offline -p android/development testDebugUnitTest bundleDebugAar generateMetadataFileForWinkPublication generatePomFileForWinkPublication
+python3 -IB android/package-maven.py
 (cd android && gradle --offline --max-workers=4 :wink:verifyWink :wink:testDebugUnitTest :wink:lintDebug :example:lintDebug :example:assembleDebug :example:assembleRelease :example:assembleDebugAndroidTest)
 python3 android/test/test_manifest.py
 python3 android/test/verify-apks.py
+python3 -IB android/package-maven.py --zip android/build/Wink-Android-maven.zip
 ```
 
 The example instrumentation suite runs on a disposable Android emulator. It checks lifecycle, touch routing,

@@ -7,7 +7,8 @@ candidate=${2:?candidate directory}
 dist="$candidate/dist"
 manifest="$candidate/apple-package/Package.swift"
 zip="$dist/WinkRuntime.xcframework.zip"
-assets=(WinkRuntime.xcframework.zip "wink-web-$version.tgz" "wink-vite-$version.tgz" "wink-next-$version.tgz" "wink-script-$version.zip")
+python3 -IB scripts/parity/aar.py --release "$dist/Wink-Android-maven.zip" "$version"
+assets=(Wink-Android-maven.zip WinkRuntime.xcframework.zip "wink-web-$version.tgz" "wink-vite-$version.tgz" "wink-next-$version.tgz" "wink-script-$version.zip")
 if [[ ${GITHUB_REF:-} == refs/tags/build/* ]]; then
   assets+=(Wink.dmg Wink-FFmpeg-source.tar.gz)
   bash scripts/release/verify-installer.sh "$version" "$dist"

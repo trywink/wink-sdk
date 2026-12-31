@@ -265,7 +265,7 @@ If you no longer trust a page you paired, unpair it from your Wink account or on
 
 Use an app with `minSdk` 28 or later and `compileSdk` 36 or later. The connected build uses Wink Transfer for `arm64-v8a`.
 
-1. Copy the complete `android/maven` folder to `vendor/wink/maven` beside `settings.gradle.kts`.
+1. Download [Wink-Android-maven.zip](https://github.com/trywink/wink-sdk/releases/download/0.1.0/Wink-Android-maven.zip) and extract its `maven` folder to `vendor/wink/maven` beside `settings.gradle.kts`.
 2. In `dependencyResolutionManagement.repositories`, keep Google and Maven Central. Add these two repositories for Wink and Wink Transfer.
 
 ```kotlin
