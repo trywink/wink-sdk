@@ -534,6 +534,15 @@ for (const engine of [chromium, firefox, webkit]) {
     await inbox(page);
     const drafts = page.locator(".row.draft");
     assert.deepEqual(await drafts.locator("b").allTextContents(), ["second", "first"]);
+    const saved = await page.evaluate(async () => {
+      const keys = (await __overlay.store.keys()).filter(key => key.startsWith("draft:drawing:"));
+      const records = await Promise.all(keys.map(key => __overlay.store.get(key)));
+      return records
+        .filter(item => item.archived)
+        .map(item => item.words)
+        .sort();
+    });
+    assert.deepEqual(saved, ["first", "second"]);
     await press("tab-to-send");
     assert.equal(await drafts.count(), 0);
     await press("tab-all");
@@ -624,3 +633,34 @@ for (const action of ["send", "discard"])
     assert.equal(await page.evaluate(() => __overlay.rows().length), action === "send" ? 1 : 0);
     assert.equal(await page.evaluate(() => window.delivered), undefined);
   });
+
+test("Inbox marks a drawing as saving until the archive transaction commits", async t => {
+  const page = await open(t, "<!doctype html><title>Delayed commit</title>");
+  const press = name => opt(page, name).click();
+  await press("mark");
+  await press("draw");
+  await page.mouse.click(100, 300);
+  await press("chat");
+  await page.locator(".compose textarea").fill("Wait for disk");
+  await page.evaluate(() => {
+    const { store } = __overlay;
+    const commit = store.commit;
+    const gate = new Promise(resolve => {
+      window.releaseArchive = resolve;
+    });
+    store.commit = async (key, value, now) => {
+      if (value.archived && key.startsWith("draft:drawing:")) await gate;
+      return commit(key, value, now);
+    };
+  });
+  await page.mouse.click(10, 680);
+  await inbox(page);
+  const label = page.locator(".row.draft small");
+  assert.equal(await label.textContent(), "Saving draft…");
+  await page.evaluate(() => window.releaseArchive());
+  await label.waitFor({ state: "detached" });
+  await page.reload();
+  await load(page);
+  await inbox(page);
+  assert.deepEqual(await page.locator(".row.draft b").allTextContents(), ["Wait for disk"]);
+});

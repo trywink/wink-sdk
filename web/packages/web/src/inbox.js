@@ -5,7 +5,7 @@ import { openConnections } from "./connections.js";
 import { discardMedia } from "./discard.js";
 import { list, opt, queueBox, root, scrim } from "./dom.js";
 import { drawing } from "./draw.js";
-import { drawings } from "./drawing-drafts.js";
+import { drawings, savingDrawing } from "./drawing-drafts.js";
 import { focusRow } from "./focus.js";
 import { pendingOf, queueView, resolveFollowUp } from "./follow-ups.js";
 import { resend } from "./identity.js";
@@ -139,7 +139,8 @@ function draftRows() {
   const rows = items.map(({ key, pending, words, temporary }, index) => {
     const title = words.trim() || L("Drawing %lld", index + 1);
     const thumb = thumbOf({ media: pending.kind, thumb: pending.thumb });
-    const warning = temporary ? `<small>${esc(L("Only in this tab"))}</small>` : "";
+    const status = temporary ? L("Only in this tab") : savingDrawing(key) ? L("Saving draft…") : "";
+    const warning = status ? `<small>${esc(status)}</small>` : "";
     return `<div class="row draft" data-id="${esc(key)}"><div class="main">${thumb}<div class="tx"><b role="button" tabindex="0" title="${esc(L("Resume this draft"))}">${esc(title)}</b>${warning}</div></div></div>`;
   });
   return `<div class="sec">${esc(L("Drafts"))}</div>` + rows.join("");

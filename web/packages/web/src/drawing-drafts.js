@@ -16,6 +16,8 @@ let loading;
 export const drawings = (channel = c.channel()) =>
   [...drafts.values()].filter(item => item.channel === channel).sort((a, b) => b.at - a.at);
 
+export const savingDrawing = key => writing.has(key) || stillArriving(drafts.get(key)?.pending);
+
 export function loadDrawings() {
   loading ??= readDrawings();
   return loading;
@@ -23,16 +25,20 @@ export function loadDrawings() {
 
 async function readDrawings() {
   const keys = (await store.keys()).filter(key => String(key).startsWith(prefix));
-  await Promise.all(
-    keys.map(async key => {
-      const item = await store.get(key);
-      if (item?.removed || readLocal(removal(key))) return forgetDrawing(key);
-      if (item?.key !== key || drafts.has(key) || writing.has(key)) return;
-      if (item.bytes) item.pending.files = item.bytes.map(([name, type, data]) => [name, new Blob([data], { type })]);
-      delete item.bytes;
-      drafts.set(key, item);
-    }),
-  );
+  // A refresh or thumbnail can render while IndexedDB is reading the next
+  // record. Publish the entire list together, never a partial Inbox.
+  const loaded = await Promise.all(keys.map(key => store.get(key)));
+  for (const [index, key] of keys.entries()) {
+    const item = loaded[index];
+    if (item?.removed || readLocal(removal(key))) {
+      forgetDrawing(key);
+      continue;
+    }
+    if (item?.key !== key || drafts.has(key) || writing.has(key)) continue;
+    if (item.bytes) item.pending.files = item.bytes.map(([name, type, data]) => [name, new Blob([data], { type })]);
+    delete item.bytes;
+    drafts.set(key, item);
+  }
   render();
 }
 
@@ -84,12 +90,14 @@ async function persist(item) {
   writing.set(key, ticket);
   try {
     try {
-      await store.commit(key, item);
+      // Start committing in the same turn as the outside tap. Waiting for
+      // IndexedDB to auto-commit lets a reload abort the last draft.
+      await store.commit(key, item, true);
     } catch (error) {
       if (writing.get(key) !== ticket) return;
       if (error?.name === "QuotaExceededError") throw error;
       const bytes = await Promise.all(pending.files.map(async ([name, file]) => [name, file.type, await file.arrayBuffer()]));
-      if (writing.get(key) === ticket) await store.commit(key, { ...item, pending: { ...pending, files: [] }, bytes });
+      if (writing.get(key) === ticket) await store.commit(key, { ...item, pending: { ...pending, files: [] }, bytes }, true);
     }
   } catch {
     // The live editor or the Inbox map still owns the original files.
@@ -97,9 +105,11 @@ async function persist(item) {
     if (drafts.get(key) === item) item.temporary = true;
     if (item.channel === c.channel()) {
       showNotice(L("Couldn’t save this draft. It’s only in this tab until you reload or close it."));
-      render();
     }
   } finally {
-    if (writing.get(key) === ticket) writing.delete(key);
+    if (writing.get(key) === ticket) {
+      writing.delete(key);
+      if (drafts.get(key) === item) render();
+    }
   }
 }

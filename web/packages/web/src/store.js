@@ -48,7 +48,7 @@ export const store = {
   // Fails when the key is taken.
   reserve: (key, value) => run("readwrite", files => files.add(value, key)),
   // Acknowledging a delivery requires a commit. A copy in memory cannot survive a restart.
-  commit: (key, value) => run("readwrite", files => files.put(value, key), { durability: "strict" }),
+  commit: (key, value, commitNow = false) => run("readwrite", files => files.put(value, key), { durability: "strict" }, commitNow),
   put: (key, value, commitNow = false) =>
     run("readwrite", files => files.put(value, key), undefined, commitNow).catch(() => {
       memory.set(key, value);
