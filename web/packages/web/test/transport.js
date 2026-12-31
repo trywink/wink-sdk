@@ -28,7 +28,6 @@
         answer: "accepted",
         reachable: true,
         waiting: [],
-        delay: 0,
         held: null,
         adds: false,
         uploads: 0,
@@ -77,7 +76,6 @@
     async send(m, files) {
       if (this.answers[m.id]) return this.answers[m.id];
       this.log.push("send:" + m.id);
-      if (this.delay) await tick(this.delay);
       await this.held;
       this.sent.push({ m, files: files.map(([n, b]) => [n, b.size]) });
       this.log.push("sent:" + m.id);
@@ -791,20 +789,30 @@
     const idH = await Wink.task("Discard me while it goes");
     T.reachable = true;
     T.answer = "accepted";
-    T.delay = 2500;
-    await openQueue();
-    const going = () => T.log.lastIndexOf("send:" + idH) > T.log.lastIndexOf("sent:" + idH);
-    await round(50);
-    await until(going);
-    rowAction(idH, "cancel");
-    await tick(100);
-    ok(going() && !T.withdrawals.includes(idH), "cancelled while it goes: the withdrawal does not overtake the send");
-    await tick(2000);
+    // Hold the answer until cancellation is observed, even if opening the queue takes several seconds.
+    const release = T.hold();
+    let timedOut = false;
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      release();
+    }, 15000);
+    try {
+      await openQueue();
+      const going = () => T.log.lastIndexOf("send:" + idH) > T.log.lastIndexOf("sent:" + idH);
+      await round(50);
+      if (!(await until(going))) throw Error("the send never started");
+      rowAction(idH, "cancel");
+      await tick(100);
+      if (timedOut) throw Error("the held send timed out before cancellation");
+      ok(going() && !T.withdrawals.includes(idH), "cancelled while it goes: the withdrawal does not overtake the send");
+    } finally {
+      clearTimeout(timeout);
+      release();
+    }
     ok(
       await until(() => T.log.indexOf("withdraw:" + idH) > T.log.lastIndexOf("sent:" + idH) && !itemOf(idH)),
       "the withdrawal follows the send, and it is gone",
     );
-    T.delay = 0;
     await closeQueue();
 
     // A send for an id is always the same instruction: changed after a send with no answer, the first one goes again,

@@ -2,9 +2,10 @@
 //   npm ci --prefix web && npm ci --prefix scripts/sealed-vectors
 //   (cd web && npx --no-install playwright install firefox webkit)
 //   node scripts/parity/web-suite.mjs
+// To include the examples, install scripts/parity/browser with npm ci first and pass --with-browser.
 // The ordinary development command still permits missing Firefox and WebKit.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { channel } from "node:diagnostics_channel";
 import { accessSync, constants, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -87,7 +88,10 @@ export default async function* reporter(source) {
 
 // Observe process launches and structured log arguments in the existing runners without replacing any browser or test.
 function observe(file) {
-  if (file === "web/build.mjs" || file === "web/build-worker.mjs") process.once("exit", status => save("build", { file, status }));
+  if (builds.includes(file)) {
+    assert(!process.env.WINK_WEB_PREBUILT, "Unexpected rebuild in a consumer: " + file);
+    process.once("exit", status => save("build", { file, status }));
+  }
   if (!file.startsWith("web/test/")) return;
   const launches = [],
     logs = [];
@@ -282,27 +286,69 @@ export function checkSealed(records) {
   return "Sealed checks and restarts passed in all three browsers. WebKit resumed enrolment.";
 }
 
-function run(args, check, env) {
+const builds = ["web/build.mjs", "web/build-worker.mjs"];
+
+function execute(command, args, options = {}) {
+  return new Promise((accept, reject) => {
+    const child = spawn(command, args, { stdio: "inherit", ...options });
+    child.once("error", reject);
+    child.once("close", (code, signal) =>
+      code === 0 ? accept() : reject(new Error(`${command} ${args.join(" ")} failed (${signal ?? code})`)),
+    );
+  });
+}
+
+async function run(args, env, prepare = false) {
   const dir = mkdtempSync(join(tmpdir(), "wink-web-suite-"));
   try {
-    const result = spawnSync("npm", args, { cwd: "web", stdio: "inherit", env: { ...env, WINK_WEB_EVIDENCE: dir } });
-    if (result.error) throw result.error;
-    assert.equal(result.status, 0, `npm ${args.join(" ")} failed (${result.signal ?? result.status})`);
+    await execute("npm", args, { cwd: "web", env: { ...env, WINK_WEB_EVIDENCE: dir } });
     const records = readdirSync(dir).map(name => JSON.parse(readFileSync(join(dir, name), "utf8")));
-    for (const file of ["web/build.mjs", "web/build-worker.mjs"])
-      assert(
-        records.some(record => record.file === file && record.status === 0),
-        `Missing npm pretest build: ${file}`,
-      );
-    console.log(check(records));
+    for (const file of builds) {
+      const attempts = records.filter(record => record.file === file);
+      if (prepare) {
+        assert(attempts.length, `Missing npm pretest build: ${file}`);
+        assert.equal(single(attempts, file).status, 0, `Failed npm pretest build: ${file}`);
+      } else assert.equal(attempts.length, 0, `Unexpected rebuild during ${args.join(" ")}: ${file}`);
+    }
+    return records;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
+async function consumers(env, recovery, withBrowser) {
+  // Finish all writes before any tests read wink.js, its worker and the sealed bundle.
+  await run(["run", "pretest"], env, true);
+  const { scripts } = JSON.parse(readFileSync("web/package.json", "utf8"));
+  assert.equal(scripts["pretest:sealed"], scripts.pretest, "Sealed tests need a separate preparation step");
+  assert(!scripts["posttest:sealed"], "Cannot skip a sealed posttest");
+  env = { ...env, WINK_WEB_PREBUILT: "1" };
+  const workspaces = readdirSync("web/packages", { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && entry.name !== "web")
+    .flatMap(entry => ["-w", "packages/" + entry.name]);
+  assert(workspaces.length, "Missing web adapter workspaces");
+  const adapters = await run(["test", ...workspaces], env);
+  // Only one Playwright suite at a time beside the two isolated overlay browsers.
+  async function playwright() {
+    const tests = await run(["run", "test:node", "-w", "@trywink/web"], env);
+    const sealed = await run(["run", "test:sealed", "--ignore-scripts"], env);
+    // browser.mjs checks its own summaries and images. Do not inject npm's node:test reporter into it.
+    if (withBrowser) await execute(process.execPath, ["scripts/parity/browser.mjs"]);
+    return { tests, sealed };
+  }
+  const [web, overlay] = await Promise.allSettled([playwright(), run(["run", "test:overlay", "-w", "@trywink/web"], env)]);
+  if (web.status === "rejected") throw web.reason;
+  if (overlay.status === "rejected") throw overlay.reason;
+  const result = checkWeb([...adapters, ...web.value.tests, ...overlay.value], recovery);
+  assert.equal(single(overlay.value, "overlay receipt").file, "web/test/run.mjs");
+  console.log(result);
+  console.log(checkSealed(web.value.sealed));
+}
+
 async function main() {
   const preflight = process.argv.length === 3 && process.argv[2] === "--preflight";
-  assert(preflight || process.argv.length === 2, "Usage: node scripts/parity/web-suite.mjs [--preflight]");
+  const withBrowser = process.argv.length === 3 && process.argv[2] === "--with-browser";
+  assert(preflight || withBrowser || process.argv.length === 2, "Usage: node scripts/parity/web-suite.mjs [--preflight|--with-browser]");
   const recovery = recoveryRequired();
   checkSource(recovery);
   if (preflight) {
@@ -337,8 +383,7 @@ async function main() {
     const browser = await engine.launch(options);
     await browser.close();
   }
-  run(["test"], records => checkWeb(records, recovery), env);
-  run(["run", "test:sealed"], checkSealed, env);
+  await consumers(env, recovery, withBrowser);
 }
 
 if (import.meta.main) {

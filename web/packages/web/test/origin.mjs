@@ -432,9 +432,18 @@ test("after unlinking, the same project pairs with another channel at the first 
     b = random(16),
     p = await profile(t);
   await p.open();
-  await p.link(a);
+  assert.equal(await p.link(a), null);
+  // Closing enrolment starts a snapshot. Revoke only after that request has finished:
+  // otherwise the old page can already receive the refusal before we reload.
+  await p.until(
+    () => p.page.evaluate(id => JSON.parse(localStorage["wink-panel"] || "{}")[id]?.usage?.limit === 200, hex(a)),
+    "the first channel's snapshot",
+  );
   for (const key of p.relay.owner.keys()) p.relay.revoked.add(key);
+  const tries = p.relay.tries;
   await p.open();
+  await p.until(p.isLinked, "the saved link is restored locally");
+  assert.equal(p.relay.tries, tries, "no contact before the explicit check");
   assert.ok(await p.isLinked(), "offline restore does not know the link was revoked");
   await p.check();
   await p.until(async () => !(await p.isLinked()), "revocation");

@@ -281,9 +281,20 @@ test("the CLI rejects missing browsers, npm errors, empty runs and omissions in 
     exports.webkit = { launch, executablePath: () => process.env.MISSING || process.execPath };
   `,
   );
-  function reject(script, expected, extra = {}) {
-    writeFileSync(join(web, "package.json"), JSON.stringify({ private: true, scripts: { test: script } }));
-    const result = spawnSync(process.execPath, [join(import.meta.dirname, "web-suite.mjs")], {
+  const build = "node packages/web/build.mjs && node packages/web/build-worker.mjs";
+  const noop = "node -e 'process.exit(0)'";
+  for (const script of ["build", "build-worker"]) writeFileSync(join(web, "packages/web", script + ".mjs"), "");
+  for (const name of ["next", "vite", "web"]) {
+    const folder = join(web, "packages", name);
+    mkdirSync(folder, { recursive: true });
+    const scripts = { test: noop, "test:node": noop, "test:overlay": noop };
+    writeFileSync(join(folder, "package.json"), JSON.stringify({ name: "@trywink/" + name, scripts }));
+  }
+  function reject(script, expected, extra = {}, prepare = build, args = []) {
+    const scripts = { pretest: prepare, "pretest:sealed": prepare, "test:sealed": noop };
+    writeFileSync(join(web, "package.json"), JSON.stringify({ private: true, workspaces: ["packages/*"], scripts }));
+    writeFileSync(join(web, "packages/next/package.json"), JSON.stringify({ name: "@trywink/next", scripts: { test: script } }));
+    const result = spawnSync(process.execPath, [join(import.meta.dirname, "web-suite.mjs"), ...args], {
       cwd: root,
       encoding: "utf8",
       env: { HOME: root, PATH: process.env.PATH, TMPDIR: root, ...extra },
@@ -294,19 +305,41 @@ test("the CLI rejects missing browsers, npm errors, empty runs and omissions in 
   reject("node -e 'process.exit(0)'", /missing-webkit/, { MISSING: join(root, "missing-webkit") });
   reject("node -e 'process.exit(0)'", /Missing Chrome channel/, { NO_CHANNEL: "1" });
   reject("node -e 'process.exit(0)'", /Missing Chrome override/, { CHROME: join(root, "missing-chrome") });
-  reject("node -e 'process.exit(7)'", /npm test failed/);
-  reject("node -e 'console.log(\"ALL PASSED (1000 checks)\")'", /Missing npm pretest build/);
+  reject("node -e 'process.exit(7)'", /npm test .*failed/);
+  reject(noop, /Missing npm pretest build/, {}, "node -e 'console.log(\"ALL PASSED (1000 checks)\")'");
+  reject(noop, /Missing npm pretest build: web\/build-worker/, {}, "node packages/web/build.mjs");
+  reject(noop, /Expected one web\/build.mjs/, {}, build + " && node packages/web/build.mjs");
+  reject("node ../web/build.mjs", /Unexpected rebuild/);
   const adapter = join(web, "packages/next/test/adapter.mjs");
   mkdirSync(join(web, "packages/next/test"), { recursive: true });
-
-  for (const script of ["build", "build-worker"]) writeFileSync(join(web, "packages/web", script + ".mjs"), "");
-  const command = "node packages/web/build.mjs && node packages/web/build-worker.mjs && node --test packages/next/test/adapter.mjs";
+  const command = "node --test test/adapter.mjs";
   writeFileSync(adapter, "");
   reject(command, /node:test summary for next\/test\/adapter.mjs|empty test suite/);
   writeFileSync(adapter, 'import test from "node:test"; test.skip("not installed", () => {});');
   reject(command, /Failed, skipped or empty test suite/);
   writeFileSync(adapter, 'import test from "node:test"; test("real pass", () => {});');
   reject(command, /node:test summary for vite\/test\/plugin.mjs/);
+  // Both consumers need the other to start. Their reports must never share a folder.
+  const runtime = join(web, "packages/web");
+  writeFileSync(join(runtime, "package.json"), JSON.stringify({
+    name: "@trywink/web",
+    scripts: { "test:node": "node wait.mjs node overlay", "test:overlay": "node wait.mjs overlay node" },
+  }));
+  writeFileSync(join(runtime, "wait.mjs"), `
+    import { existsSync, readFileSync, writeFileSync } from "node:fs";
+    import { setTimeout } from "node:timers/promises";
+    const [mine, other] = process.argv.slice(2);
+    writeFileSync(mine, process.env.WINK_WEB_EVIDENCE, {flag: "wx"});
+    for (let i = 0; i < 100 && !existsSync(other); i++) await setTimeout(50);
+    if (readFileSync(other, "utf8") === process.env.WINK_WEB_EVIDENCE) throw Error("shared reports");
+  `);
+  mkdirSync(join(root, "scripts/parity"), { recursive: true });
+  writeFileSync(join(root, "scripts/parity/browser.mjs"), 'process.exit(process.env.WINK_WEB_EVIDENCE || process.env.NODE_OPTIONS ? 7 : 9)');
+  reject(noop, /browser.mjs failed \(9\)/, {}, build, ["--with-browser"]);
+  for (const consumer of ["node", "overlay"]) {
+    const dir = readFileSync(join(runtime, consumer), "utf8");
+    assert.throws(() => readdirSync(dir), { code: "ENOENT" });
+  }
 });
 
 test("a green page cannot replace, duplicate or move a published queue check", () => {

@@ -33,7 +33,9 @@
   "browser": "wink.js",
   "sideEffects": true,
   "scripts": {
-    "test": "node --test test/transport-unit.mjs test/dev-server.mjs test/origin.mjs test/voice-note.mjs test/keyboard.mjs test/two-tabs.mjs test/viewer.mjs test/direction.mjs test/local-page.mjs test/strict-page.mjs test/one-tag.mjs test/page-focus.mjs test/conversation-room.mjs test/markdown.mjs && node test/run.mjs",
+    "test": "npm run test:node && npm run test:overlay",
+    "test:node": "node --test --test-concurrency=3 test/transport-unit.mjs test/dev-server.mjs test/origin.mjs test/voice-note.mjs test/keyboard.mjs test/two-tabs.mjs test/viewer.mjs test/direction.mjs test/local-page.mjs test/strict-page.mjs test/one-tag.mjs test/page-focus.mjs test/conversation-room.mjs test/markdown.mjs",
+    "test:overlay": "node test/run.mjs",
     "build": "node build.mjs && node build-worker.mjs && esbuild transport/channel.mjs --define:WINK_CLASSIC=true --bundle --platform=browser --format=esm --minify --outfile=wink-sealed.mjs",
     "prepack": "npm run build",
     "pretest": "npm run build"
