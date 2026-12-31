@@ -55,7 +55,27 @@ public static class DrawingChat
         yield return press("inbox");
         yield return press("newest");
         Check("Writing", 0, true, 1, "Second");
+        string PathOfCard() => (string)Draft().GetType().GetField("DrawingPath", Instance).GetValue(Draft());
+        string file = PathOfCard();
+        if (!System.IO.File.Exists(file)) throw new InvalidOperationException("Reopening removed the recovery copy");
+        type("Updated");
+        yield return outside();
+        Check("Actions", 0, false, 2);
+        yield return press("inbox");
+        yield return press("newest");
+        Check("Writing", 0, true, 1, "Updated");
+        if (file != PathOfCard()) throw new InvalidOperationException("Reparking duplicated the drawing");
+        // Lose all live state while editing, exactly as on an abrupt restart.
+        typeof(Wink).GetMethod("Clear", Instance).Invoke(wink, null);
+        typeof(Wink).GetMethod("UnloadPictures", Instance).Invoke(wink, null);
+        typeof(Wink).GetMethod("LoadPictures", Instance).Invoke(wink, null);
+        Check("Folded", 0, false, 2);
+        yield return press("mark");
+        yield return press("inbox");
+        yield return press("newest");
+        Check("Writing", 0, true, 1, "Updated");
         yield return press("closeDraft");
+        if (System.IO.File.Exists(file)) throw new InvalidOperationException("Close kept a discarded card");
         yield return press("inbox");
         yield return press("newest");
         Check("Writing", 0, true, 0, "First");

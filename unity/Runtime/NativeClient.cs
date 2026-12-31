@@ -159,7 +159,7 @@ namespace TryWink
         private const string Library = "__Internal";
         [DllImport(Library)] private static extern int wink_canvas_scale();
         [DllImport(Library)] private static extern int wink_sync_drawings();
-        internal static bool SyncPictures() => wink_sync_drawings() == 1;
+        internal static int SyncPictures() => wink_sync_drawings();
         private static int canvasFrame = -1, canvasScale;
 
         // Layout, input and repaint must use the same canvas bounds.

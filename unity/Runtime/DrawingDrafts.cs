@@ -123,32 +123,73 @@ namespace TryWink
             try
             {
                 if (Directory.Exists(folder)) Directory.Delete(folder, true);
-                SyncPictures();
+                SyncPictures(ok => { if (!ok) notice = "Could not remove drafts"; });
             }
             catch (Exception) { notice = "Could not remove drafts"; }
             drawingFolder = null;
         }
 
-        private static void SyncPictures()
+        private Action<bool> pictureSync;
+        private bool syncAgain;
+
+        private void SyncPictures(Action<bool> finish)
         {
-#if UNITY_WEBGL && !UNITY_EDITOR
-            if (!NativeClient.SyncPictures()) throw new IOException();
-#endif
+            if (pictureSync != null)
+            {
+                // A channel reset may arrive while the browser is saving.
+                syncAgain = true;
+                pictureSync = finish;
+                return;
+            }
+            pictureSync = finish;
+            PollPictures();
         }
 
-        private bool ParkPicture()
+        private void PollPictures()
         {
+            if (pictureSync == null) return;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            int result = NativeClient.SyncPictures();
+            if (result == 2) return;
+            if (syncAgain) { syncAgain = false; return; }
+#else
+            int result = 1;
+#endif
+            var finish = pictureSync;
+            pictureSync = null;
+            finish(result == 1);
+        }
+
+        // Reopening takes the row out of the list, but the file still owns
+        // the last complete version until explicit discard or queue admission.
+        private void RetirePicture()
+        {
+            string path = draft.DrawingPath;
+            if (path == null) return;
+            draft.DrawingPath = null;
+            try
+            {
+                File.Delete(path);
+                SyncPictures(ok => { if (!ok) notice = "Could not remove draft"; });
+            }
+            catch (Exception) { notice = "Could not remove draft"; }
+        }
+
+        private void ParkPicture(Action then)
+        {
+            if (pictureSync != null) return;
             LoadPictures();
             if (!Paired || info.Channel.Length == 0 || drawingFolder == null)
             {
                 draftError = "Connect to save a draft";
-                return false;
+                return;
             }
             string temporary = null;
+            Drawing item;
             try
             {
                 Directory.CreateDirectory(drawingFolder);
-                var item = new Drawing { FileName = Path.Combine(drawingFolder, DateTime.UtcNow.Ticks + "-" + Guid.NewGuid().ToString("N") + ".wink"),
+                item = new Drawing { FileName = draft.DrawingPath ?? Path.Combine(drawingFolder, DateTime.UtcNow.Ticks + "-" + Guid.NewGuid().ToString("N") + ".wink"),
                     Thread = mediaThread ?? "", Question = mediaQuestion ?? "", Text = draft.Text };
                 temporary = item.FileName + ".tmp";
                 using (var writer = new BinaryWriter(File.Create(temporary)))
@@ -166,21 +207,28 @@ namespace TryWink
                     writer.Write(voice);
                     writer.Write(draft.HasFrame ? Attachment() : draft.Media ?? Array.Empty<byte>());
                 }
-                File.Move(temporary, item.FileName);
-                SyncPictures();
-                drawings.Insert(0, item);
+                if (File.Exists(item.FileName)) File.Replace(temporary, item.FileName, null);
+                else File.Move(temporary, item.FileName);
+                draft.DrawingPath = item.FileName;
             }
             catch (Exception)
             {
                 try { if (temporary != null) File.Delete(temporary); } catch (Exception) { }
-                draftError = "Could not save draft";
-                return false;
+                draftError = notice = "Could not save draft";
+                return;
             }
-            if (InReply) conversation.Discard(mediaThread, mediaKey);
-            Clear();
-            draft = new Draft();
-            draft.Toggle();
-            return true;
+            var owner = draft;
+            SyncPictures(ok =>
+            {
+                if (owner != draft || draft.DrawingPath != item.FileName) return;
+                if (!ok) { draftError = notice = "Could not save draft"; return; }
+                drawings.Insert(0, item);
+                if (InReply) conversation.Discard(mediaThread, mediaKey);
+                Clear();
+                draft = new Draft();
+                draft.Toggle();
+                then();
+            });
         }
 
         private void ResumePicture(Drawing item)
@@ -191,7 +239,12 @@ namespace TryWink
             if (reply && !entries.Exists(e => e.Main && e.id == item.Thread && Conversation.CanResume(e)))
             { notice = "Conversation unavailable"; return; }
             if (draft.NeedsPicture) { notice = "Finish your drawing first"; return; }
-            var restored = new Draft { Text = item.Text };
+            if (!reply && draft.HasContent)
+            {
+                ParkPicture(() => ResumePicture(item));
+                return;
+            }
+            var restored = new Draft { Text = item.Text, DrawingPath = item.FileName };
             Texture2D image = null;
             try
             {
@@ -220,9 +273,6 @@ namespace TryWink
                     if (length > 0 && !restored.Attach(voice, 1)) throw new InvalidDataException();
                     restored.Write();
                 }
-                if (!reply && draft.HasContent && !ParkPicture()) throw new IOException();
-                File.Delete(item.FileName);
-                SyncPictures();
             }
             catch (Exception)
             {

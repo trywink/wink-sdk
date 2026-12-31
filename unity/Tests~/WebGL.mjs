@@ -30,6 +30,17 @@ let persisted = false;
 scope.FS = { syncfs(populate, done) { persisted = !populate; done(null); } };
 assert.equal(bridge.wink_sync_drawings(), 1);
 assert.equal(persisted, true);
+let finish;
+scope.FS.syncfs = (_, done) => { finish = done; };
+assert.equal(bridge.wink_sync_drawings(), 2);
+const pending = finish;
+assert.equal(bridge.wink_sync_drawings(), 2);
+assert.equal(pending, finish);
+finish(new Error("quota"));
+assert.equal(bridge.wink_sync_drawings(), 0);
+assert.equal(bridge.wink_sync_drawings(), 2);
+finish(null);
+assert.equal(bridge.wink_sync_drawings(), 1);
 const imports = ["NativeClient", "GameRecording", "VoiceRecording", "AttachmentViewer"]
   .flatMap(file => [...read("../Runtime/" + file + ".cs").matchAll(/extern (?:int|void) (wink_\w+)\(/g)])
   .map(match => match[1]);

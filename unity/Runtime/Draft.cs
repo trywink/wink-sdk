@@ -10,6 +10,7 @@ namespace TryWink
         internal View Mode { get; private set; }
         internal bool HasFrame { get; private set; }
         internal string Text = "";
+        internal string DrawingPath;
         internal bool HasContent => HasFrame || Media != null || Text.Length != 0;
         internal byte[] Media { get; private set; }
         internal byte[] Narration { get; private set; }
@@ -128,6 +129,7 @@ namespace TryWink
             RemoveMedia();
             HasFrame = Annotated = false;
             Text = "";
+            DrawingPath = null;
             Mode = View.Folded;
         }
     }

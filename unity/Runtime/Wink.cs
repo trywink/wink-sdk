@@ -128,7 +128,7 @@ namespace TryWink
         {
             // A public capture can arrive from Update while an inactive control still owns the press.
             // Never hide its receiver before MouseUp, and never queue a delayed screenshot.
-            if (voice != VoicePhase.Idle || movie != MoviePhase.Idle || sheet != Sheet.None || submitting || owned != 0 || shield.Holding || draft.Mode == View.Capturing) return;
+            if (pictureSync != null || voice != VoicePhase.Idle || movie != MoviePhase.Idle || sheet != Sheet.None || submitting || owned != 0 || shield.Holding || draft.Mode == View.Capturing) return;
             if (screen != null && !draft.HasFrame && draft.Media == null &&
                 !Screen(new Dictionary<string, string> { ["screen"] = screen })) return;
             confirm = false;
@@ -294,6 +294,13 @@ namespace TryWink
                 var e = Event.current;
                 int shieldId = GUIUtility.GetControlID(FocusType.Passive);
                 if (shield.Continue(e)) return;
+                if (pictureSync != null)
+                {
+                    ClearAccess();
+                    shield.Cover(e, shieldId, area);
+                    GUI.Label(area, "Saving…");
+                    return;
+                }
                 if (previewTask != null) { AttachmentPanel(area, shieldId); return; }
                 if (owned != 0 && (GUIUtility.hotControl != owned || e.type == EventType.Ignore)) Release();
                 if (draft.Mode != View.Folded && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape)
@@ -446,8 +453,9 @@ namespace TryWink
         {
             if (!submitting && (draft.Annotated || (draft.HasFrame && draft.Mode == View.Writing)))
             {
-                if (!ParkPicture()) return;
-                if (InReply) { EndReply(false, true); return; }
+                GUI.FocusControl(null);
+                ParkPicture(() => { if (InReply) EndReply(false, true); else draft.Toggle(); });
+                return;
             }
             if (InReply && !submitting && !draft.NeedsPicture) { EndReply(true, true); return; }
             GUI.FocusControl(null);
@@ -520,7 +528,8 @@ namespace TryWink
             {
                 if (!Current()) return;
                 if (drawing) draft.Back();
-                else if (!draft.Annotated || ParkPicture()) Request(true);
+                else if (draft.Annotated) ParkPicture(() => Request(true));
+                else Request(true);
             }
             void Erase() { if (Current() && !draft.Annotated) draft.Erase(); }
             void Write() { if (Current()) WriteCard(); }
@@ -565,7 +574,11 @@ namespace TryWink
             void OpenInbox()
             {
                 if (!Current()) return;
-                if (draft.Annotated && !ParkPicture()) return;
+                if (draft.Annotated)
+                {
+                    ParkPicture(() => { if (InReply) EndReply(false, true); else Show(Sheet.Inbox); });
+                    return;
+                }
                 if (InReply && !draft.NeedsPicture) EndReply(true, true);
                 else Show(Paired ? Sheet.Inbox : Sheet.Connections);
             }
@@ -748,7 +761,7 @@ namespace TryWink
             {
                 shield.Cover(Event.current, shieldId, area);
                 GUI.FocusControl(null);
-                if (ParkPicture() && InReply) EndReply(false, true);
+                ParkPicture(() => { if (InReply) EndReply(false, true); });
                 return;
             }
             Elevation(panel, 22);
@@ -827,6 +840,7 @@ namespace TryWink
                 CancelVoice();
                 if (draft.HasFrame)
                 {
+                    RetirePicture();
                     bool resume = draft.Annotated;
                     if (InReply) conversation.Discard(mediaThread, mediaKey);
                     if (resume)
@@ -966,6 +980,7 @@ namespace TryWink
             if (submitting) return;
             if (!confirm) { confirm = true; return; }
             GUI.FocusControl(null);
+            RetirePicture();
             if (InReply) { conversation.Discard(mediaThread, mediaKey); EndReply(false, true); }
             else Clear();
         }

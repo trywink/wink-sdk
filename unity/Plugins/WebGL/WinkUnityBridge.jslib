@@ -1,12 +1,19 @@
 // Synchronous ABI over asynchronous browser clients. Never retain a WASM heap view.
 var WinkUnityBridge = {
   wink_sync_drawings: function () {
-    try {
-      FS.syncfs(false, function (error) {
-        if (error) console.warn("Wink could not persist local drafts");
-      });
-      return 1;
-    } catch (_) { return 0; }
+    // 2 means the IndexedDB transaction is still pending. Consume its
+    // result once before accepting another write.
+    if (WinkBridge.drawingSync === undefined) {
+      WinkBridge.drawingSync = 2;
+      try {
+        FS.syncfs(false, function (error) {
+          WinkBridge.drawingSync = error ? 0 : 1;
+        });
+      } catch (_) { WinkBridge.drawingSync = 0; }
+    }
+    var status = WinkBridge.drawingSync;
+    if (status !== 2) delete WinkBridge.drawingSync;
+    return status;
   },
   $WinkBridge: {
     event: null,

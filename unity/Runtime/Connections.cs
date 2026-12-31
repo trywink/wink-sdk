@@ -228,6 +228,7 @@ namespace TryWink
 
         private void Update()
         {
+            PollPictures();
             if (activityPending) SyncActivity();
             MovieUpdate();
             VoiceUpdate();
@@ -356,6 +357,7 @@ namespace TryWink
                             if (InReply && item.state == "reply")
                             {
                                 submitting = false;
+                                RetirePicture();
                                 EndReply(false, sheet != Sheet.None);
                             }
                             notice = "";
@@ -364,6 +366,7 @@ namespace TryWink
                         if (submitting && string.IsNullOrEmpty(item.state))
                         {
                             submitting = false;
+                            RetirePicture();
                             bool visible = sheet != Sheet.None;
                             Clear();
                             if (visible) { draft.Toggle(); Show(Sheet.Inbox); }
