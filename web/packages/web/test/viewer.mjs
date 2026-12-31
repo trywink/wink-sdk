@@ -559,3 +559,32 @@ for (const engine of [chromium, firefox, webkit]) {
     assert.equal(await drafts.count(), 0);
   });
 }
+
+test("failed drawing storage warns before reload and keeps the complete draft in this tab", async t => {
+  const page = await open(t, "<!doctype html><title>Local only</title>");
+  await page.evaluate(() => {
+    const { store } = __overlay;
+    const commit = store.commit;
+    store.commit = async (key, value) => {
+      if (key.startsWith("draft:drawing:")) throw new DOMException("Full", "QuotaExceededError");
+      return commit(key, value);
+    };
+  });
+  const press = name => opt(page, name).click();
+  await press("mark");
+  await press("draw");
+  await page.mouse.click(100, 300);
+  await press("chat");
+  await page.locator(".compose textarea").fill("Keep this");
+  await page.mouse.click(10, 680);
+  await page.locator(".record-error").filter({ hasText: "only in this tab" }).waitFor();
+  await inbox(page);
+  const draft = page.locator(".row.draft");
+  await draft.locator("small").waitFor();
+  assert.equal(await draft.locator("b").textContent(), "Keep this");
+  assert.deepEqual(await page.evaluate(() => __overlay.rows()), []);
+  await draft.click();
+  assert.equal(await page.locator(".compose textarea").inputValue(), "Keep this");
+  await send(page, "Keep this");
+  assert.match(await page.evaluate(() => window.delivered["Keep this"].get("strokes.svg").text()), /M100.0 300.0L/);
+});

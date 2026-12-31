@@ -136,10 +136,11 @@ function listHTML({ talk, toSend, working, done }) {
 function draftRows() {
   const items = tab === "all" ? drawings() : [];
   if (!items.length) return "";
-  const rows = items.map(({ key, pending, words }, index) => {
+  const rows = items.map(({ key, pending, words, temporary }, index) => {
     const title = words.trim() || L("Drawing %lld", index + 1);
     const thumb = thumbOf({ media: pending.kind, thumb: pending.thumb });
-    return `<div class="row draft" data-id="${esc(key)}"><div class="main">${thumb}<div class="tx"><b role="button" tabindex="0" title="${esc(L("Resume this draft"))}">${esc(title)}</b></div></div></div>`;
+    const warning = temporary ? `<small>${esc(L("Only in this tab"))}</small>` : "";
+    return `<div class="row draft" data-id="${esc(key)}"><div class="main">${thumb}<div class="tx"><b role="button" tabindex="0" title="${esc(L("Resume this draft"))}">${esc(title)}</b>${warning}</div></div></div>`;
   });
   return `<div class="sec">${esc(L("Drafts"))}</div>` + rows.join("");
 }

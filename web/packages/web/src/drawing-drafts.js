@@ -2,6 +2,8 @@
 // Keep that key while editing so a reload also recovers a reply in its original thread.
 import { arrived, stillArriving } from "./capture.js";
 import { c } from "./config.js";
+import { showNotice } from "./notice.js";
+import { L } from "./text.js";
 import { render } from "./render.js";
 import { store } from "./store.js";
 
@@ -59,11 +61,22 @@ async function persist(item) {
   const ticket = {};
   writing.set(key, ticket);
   try {
-    await store.commit(key, item);
+    try {
+      await store.commit(key, item);
+    } catch (error) {
+      if (writing.get(key) !== ticket) return;
+      if (error?.name === "QuotaExceededError") throw error;
+      const bytes = await Promise.all(pending.files.map(async ([name, file]) => [name, file.type, await file.arrayBuffer()]));
+      if (writing.get(key) === ticket) await store.commit(key, { ...item, pending: { ...pending, files: [] }, bytes });
+    }
   } catch {
+    // The live editor or the Inbox map still owns the original files.
     if (writing.get(key) !== ticket) return;
-    const bytes = await Promise.all(pending.files.map(async ([name, file]) => [name, file.type, await file.arrayBuffer()]));
-    if (writing.get(key) === ticket) await store.put(key, { ...item, pending: { ...pending, files: [] }, bytes }, true);
+    if (drafts.get(key) === item) item.temporary = true;
+    if (item.channel === c.channel()) {
+      showNotice(L("Couldn’t save this draft. It’s only in this tab until you reload or close it."));
+      render();
+    }
   } finally {
     if (writing.get(key) === ticket) writing.delete(key);
   }
