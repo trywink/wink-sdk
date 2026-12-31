@@ -464,6 +464,9 @@ private:
         bool Serialize(FArchive& Ar);
     };
     TArray<FSavedDrawing> Drawings;
+    FGuid ResumedDrawing;
+    bool bQueuedDrawing = false;
+    bool UpdateDrawing(FSavedDrawing* Replacement);
     FString DrawingRoot, DrawingQuestion, LastDrawingRoot;
     WinkDraft::State EditableInk;
     bool bArchiveReady = false;
@@ -519,6 +522,7 @@ private:
         if (!CaptureRoot.IsEmpty() && !Draft->Points) { AbortVoice(false); EndAttachment(false); return FReply::Handled(); }
         if (bSubmitting || (Picture && bVoice)) return FReply::Handled();
         AbortVoice(false);
+        if (bQueuedDrawing) return Discard();
         if (Picture && bPaired && !ParkDrawing()) return FReply::Handled();
         const bool Restore = Editor->HasKeyboardFocus() || Editor->HasFocusedDescendants();
         Change(Mode::Folded);
@@ -724,7 +728,7 @@ private:
 
     bool CanSubmit() const
     {
-        return CaptureRoot.IsEmpty() && Session.Available && !bSubmitting && !bVoice && (!bPaired || (!bOverBytes && Balance.Left >= 0 &&
+        return !bQueuedDrawing && CaptureRoot.IsEmpty() && Session.Available && !bSubmitting && !bVoice && (!bPaired || (!bOverBytes && Balance.Left >= 0 &&
             (Picture || MediaKind || (Editor && !Editor->GetText().ToString().TrimStartAndEnd().IsEmpty()))));
     }
 
@@ -832,7 +836,7 @@ private:
                             .Marshaller(MakeShared<FWinkTextMarshaller>())
                             .AccessibleText(FText::FromString(TEXT("Instruction"))).Style(&TextStyle).AutoWrapText(true)
                         .Padding(FMargin(8,8,50,8)).OnTextChanged(this, &SWinkDock::Count)
-                        .IsReadOnly_Lambda([this]{ return bSubmitting; })
+                        .IsReadOnly_Lambda([this]{ return bSubmitting || bQueuedDrawing; })
                         .Font(Font(TEXT("Inter-Regular.ttf"),16))
                         .ForegroundColor(InkColor).FocusedForegroundColor(InkColor).BackgroundColor(FLinearColor::White)
                         ]
@@ -931,6 +935,7 @@ private:
     FReply Discard()
     {
         if (!CaptureRoot.IsEmpty()) return Fold();
+        if (bSubmitting || !UpdateDrawing(nullptr)) return FReply::Handled();
         AbortVoice(false);
         ClearCard();
         return Fold();

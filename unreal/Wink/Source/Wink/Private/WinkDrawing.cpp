@@ -96,6 +96,8 @@ bool SWinkDock::SaveDrawings(TArray<FSavedDrawing>& Cards)
 
 void SWinkDock::ClearCard()
 {
+    ResumedDrawing.Invalidate();
+    bQueuedDrawing = false;
     Editor->SetText(FText::GetEmpty());
     Picture.Reset();
     Attachment.Empty();
@@ -110,6 +112,29 @@ void SWinkDock::ClearCard()
     EraseInk();
 }
 
+// Keep the last saved version until its replacement or removal commits.
+bool SWinkDock::UpdateDrawing(FSavedDrawing* Replacement)
+{
+    if (!Replacement && !ResumedDrawing.IsValid()) return true;
+    const int32 Index = Drawings.IndexOfByPredicate([this](const FSavedDrawing& Item){ return Item.Id==ResumedDrawing; });
+    FSavedDrawing Previous;
+    if (Index!=INDEX_NONE)
+    {
+        Previous = MoveTemp(Drawings[Index]);
+        Drawings.RemoveAt(Index);
+    }
+    if (Replacement) Drawings.Insert(MoveTemp(*Replacement),0);
+    if (SaveDrawings(Drawings))
+    {
+        bInboxDirty = true;
+        return true;
+    }
+    if (Replacement) Drawings.RemoveAt(0);
+    if (Index!=INDEX_NONE) Drawings.Insert(MoveTemp(Previous),Index);
+    Notice = bQueuedDrawing ? TEXT("Queued. Close to retry removing the saved draft.") : TEXT("Could not update drafts.");
+    return false;
+}
+
 bool SWinkDock::ParkDrawing()
 {
     if (!Picture) return true;
@@ -119,19 +144,13 @@ bool SWinkDock::ParkDrawing()
         return false;
     }
     FSavedDrawing Saved;
-    Saved.Id = FGuid::NewGuid();
+    Saved.Id = ResumedDrawing.IsValid() ? ResumedDrawing : FGuid::NewGuid();
     Saved.Text = Editor->GetText().ToString();
     Saved.Image.Append(Attachment.GetData(),int32(Attachment.Num()));
     Saved.Audio = CaptureAudio;
     Saved.Root = DrawingRoot;
     Saved.Question = DrawingQuestion;
-    Drawings.Insert(MoveTemp(Saved),0);
-    if (!SaveDrawings(Drawings))
-    {
-        Drawings.RemoveAt(0);
-        Notice = TEXT("Could not save this draft.");
-        return false;
-    }
+    if (!UpdateDrawing(&Saved)) return false;
     LastDrawingRoot = DrawingRoot;
     Notice.Empty();
     ClearCard();
@@ -150,7 +169,7 @@ FReply SWinkDock::ResumeDrawing(FGuid Id)
     }
     const int32 Index = Drawings.IndexOfByPredicate([Id](const FSavedDrawing& Item){ return Item.Id==Id; });
     if (Index==INDEX_NONE) return FReply::Handled();
-    auto& Saved = Drawings[Index];
+    const auto& Saved = Drawings[Index];
     auto Png = FModuleManager::LoadModuleChecked<IImageWrapperModule>("ImageWrapper").CreateImageWrapper(EImageFormat::PNG);
     TArray64<uint8> Pixels;
     CaptureBrush Image;
@@ -167,23 +186,15 @@ FReply SWinkDock::ResumeDrawing(FGuid Id)
         bInboxDirty = true;
         return FReply::Handled();
     }
-    FSavedDrawing CardToOpen = MoveTemp(Saved);
-    Drawings.RemoveAt(Index);
-    if (!SaveDrawings(Drawings))
-    {
-        Drawings.Insert(MoveTemp(CardToOpen),Index);
-        ActionNotice = TEXT("Could not update drafts.");
-        bInboxDirty = true;
-        return FReply::Handled();
-    }
+    ResumedDrawing = Id;
     Picture = MoveTemp(Image);
     Draft->HasPicture = true;
-    Attachment.Append(CardToOpen.Image.GetData(),CardToOpen.Image.Num());
-    CaptureAudio = MoveTemp(CardToOpen.Audio);
-    DrawingRoot = MoveTemp(CardToOpen.Root);
-    DrawingQuestion = MoveTemp(CardToOpen.Question);
+    Attachment.Append(Saved.Image.GetData(),Saved.Image.Num());
+    CaptureAudio = Saved.Audio;
+    DrawingRoot = Saved.Root;
+    DrawingQuestion = Saved.Question;
     LastDrawingRoot.Empty();
-    Editor->SetText(FText::FromString(CardToOpen.Text));
+    Editor->SetText(FText::FromString(Saved.Text));
     bAccount = false;
     bInboxDirty = true;
     Notice.Empty();
@@ -209,6 +220,7 @@ FReply SWinkDock::ChatDrawing()
 FReply SWinkDock::CloseCard()
 {
     if (bSubmitting) return FReply::Handled();
+    if (ResumedDrawing.IsValid()) return Discard();
     if (!EditableInk.Points) return Fold();
     AbortVoice(false);
     CaptureRoot = DrawingRoot;
@@ -315,10 +327,25 @@ bool FWinkDrawingTest::RunTest(const FString&)
     if (!TestTrue(TEXT("Independent saved cards survive reload"),Dock->LoadDrawings() && Dock->Drawings.Num()==2)) return false;
     Dock->bAccount = true;
     Dock->ThreadId.Empty();
-    Dock->ResumeDrawing(Dock->Drawings[0].Id);
-    TestTrue(TEXT("Review never sends"),!Sent && Dock->Drawings.Num()==1 && Dock->Drawings[0].Text==TEXT("first"));
+    const auto Original = Stored;
+    const FGuid ReplyId = Dock->Drawings[0].Id;
+    Dock->ResumeDrawing(ReplyId);
+    TestTrue(TEXT("Review never sends or deletes"),!Sent && Stored==Original && Dock->ResumedDrawing==ReplyId);
+    Dock->Editor->SetText(FText::FromString(TEXT("edited")));
+    DenyWrite = true;
+    Dock->Fold();
+    TestTrue(TEXT("Failed update preserves both versions"),Dock->Picture && Stored==Original &&
+        Dock->Drawings[0].Text==TEXT("reply") && Dock->Editor->GetText().ToString()==TEXT("edited"));
+    DenyWrite = false;
+    Dock->Fold();
+    if (!TestTrue(TEXT("Same draft updated once"),Dock->LoadDrawings() && Dock->Drawings.Num()==2 &&
+        Dock->Drawings[0].Id==ReplyId && Dock->Drawings[0].Text==TEXT("edited"))) return false;
+    Dock->bAccount = true;
+    Dock->ResumeDrawing(ReplyId);
+    Dock->Editor->SetText(FText::FromString(TEXT("reply")));
+    const auto BeforeSend = Stored;
     Dock->Submit();
-    TestTrue(TEXT("Explicit Send includes thread, question and voice"),Sent==1 && Dock->bSubmitting);
+    TestTrue(TEXT("Explicit Send includes thread, question and voice"),Sent==1 && Dock->bSubmitting && BeforeSend==Stored);
     Receipt = TEXT("{\"type\":\"queued\",\"state\":\"reply\",\"id\":\"sent\"}");
     Dock->Drain();
     TestTrue(TEXT("Receipt clears only the submitted card"),!Dock->bSubmitting && !Dock->Picture &&
@@ -329,8 +356,28 @@ bool FWinkDrawingTest::RunTest(const FString&)
         Dock->Editor->GetText().ToString()==TEXT("first") && Dock->CaptureAudio.IsEmpty() && Sent==1);
     Dock->Submit();
     Receipt = TEXT("{\"type\":\"queued\",\"id\":\"another\"}");
+    DenyWrite = true;
     Dock->Drain();
+    Dock->Submit();
+    TestTrue(TEXT("Failed removal after queue prevents duplicate send"),Sent==2 && Dock->bQueuedDrawing && !Stored.IsEmpty());
+    DenyWrite = false;
+    Dock->CloseCard();
     TestTrue(TEXT("Send starts fresh"),Sent==2 && !Dock->Picture && Dock->Editor->GetText().IsEmpty() && Stored.IsEmpty());
+    for (bool Close : {false,true})
+    {
+        Dock->Change(Mode::Drawing);
+        Capture();
+        Dock->Fold();
+        if (!TestTrue(TEXT("Saved before dismissal"),Dock->Drawings.Num()==1)) return false;
+        Dock->bAccount = true;
+        Dock->ResumeDrawing(Dock->Drawings[0].Id);
+        DenyWrite = true;
+        Dock->CloseCard();
+        TestTrue(TEXT("Failed removal keeps card"),Dock->Picture && !Stored.IsEmpty());
+        DenyWrite = false;
+        if (Close) Dock->CloseCard(); else Dock->Discard();
+        TestTrue(TEXT("X and Discard remove a resumed draft"),Stored.IsEmpty() && !Dock->Picture && Dock->Drawings.IsEmpty());
+    }
     Dock->Change(Mode::Drawing);
     Dock->Draft->Add(.3f,.6f,true);
     Dock->ToggleDraw();

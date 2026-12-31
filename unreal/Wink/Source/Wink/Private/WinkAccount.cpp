@@ -213,7 +213,7 @@ FReply SWinkDock::Proceed()
 
 FReply SWinkDock::Submit()
 {
-    if (!CaptureRoot.IsEmpty() || !Session.Available || bSubmitting || bVoice || !Is(Mode::Writing) || bAccount) return FReply::Handled();
+    if (bQueuedDrawing || !CaptureRoot.IsEmpty() || !Session.Available || bSubmitting || bVoice || !Is(Mode::Writing) || bAccount) return FReply::Handled();
     if (!bPaired) return OpenAccount();
     const FString Text = Editor->GetText().ToString();
     if (bOverBytes || Balance.Left < 0 || (!Picture && !MediaKind && Text.TrimStartAndEnd().IsEmpty())) return FReply::Handled();
@@ -262,6 +262,8 @@ void SWinkDock::ResetChannel()
     EditableInk = {};
     DrawingRoot.Empty(); DrawingQuestion.Empty(); LastDrawingRoot.Empty();
     Drawings.Empty();
+    ResumedDrawing.Invalidate();
+    bQueuedDrawing = false;
     bArchiveReady = false;
     AbortVoice(false);
     AbortVideo(false);
@@ -452,7 +454,7 @@ void SWinkDock::Drain()
             {
                 CaptureAudio.Empty();
                 LastDrawingRoot.Empty();
-                if (!DrawingRoot.IsEmpty()) ClearCard();
+                if (!DrawingRoot.IsEmpty() || ResumedDrawing.IsValid()) ClearCard();
             }
             bPairing = State == TEXT("pairing");
             if (!bPairing) { Attempt.Empty(); Comparison.Empty(); }
@@ -579,6 +581,8 @@ void SWinkDock::Drain()
             (DrawingRoot.IsEmpty() ? State.IsEmpty() : State==TEXT("reply")))
         {
             bSubmitting = false;
+            bQueuedDrawing = true;
+            if (!UpdateDrawing(nullptr)) continue;
             Notice = TEXT("Queued locally.");
             ClearCard();
             if (Is(Mode::Writing) && !bAccount) Fold();

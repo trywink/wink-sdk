@@ -3,7 +3,7 @@
 #if WINK_DEVELOPMENT
 bool SWinkDock::CanVoice() const
 {
-    return !bVoiceSaving && (bVoice || (Is(Mode::Writing) && bPaired && !bAccount && !bSubmitting &&
+    return !bVoiceSaving && (bVoice || (Is(Mode::Writing) && bPaired && !bAccount && !bSubmitting && !bQueuedDrawing &&
         !bViewing && !PreviewImage && CaptureAudio.IsEmpty() &&
         ((!Picture && !MediaKind) || (CaptureRoot.IsEmpty() && (DrawingRoot.IsEmpty() ? Session.CaptureVoice!=nullptr : Session.ReplyCaptureVoice!=nullptr) && (Picture || MediaKind==2))) &&
         Session.Available && Session.Media && Session.VoiceBegin && Session.VoiceNextLevel &&

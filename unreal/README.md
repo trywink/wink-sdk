@@ -69,8 +69,8 @@ the pencil with the strokes intact. Without ink, Chat opens the composer directl
 
 When paired, click outside a capture card or press Escape to save it under **Inbox → All → Drafts**.
 Each saved card keeps its own picture, words, voice note and reply destination. The next drawing starts
-a separate message. Opening a saved card moves it back to the editor. Save it again before leaving the
-game. Discard clears the active card. Older clients without draft storage keep saved cards in memory.
+a separate message. Opening a saved card keeps its last saved version on disk. Click outside to update it.
+The X and Discard remove a reopened card, as does a successful queue confirmation. Older clients without draft storage keep saved cards in memory.
 
 The counter uses the SDK's initial limits of 280 character
 boundaries and 5000 UTF-8 bytes until the session reports its own limits. The draft and reply counters
