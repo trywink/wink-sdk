@@ -119,7 +119,7 @@ for name in WinkRuntime Modules Resources; do ln -s "Versions/Current/$name" "$f
 frameworks+=(-framework "$fw")
 
 xcodebuild -create-xcframework "${frameworks[@]}" -output "$work/WinkRuntime.xcframework"
-zip="$assets/WinkRuntime.xcframework.zip"
+zip="$assets/wink-spm-v$version.zip"
 # With -y the links of the framework for the Mac stay links.
 (cd "$work"; /usr/bin/zip -qryX WinkRuntime.xcframework.zip WinkRuntime.xcframework)
 mv "$work/WinkRuntime.xcframework.zip" "$zip"

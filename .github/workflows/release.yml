@@ -117,7 +117,11 @@ jobs:
         env:
           WINK_HOST_SHA: ${{ steps.fetch.outputs.host }}
           VERSION: ${{ needs.version.outputs.number }}
-        run: bash scripts/release/verify-installer.sh "$VERSION" "$RUNNER_TEMP/mac/dist"
+        run: |
+          dist="$RUNNER_TEMP/mac/dist"
+          mv "$dist/Wink.dmg" "$dist/wink-installer.dmg"
+          mv "$dist/Wink-FFmpeg-source.tar.gz" "$dist/wink-ffmpeg-source-v$VERSION.tar.gz"
+          bash scripts/release/verify-installer.sh "$VERSION" "$dist"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdk-mac

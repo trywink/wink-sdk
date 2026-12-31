@@ -18,7 +18,7 @@ cd "$tmp"
 mkdir -p sdk/scripts/release sdk/ios/Sources
 cp -R "$root/scripts/release/apple" sdk/scripts/release/
 cp -R "$root"/ios/Sources/Wink{Sealed,Protocol} sdk/ios/Sources/
-cp "$zip" sdk/
+cp "$zip" sdk/WinkRuntime.xcframework.zip
 sed -E 's@url: "https://github.com/trywink/wink-sdk/releases/download/[^"]+", checksum: "[^"]+"@path: "WinkRuntime.xcframework.zip"@' "$manifest" >sdk/Package.swift
 grep -q 'path: "WinkRuntime.xcframework.zip"' sdk/Package.swift
 # Each platform's framework declares what Wink uses, as the source package does.

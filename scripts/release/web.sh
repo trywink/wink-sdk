@@ -31,9 +31,9 @@ npm run build --workspace @trywink/web
 node "$root/scripts/release/web-pack.mjs" "$version" "$tmp"
 for name in web vite next; do
   (cd "$tmp/$name" && npm pack --ignore-scripts --silent --pack-destination "$tmp/assets")
-  mv "$tmp/assets/trywink-$name-$version.tgz" "$tmp/assets/wink-$name-$version.tgz"
+  mv "$tmp/assets/trywink-$name-$version.tgz" "$tmp/assets/wink-$name-v$version.tgz"
 done
-(cd "$tmp/script" && zip -qrX "$tmp/assets/wink-script-$version.zip" wink)
+(cd "$tmp/script" && zip -qrX "$tmp/assets/wink-script-v$version.zip" wink)
 cd "$tmp/app"
 echo '{"private":true,"type":"module"}' > package.json
 npm install --ignore-scripts --offline --no-audit --no-fund "$tmp/assets/"*.tgz

@@ -6,8 +6,8 @@ dist=${2:?asset directory}
 source "$(dirname "$0")/source.sh"
 sdk=$(release_source "$version")
 [[ "$WINK_HOST_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
-dmg="$dist/Wink.dmg"
-source="$dist/Wink-FFmpeg-source.tar.gz"
+dmg="$dist/wink-installer.dmg"
+source="$dist/wink-ffmpeg-source-v$version.tar.gz"
 [[ -s $dmg && ! -L $dmg && -s $source && ! -L $source ]] || exit 1
 requirement='anchor apple generic and certificate leaf[subject.OU] = "PKCNK63FZQ"'
 requirement+=' and certificate leaf[field.1.2.840.113635.100.6.1.13] exists'

@@ -1,6 +1,6 @@
 # Wink for Android development builds
 
-Download `Wink-Android-maven.zip` from the [SDK release](https://github.com/trywink/wink-sdk/releases)
+Download `wink-android-v0.1.0.zip` from the [SDK release](https://github.com/trywink/wink-sdk/releases)
 or [build both variants from source](../README.md#build-and-verify-the-sdk-from-source).
 Extract the archive under `vendor/wink/` beside your Gradle settings. Register `vendor/wink/maven/`
 as shown in the [Android guide](../README.md), then configure [Wink Transfer](#media-transfer).

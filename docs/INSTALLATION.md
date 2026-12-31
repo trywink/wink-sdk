@@ -1,6 +1,6 @@
 # Install Wink SDK
 
-On macOS 26 or later, download **Wink.dmg** from the [release matching your SDK](https://github.com/trywink/wink-sdk/releases) once available. Open the disk image, copy Wink to Applications and follow the setup assistant. Choose a channel for your project. Once your development app is running, choose **Add Device…** in Wink to pair it.
+On macOS 26 or later, download **wink-installer.dmg** from the [release matching your SDK](https://github.com/trywink/wink-sdk/releases) once available. Open the disk image, copy Wink to Applications and follow the setup assistant. Choose a channel for your project. Once your development app is running, choose **Add Device…** in Wink to pair it.
 
 | Platform | Requirements |
 |---|---|
@@ -224,10 +224,10 @@ If there is no packaged release yet, clone this repository and run the following
 
 ```sh
 bash scripts/release/web.sh 0.0.0 "$PWD/.build/web"
-unzip .build/web/wink-script-0.0.0.zip -d .build/web
+unzip .build/web/wink-script-v0.0.0.zip -d .build/web
 ```
 
-1. Copy the entire `.build/web/wink` folder or the `wink` folder from a [release](https://github.com/trywink/wink-sdk/releases) archive named `wink-script-*.zip` to your static files directory. That is usually `public/`, or next to the page in plain HTML and PHP.
+1. Copy the entire `.build/web/wink` folder or the `wink` folder from a [release](https://github.com/trywink/wink-sdk/releases) archive named `wink-script-v*.zip` to your static files directory. That is usually `public/`, or next to the page in plain HTML and PHP.
 2. Add this line before `</body>`, in the page or in the layout that all your pages share:
 
    ```html
@@ -265,7 +265,7 @@ If you no longer trust a page you paired, unpair it from your Wink account or on
 
 Use an app with `minSdk` 28 or later and `compileSdk` 36 or later. The connected build uses Wink Transfer for `arm64-v8a`.
 
-1. Download [Wink-Android-maven.zip](https://github.com/trywink/wink-sdk/releases/download/0.1.0/Wink-Android-maven.zip) and extract its `maven` folder to `vendor/wink/maven` beside `settings.gradle.kts`.
+1. Download [wink-android-v0.1.0.zip](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-android-v0.1.0.zip) and extract its `maven` folder to `vendor/wink/maven` beside `settings.gradle.kts`.
 2. In `dependencyResolutionManagement.repositories`, keep Google and Maven Central. Add these two repositories for Wink and Wink Transfer.
 
 ```kotlin
