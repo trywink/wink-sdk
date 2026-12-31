@@ -84,7 +84,7 @@ For **plain HTML**, [copy the Wink folder](docs/INSTALLATION.md#any-other-site) 
 
 [<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full Web installation guide](docs/INSTALLATION.md#web) · [Vite](docs/INSTALLATION.md#vite) · [Next.js](docs/INSTALLATION.md#nextjs) · [HTML and other sites](docs/INSTALLATION.md#any-other-site)
 
-### Android · Preview
+### Android
 
 Extract [wink-android-v0.1.0.zip](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-android-v0.1.0.zip) into `vendor/wink` to create `vendor/wink/maven` beside `settings.gradle.kts`. Add the [two Gradle repositories](docs/INSTALLATION.md#android), then put this in your app’s `dependencies` block.
 
@@ -96,7 +96,7 @@ Run **Debug** on an ARM64 device. Wink adds the button automatically.
 
 [<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full Android installation guide](docs/INSTALLATION.md#android)
 
-### Unity · Preview
+### Unity
 
 In **Window → Package Manager → + → Add package from disk**, select [`unity/package.json`](unity/package.json). Enter **Play Mode** to try a local draft in the Game view.
 
@@ -104,7 +104,7 @@ To send tasks, follow the [macOS](docs/INSTALLATION.md#unity) or [WebGL](docs/IN
 
 [<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full Unity installation guide](docs/INSTALLATION.md#unity)
 
-### Unreal Engine · Preview
+### Unreal Engine
 
 Copy [`unreal/Wink`](unreal/Wink) to `Plugins/Wink` in your C++ project. Add the [development plugin entry](docs/INSTALLATION.md#unreal-engine) to your `.uproject`, rebuild **Development Editor** and press **Play**.
 
