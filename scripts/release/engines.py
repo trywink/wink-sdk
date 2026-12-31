@@ -93,7 +93,7 @@ def notices(read):
 
 if mode == "apple":
     library, = map(Path, inputs)
-    subprocess.run(["lipo", "-verify_arch", "arm64", library], check=True)
+    subprocess.run(["lipo", library, "-verify_arch", "arm64"], check=True)
     subprocess.run(["codesign", "--verify", library], check=True)
     transfer = library.parent / ".build/checkouts/wink-transfer"
     notices(lambda name: (transfer / name).read_bytes())
