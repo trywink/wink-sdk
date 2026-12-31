@@ -82,9 +82,18 @@ extension OverlayModel {
             return
         }
         if editedItem == nil, cardMedia.hasCapture {
+            let resumeDrawing = cardMedia.drawingID != nil && state.hasStrokes
+                && drawingConversationID == cardConversationID && screenRecording.phase == .idle
             cardMedia = CardMedia()
             voice.discardPending()
             text = ""
+            if resumeDrawing {
+                closePanel()
+                returnsToDrawingConversation = drawingConversationID != nil
+                isDrawing = true
+                isOpen = false
+                return
+            }
         } else if cardConversationID == nil, editedItem == nil, voice.readyNote != nil {
             parkCard()
         }

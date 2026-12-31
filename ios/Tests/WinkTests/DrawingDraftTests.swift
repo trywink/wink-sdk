@@ -27,6 +27,7 @@ import Testing
         model.text = "Do not send"
         model.closeCard()
         #expect(Wink.state.hasStrokes)
+        #expect(model.isDrawing && model.showsDrawingBar && !model.isOpen)
         #expect(model.panel == nil && model.parkedCard == nil)
         #expect(StoredDrawing.loadAll().isEmpty && Draft.load() == nil)
         #expect(!FileManager.default.fileExists(atPath: file.path))
