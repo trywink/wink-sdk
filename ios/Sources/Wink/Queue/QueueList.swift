@@ -11,6 +11,7 @@ struct QueueList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            if showsDrafts { drafts }
             if !followUps.isEmpty { section(L("Follow-ups"), followUps, areFollowUps: true) }
             if !toSend.isEmpty { section(tab == .all ? L("To send") : nil, toSend) }
             if !inProgress.isEmpty { section(tab == .all || !followUps.isEmpty ? L("In progress") : nil, inProgress) }
@@ -19,6 +20,49 @@ struct QueueList: View {
         }
         // One that is ticked, or comes back, fades from a section to the other.
         .animation(.easeOut(duration: 0.2), value: state.followUps.map(\.id))
+    }
+
+    private var showsDrafts: Bool { tab == .all && !model.savedDrawings.isEmpty }
+
+    private var drafts: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("Drafts"))
+                .textCase(.uppercase)
+                .typeset(.overline)
+                .foregroundStyle(Theme.text2)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(model.savedDrawings.enumerated()), id: \.element.id) { index, drawing in
+                let words = drawing.card.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                let title = words.isEmpty ? L("Drawing \(index + 1)") : words
+                Button {
+                    model.resumeDrawing(drawing.id)
+                } label: {
+                    HStack(spacing: 12) {
+                        if let file = drawing.card.media.files.last(where: { !$0.isMovie }), let image = Thumbnails.image(file) {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 56, height: 56)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                .accessibilityHidden(true)
+                        }
+                        Text(verbatim: title)
+                            .typeset(.itemTitle)
+                            .foregroundStyle(Theme.text)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .padding(12)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(title)
+                .accessibilityHint(L("Resume this draft"))
+                .accessibilityIdentifier("wink.saved-drawing")
+            }
+        }
     }
 
     private var emptyNotice: some View {
@@ -79,7 +123,7 @@ extension QueueList {
 
     private var finished: [QueueItem] { tab == .all ? withoutFollowUps(state.finished) : [] }
 
-    private var isEmpty: Bool { followUps.isEmpty && toSend.isEmpty && inProgress.isEmpty && finished.isEmpty }
+    private var isEmpty: Bool { !showsDrafts && followUps.isEmpty && toSend.isEmpty && inProgress.isEmpty && finished.isEmpty }
 
     private func withoutFollowUps(_ items: [QueueItem]) -> [QueueItem] {
         let ids = Set(state.followUps.map(\.id))
