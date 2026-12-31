@@ -370,14 +370,13 @@ for the callback and offline builds.
 
 **Preview.** Use Unity 2022.3 or later.
 
-**Try a local draft.** In **Window → Package Manager → + → Add package from disk**, select `unity/package.json`
-from the SDK. Enter **Play Mode** and look for the button in the Game view. You can leave your scene unchanged.
+Download [Unity](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-v0.1.0.tgz) for desktop or follow the [WebGL setup](#unity-webgl). Install only one package at a time.
+In **Window → Package Manager → + → Add package from tarball**, select the downloaded `.tgz`.
+Enter **Play Mode** to try a local draft in the Game view without changing your scene.
 
-**To send tasks**, choose the client for your build.
-
-- On **macOS 26 or later**, build the [game client](#game-client-for-macos) and import `libWinkClient.dylib`
-  as a native plug-in for development only.
-- For **WebGL**, [generate the WebGL package](#unity-webgl) and use it in place of the source package.
+The desktop package includes the development client for Apple silicon running macOS 26 or later.
+For a standalone player, enable **Development Build**. If you work [from source](#game-client-for-macos),
+use **Add package from disk** with `unity/package.json` instead.
 
 In either connected build, call `Open` on the main thread after the scene loads, for example in `Start()`.
 If your script uses an assembly definition, add a reference to `TryWink.Unity`.
@@ -393,14 +392,8 @@ Open **Connections** in the floating panel to [pair your device](#pair-your-devi
 
 ### Unity WebGL
 
-From the SDK root, generate the package with Node.js 24.7 or later.
-
-```sh
-npm ci --prefix web
-node scripts/engine-client/webgl/package.mjs ../wink-unity-webgl
-```
-
-1. Select `../wink-unity-webgl/package.json` in Package Manager.
+1. Download [Unity WebGL](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-webgl-v0.1.0.tgz) and select its `.tgz` in **Package Manager → + → Add package from tarball**.
+   This variant includes the browser transport and compression worker. To build it from source, see the [Unity guide](../unity/README.md#webgl-development-player).
 2. Enable **Development Build**. Use the [guarded call above](#unity) to connect.
 3. Serve the full build over HTTPS or `localhost`. Keep `StreamingAssets/Wink/` in the build for attachment compression.
 
@@ -410,7 +403,8 @@ See the [Unity guide](../unity/README.md) for recording, browser permissions and
 
 **Preview.** Use a desktop C++ project. You can try a local draft without the macOS game client.
 
-**1. Add the plugin.** Close the editor. Copy `unreal/Wink` into your project as `Plugins/Wink`.
+**1. Add the plugin.** Close the editor. Extract the [Unreal plugin](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unreal-v0.1.0.zip) into your project’s `Plugins/` directory.
+Check that `Plugins/Wink/Wink.uplugin` exists. From source, copy `unreal/Wink` there instead.
 
 Add this entry to the existing `Plugins` array in your `.uproject`.
 Keep the target filters so Test and Shipping builds exclude Wink.
@@ -425,8 +419,8 @@ Keep the target filters so Test and Shipping builds exclude Wink.
 }
 ```
 
-**2. To send tasks on macOS 26 or later**, copy the [game client](#game-client-for-macos) library to
-`Plugins/Wink/Binaries/Mac/libWinkClient.dylib`. Leave `LoopbackPort` unset.
+**2. To send tasks**, use Apple silicon with macOS 26 or later. The ZIP includes the development client.
+Leave `LoopbackPort` unset. Only [source builds](#game-client-for-macos) need a separate library build.
 
 **3. Try it in the editor.** Regenerate project files, build **Development Editor** and press **Play**.
 Use one game viewport with pointer input enabled. With the Mac client installed, you can [pair your game](#pair-your-device).
@@ -437,12 +431,15 @@ See [Retina rendering in a Mac game](../unreal/README.md#check-retina-rendering-
 
 ## Game client for macOS
 
-To connect Unity or Unreal Engine on macOS 26 or later, build the [native client](../scripts/engine-client/README.md)
-from the same SDK checkout. Choose a new output folder.
+The Unity desktop and Unreal downloads include the same Apple silicon library. Skip this step when using those packages.
+For a source checkout on macOS 26 or later, build the [native client](../scripts/engine-client/README.md) in a new directory.
 
 ```sh
 scripts/engine-client/build.sh client /path/to/new/build
 ```
+
+In Unity, import `libWinkClient.dylib` as a native plug-in for the Mac editor and development players.
+In Unreal, copy it to `Plugins/Wink/Binaries/Mac/libWinkClient.dylib` before building.
 
 Use `libWinkClient.dylib` only in development. Before you distribute the game, check the shipping bundle for Wink files.
 

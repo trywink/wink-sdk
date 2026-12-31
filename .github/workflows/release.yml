@@ -51,7 +51,7 @@ jobs:
           - { name: apple, runner: macos-26 }
           - { name: web, runner: ubuntu-24.04 }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       PLATFORM: ${{ matrix.name }}
       VERSION: ${{ needs.version.outputs.number }}
@@ -85,6 +85,16 @@ jobs:
           npm run test:sealed
       - name: Build and test the package as a consumer
         run: bash "scripts/release/$PLATFORM.sh" "$VERSION" "$RUNNER_TEMP/sdk/dist"
+      - name: Package Unity and Unreal with the macOS development client
+        if: matrix.name == 'apple'
+        run: |
+          bash scripts/engine-client/build.sh client "$RUNNER_TEMP/client"
+          python3 -IB scripts/release/engines.py apple "$VERSION" "$RUNNER_TEMP/sdk/dist" "$RUNNER_TEMP/client/libWinkClient.dylib"
+      - name: Package Unity WebGL with its browser transport
+        if: matrix.name == 'web'
+        run: |
+          node scripts/engine-client/webgl/package.mjs "$RUNNER_TEMP/webgl"
+          python3 -IB scripts/release/engines.py web "$VERSION" "$RUNNER_TEMP/sdk/dist" "$RUNNER_TEMP/webgl"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdk-${{ matrix.name }}

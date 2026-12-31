@@ -12,7 +12,8 @@ if [[ ${GITHUB_REF:-} == refs/tags/build/* ]]; then
   [[ "$android_version" == "$version" ]] || { echo "Android Maven version must match the release tag" >&2; exit 1; }
 fi
 python3 -IB scripts/parity/aar.py --release "$dist/wink-android-v$android_version.zip" "$android_version"
-assets=(wink-android-v$android_version.zip wink-spm-v$version.zip "wink-web-v$version.tgz" "wink-vite-v$version.tgz" "wink-next-v$version.tgz" "wink-script-v$version.zip")
+python3 -IB scripts/release/engines.py verify "$version" "$dist"
+assets=(wink-unity-v$version.tgz wink-unity-webgl-v$version.tgz wink-unreal-v$version.zip wink-android-v$android_version.zip wink-spm-v$version.zip "wink-web-v$version.tgz" "wink-vite-v$version.tgz" "wink-next-v$version.tgz" "wink-script-v$version.zip")
 if [[ ${GITHUB_REF:-} == refs/tags/build/* ]]; then
   assets+=(wink-installer.dmg wink-ffmpeg-source-v$version.tar.gz)
   bash scripts/release/verify-installer.sh "$version" "$dist"

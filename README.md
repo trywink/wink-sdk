@@ -98,17 +98,13 @@ Run **Debug** on an ARM64 device. Wink adds the button automatically.
 
 ### Unity
 
-In **Window → Package Manager → + → Add package from disk**, select [`unity/package.json`](unity/package.json). Enter **Play Mode** to try a local draft in the Game view.
-
-To send tasks, follow the [macOS](docs/INSTALLATION.md#unity) or [WebGL](docs/INSTALLATION.md#unity-webgl) setup.
+Download [Unity](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-v0.1.0.tgz) or [Unity WebGL](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-webgl-v0.1.0.tgz). In **Package Manager → + → Add package from tarball**, select the downloaded `.tgz` and enter **Play Mode**.
 
 [<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full Unity installation guide](docs/INSTALLATION.md#unity)
 
 ### Unreal Engine
 
-Copy [`unreal/Wink`](unreal/Wink) to `Plugins/Wink` in your C++ project. Add the [development plugin entry](docs/INSTALLATION.md#unreal-engine) to your `.uproject`, rebuild **Development Editor** and press **Play**.
-
-You can try a local draft right away. To send tasks, add the [macOS game client](docs/INSTALLATION.md#game-client-for-macos).
+Extract the [Unreal plugin](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unreal-v0.1.0.zip) into your project’s `Plugins/` folder. Add the [development plugin entry](docs/INSTALLATION.md#unreal-engine) to your `.uproject`, rebuild **Development Editor** and press **Play**.
 
 [<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full Unreal Engine installation guide](docs/INSTALLATION.md#unreal-engine)
 

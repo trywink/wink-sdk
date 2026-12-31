@@ -144,7 +144,8 @@ a recovery scenario, removing its retry sequence must fail the check.
 
 When Android is present, the adapter suite compares the sample’s prebuilt library, dependency
 metadata and bundled resources with the regenerated bridge. A resource check alone can’t verify
-the Kotlin classes. For every Android review, rebuild with `:wink:verifyWink` and run the native
+the Kotlin classes. For each review, generate Maven with `:wink:packageWink` and `package-maven.py`,
+then run `:wink:verifyWink` and the native
 checks in [`android/README.md`](../android/README.md) on the actual APKs. Record the build output,
 hashes, installation and release exclusion in the `flow.minimal-install` trace.
 

@@ -20,7 +20,7 @@
 
 - For **Apple apps**, [share the current SwiftUI screen](SwiftUI.md#share-screen-context) or [enable Wink for TestFlight](TESTFLIGHT.md).
 - On the **web**, [use separate channels on the same port](WEB.md#several-projects-at-one-address), [configure a content security policy](WEB.md#pages-with-a-content-security-policy) or [record a tab](WEB.md#recording-on-a-computer).
-- For **games**, [build the macOS client](INSTALLATION.md#game-client-for-macos) for Unity or Unreal, or [connect a Unity WebGL build](INSTALLATION.md#unity-webgl).
+- For **games**, [install Unity](INSTALLATION.md#unity), [install Unreal Engine](INSTALLATION.md#unreal-engine) or [connect a Unity WebGL build](INSTALLATION.md#unity-webgl).
 
 ## Work on the SDK
 
