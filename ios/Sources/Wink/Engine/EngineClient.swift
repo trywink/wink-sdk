@@ -421,7 +421,9 @@ private struct EngineDraftArchive {
         guard let file, capacity >= 0 else { return -1 }
         loaded = false
         do {
-            let info = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+            var fresh = file
+            fresh.removeAllCachedResourceValues()
+            let info = try fresh.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
             guard info.isRegularFile == true, info.isSymbolicLink == false, let size = info.fileSize,
                 (1...Self.limit).contains(size)
             else { return -1 }
