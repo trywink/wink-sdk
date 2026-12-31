@@ -33,7 +33,7 @@ git commit --only -m "Pin Wink SDK $version to its prebuilt iOS binary" -- Packa
 [[ "$(git diff --name-only "$source_commit" HEAD)" == Package.swift ]] || exit 1
 notes="[Download wink-installer.dmg](https://github.com/$GITHUB_REPOSITORY/releases/download/$version/wink-installer.dmg) for Mac (Apple silicon and Intel), corresponding FFmpeg source, Unity, Unity WebGL, Unreal Engine, Android Maven, prebuilt SwiftPM, Web, Vite and Next.js packages, and the folder for a script tag. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$version/docs/INSTALLATION.md). Source: $source_commit."
 if [[ "${WINK_PARITY_OPTIONAL:-}" == true ]]; then
-    notes+=$'\n\n**Test coverage** — The full 4,672-case device parity matrix was deferred for this release. Physical iPhone video capture remains unverified.'
+    notes+=$'\n\n**Test coverage** — The full device parity matrix was deferred for this release. Physical iPhone video capture remains unverified.'
 fi
 # Upload to an unpublished draft first. Never move a tag or update an existing release.
 endpoint="repos/$GITHUB_REPOSITORY/releases"
