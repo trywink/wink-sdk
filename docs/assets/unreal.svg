@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="134" height="26" viewBox="0 0 134 26" role="img" aria-label="Unreal Engine">
   <title>Unreal Engine</title>
-  <rect width="134" height="26" rx="8" fill="#25252f"/>
+  <rect x=".5" y=".5" width="133" height="25" rx="8" fill="none" stroke="#d5dbe2"/>
   <circle cx="13" cy="13" r="4" fill="#77d7e9"/>
-  <text x="73" y="17" text-anchor="middle" font-family="Verdana, DejaVu Sans, sans-serif" font-size="12" font-weight="bold" fill="#fff6ef">Unreal Engine</text>
+  <text x="73" y="17" text-anchor="middle" font-family="Verdana, DejaVu Sans, sans-serif" font-size="12" font-weight="bold" fill="#343741">Unreal Engine</text>
 </svg>

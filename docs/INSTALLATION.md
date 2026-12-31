@@ -375,7 +375,7 @@ Pair each device again after you change the address.
 
 ## Pair your device
 
-1. In Wink on your Mac, open your channel and select **Add Device…**.
+1. In the Wink setup assistant on your Mac, select **Add Device…** on the **Connect your device** screen. If you’ve finished setup, open Wink in the menu bar, select your project’s channel and choose **Add device**.
 2. In your app, open **!** or **Connections**, choose **Wink Cloud** and enter the six digits.
 3. Compare the eight digits on both screens. Confirm on both only if they match.
 
