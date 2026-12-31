@@ -4,7 +4,7 @@ Use a separate beta target. For a [single target](INSTALLATION.md#if-your-app-ha
 
 ## Prepare the beta build
 
-1. [Link Wink](INSTALLATION.md#ios) to the target you use for TestFlight.
+1. [Link the released Wink package](INSTALLATION.md#ios) to the target you use for TestFlight.
 2. In the beta target’s Info settings, set `WinkEnableTestFlight` to **Boolean YES**. Check the compiled `Info.plist` for this entry.
 
    ```xml

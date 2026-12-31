@@ -1,8 +1,10 @@
 # @trywink/web
 
-The browser runtime handles capture, delivery and replies through Wink Cloud. To add it to a site, follow the [installation guide](../../../docs/INSTALLATION.md#web).
+Install with `npm install -D @trywink/web@latest`. For a script tag, download `wink-script-vX.Y.Z.zip` from the [latest release](https://github.com/trywink/wink-sdk/releases/latest).
 
-Wink is free for people without employees and for nonprofit organizations. A company may try it for 15 days and then needs a commercial license: write to [hola@trywink.dev](mailto:hola@trywink.dev). The [license](../../../LICENSE.md) has the exact terms.
+The browser runtime handles capture, delivery and replies through Wink Cloud. To add it to a site, follow the [installation guide](https://github.com/trywink/wink-sdk/blob/main/docs/INSTALLATION.md#web).
+
+Wink is free for people without employees and for nonprofit organizations. A company may try it for 15 days and then needs a commercial license: write to [hola@trywink.dev](mailto:hola@trywink.dev). The [license](https://github.com/trywink/wink-sdk/blob/main/LICENSE.md) has the exact terms.
 
 ## Paired devices
 
@@ -56,7 +58,7 @@ those stops it. A phone's browser records the page, and the computer cuts it.
 ## Recording and upload limits
 
 Only Wink Cloud sets the limits. Each session brings the ones in force for the channel, as `policy`, and the browser uses
-those for the text counter, the recording timer and the checks before an upload. See [what a message may measure](../../../docs/PROTOCOL.md#what-a-message-may-measure) for every field. Until a browser has had its first session, it uses the values of `bootstrap` in `transport/limits.mjs`.
+those for the text counter, the recording timer and the checks before an upload. See [what a message may measure](https://github.com/trywink/wink-sdk/blob/main/docs/PROTOCOL.md#what-a-message-may-measure) for every field. Until a browser has had its first session, it uses the values of `bootstrap` in `transport/limits.mjs`.
 
 Instruction text has a limit in grapheme clusters and another in UTF-8 bytes. Both apply to edits too.
 
@@ -86,7 +88,7 @@ A definitive media refusal in the queue shows the reason and offers a discard ac
 can be discarded independently. Discarding a rejected task with unsent replies lists every affected item
 before removal. An uncertain delivery stays in the queue for reconciliation with the host.
 
-Use Wink only on trusted development pages: see [which pages to pair](../../../docs/INSTALLATION.md#which-pages-to-pair). Anyone who opens the page can see the overlay.
+Use Wink only on trusted development pages: see [which pages to pair](https://github.com/trywink/wink-sdk/blob/main/docs/INSTALLATION.md#which-pages-to-pair). Anyone who opens the page can see the overlay.
 
 ## SDK tests
 

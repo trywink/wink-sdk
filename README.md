@@ -40,7 +40,7 @@
 
 <img src="docs/assets/step-1.svg" alt="1." align="absmiddle"> &nbsp;**Set up your Mac**
 
-Move Wink to Applications, sign in and choose your project folder and coding agent.
+[Download Wink for Mac](https://github.com/trywink/wink-sdk/releases/latest/download/wink-installer.dmg), move it to Applications, sign in and choose your project folder and coding agent.
 
 <img src="docs/assets/step-2.svg" alt="2." align="absmiddle"> &nbsp;**Give your agent this prompt**
 
@@ -62,13 +62,13 @@ In Xcode, choose **File → Add Package Dependencies** and paste this URL.
 https://github.com/trywink/wink-sdk.git
 ```
 
-Choose `main`, add **Wink** to your app target and run **Debug** on iOS 26+. For Mac Catalyst, sign with your team and run on macOS 26+.
+Choose **Exact Version** and enter the [latest stable tag](https://github.com/trywink/wink-sdk/releases/latest). Add **Wink** to your app target and run **Debug** on iOS 26+. For Mac Catalyst, sign with your team and run on macOS 26+.
 
 [<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full iOS installation guide](docs/INSTALLATION.md#ios) · [<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Mac Catalyst guide](docs/INSTALLATION.md#mac-catalyst) · [TestFlight](docs/TESTFLIGHT.md)
 
 ### Web
 
-With **Vite**, run `npm install -D @trywink/vite` and add `wink()` to your plugins in `vite.config.js` or `vite.config.ts`.
+With **Vite**, run `npm install -D @trywink/vite@latest` and add `wink()` to your plugins in `vite.config.js` or `vite.config.ts`.
 
 ```js
 import wink from '@trywink/vite'
@@ -76,7 +76,7 @@ import wink from '@trywink/vite'
 export default { plugins: [wink()] }
 ```
 
-For **plain HTML**, [copy the Wink folder](docs/INSTALLATION.md#any-other-site) into your public directory and include this tag only in development.
+For **plain HTML**, download [`wink-script-vX.Y.Z.zip`](https://github.com/trywink/wink-sdk/releases/latest), [copy the Wink folder](docs/INSTALLATION.md#any-other-site) into your public directory, and include this tag only in development.
 
 ```html
 <script src="/wink/wink.js"></script>
@@ -86,10 +86,10 @@ For **plain HTML**, [copy the Wink folder](docs/INSTALLATION.md#any-other-site) 
 
 ### Android
 
-Extract [wink-android-v0.1.0.zip](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-android-v0.1.0.zip) into `vendor/wink` to create `vendor/wink/maven` beside `settings.gradle.kts`. Add the [two Gradle repositories](docs/INSTALLATION.md#android), then put this in your app’s `dependencies` block.
+Extract [`wink-android-vX.Y.Z.zip`](https://github.com/trywink/wink-sdk/releases/latest) into `vendor/wink` to create `vendor/wink/maven` beside `settings.gradle.kts`. Add the [two Gradle repositories](docs/INSTALLATION.md#android), then use the ZIP version for `X.Y.Z` in your app’s `dependencies` block.
 
 ```kotlin
-debugImplementation("dev.trywink:wink:0.1.0-development")
+debugImplementation("dev.trywink:wink:X.Y.Z-development")
 ```
 
 Run **Debug** on an ARM64 device. Wink adds the button automatically.
@@ -98,13 +98,13 @@ Run **Debug** on an ARM64 device. Wink adds the button automatically.
 
 ### Unity
 
-Download [Unity](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-v0.1.0.tgz) or [Unity WebGL](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-webgl-v0.1.0.tgz). In **Package Manager → + → Add package from tarball**, select the downloaded `.tgz` and enter **Play Mode**.
+Download [`wink-unity-vX.Y.Z.tgz`](https://github.com/trywink/wink-sdk/releases/latest) or [`wink-unity-webgl-vX.Y.Z.tgz`](https://github.com/trywink/wink-sdk/releases/latest). In **Package Manager → + → Add package from tarball**, select the downloaded `.tgz` and enter **Play Mode**.
 
 [<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full Unity installation guide](docs/INSTALLATION.md#unity)
 
 ### Unreal Engine
 
-Extract the [Unreal plugin](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unreal-v0.1.0.zip) into your project’s `Plugins/` folder. Add the [development plugin entry](docs/INSTALLATION.md#unreal-engine) to your `.uproject`, rebuild **Development Editor** and press **Play**.
+Extract the [`wink-unreal-vX.Y.Z.zip`](https://github.com/trywink/wink-sdk/releases/latest) into your project’s `Plugins/` folder. Add the [development plugin entry](docs/INSTALLATION.md#unreal-engine) to your `.uproject`, rebuild **Development Editor** and press **Play**.
 
 [<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full Unreal Engine installation guide](docs/INSTALLATION.md#unreal-engine)
 

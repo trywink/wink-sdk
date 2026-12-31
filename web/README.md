@@ -1,5 +1,7 @@
 # Wink for the web
 
+[Install the published Web packages](../docs/INSTALLATION.md#web) or use the [latest release assets](https://github.com/trywink/wink-sdk/releases/latest).
+
 [Connect your app to Wink Cloud](../docs/INSTALLATION.md#web) with Vite, Next.js or one script tag.
 
 ## SDK workspace
