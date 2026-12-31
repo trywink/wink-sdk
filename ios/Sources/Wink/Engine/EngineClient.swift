@@ -88,6 +88,7 @@ public func winkClientGlyph(
 
 private struct Mail {
     var generation: UUID?
+    var drafts = EngineDraftArchive()
     var events = [Data]()
     var pending = 0
     var refill = false
@@ -410,6 +411,59 @@ public func engineAction(
     return command { $0.action(action, target, text, question, Int(option)) }
 }
 
+/// Local drafts stay outside the delivery queue.
+private struct EngineDraftArchive {
+    static let limit = 64 * 1024 * 1024
+    var file: URL?
+    var loaded = false
+
+    mutating func read(_ buffer: UnsafeMutablePointer<UInt8>?, _ capacity: Int32) -> Int32 {
+        guard let file, capacity >= 0 else { return -1 }
+        loaded = false
+        do {
+            let info = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+            guard info.isRegularFile == true, info.isSymbolicLink == false, let size = info.fileSize,
+                (1...Self.limit).contains(size)
+            else { return -1 }
+            guard let buffer else { return capacity == 0 ? Int32(size) : -1 }
+            guard capacity >= size else { return -1 }
+            let data = try Data(contentsOf: file, options: .mappedIfSafe)
+            guard data.count == size else { return -1 }
+            data.copyBytes(to: buffer, count: size)
+            loaded = true
+            return Int32(size)
+        } catch CocoaError.fileReadNoSuchFile {
+            loaded = true
+            return 0
+        } catch { return -1 }
+    }
+
+    func write(_ bytes: UnsafePointer<UInt8>?, _ count: Int32) -> Int32 {
+        guard loaded, let file, (0...Self.limit).contains(Int(count)) else { return 0 }
+        do {
+            if count == 0 {
+                if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
+            } else {
+                guard let bytes else { return 0 }
+                try Data(bytes: bytes, count: Int(count)).write(to: file, options: .winkAtomic)
+            }
+            return 1
+        } catch { return 0 }
+    }
+}
+
+/// Reads the local archive or queries its byte count.
+@_cdecl("wink_client_drafts_read")
+public func engineDraftsRead(_ buffer: UnsafeMutablePointer<UInt8>?, _ capacity: Int32) -> Int32 {
+    mail.withLock { $0.drafts.read(buffer, capacity) }
+}
+
+/// Atomically replaces the local archive after a successful read.
+@_cdecl("wink_client_drafts_write")
+public func engineDraftsWrite(_ bytes: UnsafePointer<UInt8>?, _ count: Int32) -> Int32 {
+    mail.withLock { $0.drafts.write(bytes, count) }
+}
+
 /// Reads one local event, retaining it if the output buffer is too small.
 @_cdecl("wink_client_poll")
 public func enginePoll(_ buffer: UnsafeMutablePointer<CChar>?, _ capacity: Int32) -> Int32 {
@@ -438,6 +492,7 @@ public func engineClose() {
     mail.withLock { box in
         guard let id = box.generation else { return }
         box.generation = nil
+        box.drafts = EngineDraftArchive()
         box.focus = nil
         box.closingPreview = false
         box.clearImage()
@@ -701,6 +756,7 @@ private final class EngineClient {
         lastAliases = nil
         mail.withLock { box in
             if box.generation == id {
+                box.drafts = EngineDraftArchive()
                 box.clearImage()
                 box.clearThumbnail()
                 box.events.removeAll()
@@ -1005,6 +1061,20 @@ private final class EngineClient {
                 entries.removeAll()
                 panel.removeAll()
                 lastAliases = nil
+            }
+            let root = courier.record.root
+            let owner = ChannelRecord.owner(of: root)
+            mail.withLock { box in
+                guard box.generation == id else { return }
+                if let owner {
+                    let file = root.appendingPathComponent(".engine-drafts-" + owner.scope)
+                    if currentStatus == "revoked" { try? FileManager.default.removeItem(at: file) }
+                    if currentStatus == "paired" {
+                        if box.drafts.file != file { box.drafts = EngineDraftArchive(file: file) }
+                        return
+                    }
+                }
+                box.drafts = EngineDraftArchive()
             }
             last = currentStatus
             lastDeadline = deadline
