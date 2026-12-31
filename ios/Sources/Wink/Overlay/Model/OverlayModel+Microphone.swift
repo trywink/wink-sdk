@@ -78,6 +78,17 @@ extension OverlayModel {
         parkedCard?.note = nil
         keptCard?.note = nil
         recordingCard?.note = nil
+        guard savedDrawings.contains(where: { $0.card.note != nil }) else { return }
+        // Remove the audio first. Even a failed index write cannot restore the recording.
+        savedDrawings = savedDrawings.compactMap { entry in
+            guard let note = entry.card.note else { return entry }
+            VoiceNote.discard(note)
+            var card = entry.card
+            card.note = nil
+            guard !card.media.files.isEmpty || !card.text.isEmpty else { return nil }
+            return StoredDrawing(id: entry.id, card: card)
+        }
+        try? StoredDrawing.save(savedDrawings)
     }
 }
 #endif

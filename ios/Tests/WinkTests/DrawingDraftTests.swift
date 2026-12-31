@@ -33,7 +33,28 @@ import Testing
         #expect(Wink.queue() == before)
     }
 
-    @Test func reopenedReplySurvivesRestartInItsOriginalThread() throws {
+    @Test func revocationDeletesArchivedAudioButKeepsThePicture() throws {
+        let file = try capture()
+        let note = try VoiceNote.makeFile()
+        defer {
+            StoredDrawing.clear()
+            VoiceNote.discard(note)
+            RecordingFile.discardDraft(file, in: Wink.folder)
+        }
+        try Data([1]).write(to: note)
+        let card = SavedCard(text: "Keep", media: CardMedia(files: [file]), note: note)
+        try StoredDrawing.save([StoredDrawing(card: card)])
+        let model = OverlayModel(state: Wink.state)
+        model.refreshMicrophone(support: .init(hasVoice: false, isRevoked: true))
+        #expect(model.savedDrawings.first?.card.note == nil)
+        #expect(!FileManager.default.fileExists(atPath: note.path))
+        let restored = try #require(StoredDrawing.loadAll().first)
+        #expect(restored.card.note == nil && restored.card.text == "Keep")
+        #expect(restored.card.media.files == [file])
+    }
+
+    @Test(arguments: [false, true])
+    func reopenedReplySurvivesRestartInItsOriginalThread(parked: Bool) throws {
         let thread = try #require(Wink.task("Original thread"))
         let file = try capture()
         defer {
@@ -46,6 +67,7 @@ import Testing
         let stored = StoredDrawing(card: card)
         try StoredDrawing.save([stored])
         let first = OverlayModel(state: Wink.state)
+        if parked { first.parkedCard = SavedCard(text: "Another draft") }
         first.toggleQueue()
         first.resumeDrawing(stored.id)
         first.text = "Updated reply"
@@ -55,7 +77,7 @@ import Testing
         #expect(next.cardConversationID == thread)
         #expect(next.text == "Updated reply")
         #expect(next.shownAttachments == [file])
-        #expect(next.savedDrawings.isEmpty)
+        #expect(next.savedDrawings.map { $0.card.text } == (parked ? ["Another draft"] : []))
     }
 
     @Test func savedPicturesStaySeparateUntilExplicitSend() throws {
