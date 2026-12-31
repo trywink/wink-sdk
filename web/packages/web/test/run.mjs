@@ -5,8 +5,8 @@
 //
 // Each page is wink.js, built from src/, plus one file of checks, which can wait at the pace of the browser (settle.js).
 // Most get a copy with a test transport in place of the one the overlay would make (source.mjs: nothing test-only is in
-// the SDK); nowhere.js gets wink.js as it ships. The pages and Chrome's profile go in a folder of the system's temporary
-// one, removed at the end.
+// the SDK); nowhere.js gets wink.js as it ships. Each browser has its own temporary directory, profile and debugging port.
+// Set WINK_WEB_WORKERS=1 for the original sequential order.
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -85,139 +85,164 @@ if (!chromePath || !fs.existsSync(chromePath)) {
   process.exit(2);
 }
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wink-web-test-"));
-const profile = path.join(dir, "profile");
-// With the GPU: without it Chrome does not sharpen a cropped tab, and tab-region.js would check nothing.
-const chrome = spawn(
-  chromePath,
-  [
-    "--headless=new",
-    `--user-data-dir=${profile}`,
-    "--no-first-run",
-    "--auto-accept-this-tab-capture",
-    "--auto-select-tab-capture-source-by-title=Another tab", // for a page that does not ask for its own
-    "--autoplay-policy=no-user-gesture-required", // a script's click is not a person's, and voice needs an audio context
-    "--remote-debugging-port=0",
-    "about:blank",
-  ],
-  { stdio: "ignore" },
-);
-chrome.on("error", e => {
-  console.error(`${chromePath} could not be started: ${e.message}. None of the web SDK's tests ran.`);
-  process.exit(2);
-});
+// Give the longest pages a head start. One shared iterator hands each page to exactly one browser,
+// and the next free browser takes the next page. Keep named reproductions in their original order.
+const workers = asked || process.env.WINK_WEB_WORKERS === "1" ? 1 : 2;
+if (workers > 1) {
+  const slow = ["queue-media.js", "bar-size.js", "window-region.js#refused", "recording.js#screen"];
+  const priority = page => {
+    const index = slow.indexOf(page.name + page.hash);
+    return index < 0 ? slow.length : index;
+  };
+  chosen.sort((a, b) => priority(a) - priority(b));
+}
+const pending = chosen.values();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let failed = false;
-try {
-  let port;
-  for (let i = 0; i < 600 && !port; i++) {
-    await sleep(100);
-    try {
-      port = fs.readFileSync(path.join(profile, "DevToolsActivePort"), "utf8").split("\n")[0];
-    } catch {}
-  }
-  if (!port) throw new Error(`${chromePath} did not start`);
-  const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-  const own = targets.find(t => t.type === "page"),
-    ws = new WebSocket(own.webSocketDebuggerUrl);
-  const tab = async (what, method = "GET") => {
-    try {
-      return await (await fetch(`http://127.0.0.1:${port}/json/${what}`, { method })).json();
-    } catch {}
-  }; // some answer no JSON
-  await new Promise(r => ws.addEventListener("open", r));
-  let n = 0;
-  const waiting = new Map();
-  ws.addEventListener("message", e => {
-    const m = JSON.parse(e.data);
-    if (waiting.has(m.id)) {
-      waiting.get(m.id)(m.result);
-      waiting.delete(m.id);
-    }
+
+async function run() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wink-web-test-"));
+  const profile = path.join(dir, "profile");
+  // With the GPU: without it Chrome does not sharpen a cropped tab, and tab-region.js would check nothing.
+  const chrome = spawn(
+    chromePath,
+    [
+      "--headless=new",
+      `--user-data-dir=${profile}`,
+      "--no-first-run",
+      "--auto-accept-this-tab-capture",
+      "--auto-select-tab-capture-source-by-title=Another tab", // for a page that does not ask for its own
+      "--autoplay-policy=no-user-gesture-required", // a script's click is not a person's, and voice needs an audio context
+      "--remote-debugging-port=0",
+      "about:blank",
+    ],
+    { stdio: "ignore" },
+  );
+  let startupError;
+  chrome.once("error", error => {
+    startupError = error;
   });
-  const call = (method, params = {}) =>
-    new Promise(r => {
-      const id = ++n;
-      waiting.set(id, r);
-      ws.send(JSON.stringify({ id, method, params }));
+  let failed = false;
+  try {
+    let port;
+    for (let i = 0; i < 600 && !port; i++) {
+      await sleep(100);
+      if (startupError) throw startupError;
+      try {
+        port = fs.readFileSync(path.join(profile, "DevToolsActivePort"), "utf8").split("\n")[0];
+      } catch {}
+    }
+    if (!port) throw new Error(`${chromePath} did not start`);
+    const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+    const own = targets.find(t => t.type === "page"),
+      ws = new WebSocket(own.webSocketDebuggerUrl);
+    const tab = async (what, method = "GET") => {
+      try {
+        return await (await fetch(`http://127.0.0.1:${port}/json/${what}`, { method })).json();
+      } catch {}
+    }; // some answer no JSON
+    await new Promise(r => ws.addEventListener("open", r));
+    let n = 0;
+    const waiting = new Map();
+    ws.addEventListener("message", e => {
+      const m = JSON.parse(e.data);
+      if (waiting.has(m.id)) {
+        waiting.get(m.id)(m.result);
+        waiting.delete(m.id);
+      }
     });
-  for (const page of chosen) {
-    const checks = fs.readFileSync(path.join(here, page.name), "utf8");
-    const label = ["recording.js", "panel.js", "window-region.js"].includes(page.name) ? page.name + "-" + page.hash.slice(1) : page.name;
-    const file = path.join(dir, label + ".html");
-    fs.writeFileSync(
-      file,
-      `<!doctype html><html><head><meta charset="utf-8"><title>running</title></head><body>
+    const call = (method, params = {}) =>
+      new Promise(r => {
+        const id = ++n;
+        waiting.set(id, r);
+        ws.send(JSON.stringify({ id, method, params }));
+      });
+    for (const page of pending) {
+      const checks = fs.readFileSync(path.join(here, page.name), "utf8");
+      const label = ["recording.js", "panel.js", "window-region.js"].includes(page.name) ? page.name + "-" + page.hash.slice(1) : page.name;
+      const file = path.join(dir, label + ".html");
+      fs.writeFileSync(
+        file,
+        `<!doctype html><html><head><meta charset="utf-8"><title>running</title></head><body>
 <pre id="out"></pre>
 <script>${settle}</script>
 <script>${page.js.replace(/<\/script/g, "<\\/script")}</script>
 <script>${checks.replace(/<\/script/g, "<\\/script")}</script></body></html>`,
-    );
-    // The pages share an origin, and Wink keeps what waits to go in IndexedDB too: each starts with nothing.
-    await call("Emulation.clearDeviceMetricsOverride");
-    await call("Page.setFontSizes", { fontSizes: { standard: 16 } });
-    await call("Page.navigate", { url: "about:blank" });
-    await call("Storage.clearDataForOrigin", { origin: "file://", storageTypes: "all" });
-    await call("Page.navigate", { url: "file://" + file + page.hash });
-    let text = "",
-      beside;
-    for (let i = 0; i < 3000; i++) {
-      // the checks wait in real time, up to five minutes a page
-      await sleep(100);
-      const r = await call("Runtime.evaluate", {
-        expression: "[document.title, (document.getElementById('out')||{}).textContent||''].join('\\n')",
-        returnByValue: true,
-        userGesture: !!page.capture,
-      });
-      text = r?.result?.value || "";
-      // A page cannot resize its window: it asks here, by its title («resize», or «resize 844 340»).
-      const asked = (page.capture || page.resizes) && /^resize(?: (\d+) (\d+))?\n/.exec(text);
-      if (asked) {
-        await call("Emulation.setDeviceMetricsOverride", {
-          width: +(asked[1] || 1000),
-          height: +(asked[2] || 500),
-          deviceScaleFactor: 1,
-          mobile: false,
+      );
+      // The pages share an origin, and Wink keeps what waits to go in IndexedDB too: each starts with nothing.
+      await call("Emulation.clearDeviceMetricsOverride");
+      await call("Page.setFontSizes", { fontSizes: { standard: 16 } });
+      await call("Page.navigate", { url: "about:blank" });
+      await call("Storage.clearDataForOrigin", { origin: "file://", storageTypes: "all" });
+      await call("Page.navigate", { url: "file://" + file + page.hash });
+      let text = "",
+        beside;
+      for (let i = 0; i < 3000; i++) {
+        // the checks wait in real time, up to five minutes a page
+        await sleep(100);
+        const r = await call("Runtime.evaluate", {
+          expression: "[document.title, (document.getElementById('out')||{}).textContent||''].join('\\n')",
+          returnByValue: true,
+          userGesture: !!page.capture,
         });
-        await call("Runtime.evaluate", { expression: "document.title = 'resized'" });
+        text = r?.result?.value || "";
+        // A page cannot resize its window: it asks here, by its title («resize», or «resize 844 340»).
+        const asked = (page.capture || page.resizes) && /^resize(?: (\d+) (\d+))?\n/.exec(text);
+        if (asked) {
+          await call("Emulation.setDeviceMetricsOverride", {
+            width: +(asked[1] || 1000),
+            height: +(asked[2] || 500),
+            deviceScaleFactor: 1,
+            mobile: false,
+          });
+          await call("Runtime.evaluate", { expression: "document.title = 'resized'" });
+        }
+        const letters = page.resizes && /^letters (\d+)\n/.exec(text); // the size of letter chosen in the browser, the same way
+        if (letters) {
+          await call("Page.setFontSizes", { fontSizes: { standard: +letters[1] } });
+          await call("Runtime.evaluate", { expression: "document.title = 'chosen'" });
+        }
+        const scale = page.capture && /^scale ([\d.]+)\n/.exec(text); // and enlarged with two fingers, the same way
+        if (scale) {
+          await call("Emulation.setPageScaleFactor", { pageScaleFactor: +scale[1] });
+          await call("Runtime.evaluate", { expression: "document.title = 'scaled'" });
+        }
+        if (page.capture && text.startsWith("beside\n")) {
+          // and another tab beside it, with this one in front
+          const other = path.join(dir, "another.html");
+          if (!beside)
+            fs.writeFileSync(
+              other,
+              `<!doctype html><title>Another tab</title><body style="margin:0;background:blue;color:white"><p id="n"></p><script>setInterval(() => { document.getElementById("n").textContent = performance.now(); }, 50);</script>`,
+            );
+          beside ??= await tab("new?" + encodeURI("file://" + other), "PUT");
+          for (let j = 0; j < 100 && (await tab("list"))?.find(t => t.id === beside.id)?.title !== "Another tab"; j++) await sleep(50); // it is chosen by its title
+          await tab("activate/" + own.id);
+          await call("Runtime.evaluate", { expression: "document.title = 'opened'" });
+        }
+        if (text.startsWith("done\n")) break;
       }
-      const letters = page.resizes && /^letters (\d+)\n/.exec(text); // the size of letter chosen in the browser, the same way
-      if (letters) {
-        await call("Page.setFontSizes", { fontSizes: { standard: +letters[1] } });
-        await call("Runtime.evaluate", { expression: "document.title = 'chosen'" });
-      }
-      const scale = page.capture && /^scale ([\d.]+)\n/.exec(text); // and enlarged with two fingers, the same way
-      if (scale) {
-        await call("Emulation.setPageScaleFactor", { pageScaleFactor: +scale[1] });
-        await call("Runtime.evaluate", { expression: "document.title = 'scaled'" });
-      }
-      if (page.capture && text.startsWith("beside\n")) {
-        // and another tab beside it, with this one in front
-        const other = path.join(dir, "another.html");
-        if (!beside)
-          fs.writeFileSync(
-            other,
-            `<!doctype html><title>Another tab</title><body style="margin:0;background:blue;color:white"><p id="n"></p><script>setInterval(() => { document.getElementById("n").textContent = performance.now(); }, 50);</script>`,
-          );
-        beside ??= await tab("new?" + encodeURI("file://" + other), "PUT");
-        for (let j = 0; j < 100 && (await tab("list"))?.find(t => t.id === beside.id)?.title !== "Another tab"; j++) await sleep(50); // it is chosen by its title
+      if (beside) {
+        await tab("close/" + beside.id);
         await tab("activate/" + own.id);
-        await call("Runtime.evaluate", { expression: "document.title = 'opened'" });
       }
-      if (text.startsWith("done\n")) break;
+      const passed = text.startsWith("done\n") && /\nALL PASSED \(/.test(text);
+      if (!passed) failed = true;
+      console.log(`# ${label}\n` + (text.startsWith("done\n") ? text.slice(5) : text + "\nFAILED: did not finish") + "\n");
     }
-    if (beside) {
-      await tab("close/" + beside.id);
-      await tab("activate/" + own.id);
-    }
-    const passed = text.startsWith("done\n") && /\nALL PASSED \(/.test(text);
-    if (!passed) failed = true;
-    console.log(`# ${label}\n` + (text.startsWith("done\n") ? text.slice(5) : text + "\nFAILED: did not finish") + "\n");
+    ws.close();
+  } finally {
+    chrome.kill();
+    await sleep(300);
+    fs.rmSync(dir, { recursive: true, force: true });
   }
-  ws.close();
-} finally {
-  chrome.kill();
-  await sleep(300);
-  fs.rmSync(dir, { recursive: true, force: true });
+  return failed;
 }
-process.exit(failed ? 1 : 0);
+
+// Wait for both profiles to be cleaned up even if one browser could not start.
+const results = await Promise.allSettled(Array.from({ length: workers }, run));
+for (const result of results) {
+  if (result.status === "rejected") {
+    console.error(result.reason);
+    process.exitCode = 2;
+  } else if (result.value) process.exitCode ||= 1;
+}
