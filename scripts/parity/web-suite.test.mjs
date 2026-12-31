@@ -340,6 +340,33 @@ test("the CLI rejects missing browsers, npm errors, empty runs and omissions in 
     const dir = readFileSync(join(runtime, consumer), "utf8");
     assert.throws(() => readdirSync(dir), { code: "ENOENT" });
   }
+
+  // The host job must exercise the examples even without --with-browser. It must not
+  // launch overlay tests, and still needs the two additional browser installations.
+  const runtimeScripts = { "test:node": noop, "test:overlay": "node test/run.mjs" };
+  writeFileSync(join(runtime, "package.json"), JSON.stringify({ name: "@trywink/web", scripts: runtimeScripts }));
+  const launch = join(runtime, "test/run.mjs");
+  const marker = join(runtime, "overlay-launched");
+  writeFileSync(launch, `
+    import { writeFileSync } from "node:fs";
+    import { spawn } from "node:child_process";
+    writeFileSync("overlay-launched", "");
+    for (let i = 0; i < Number(process.env.PROFILES); i++)
+      spawn(process.execPath, ["-e", "", "--", "--remote-debugging-port=0"]);
+  `);
+  const missing = { MISSING: join(root, "missing-webkit") };
+  reject(noop, /missing-webkit/, missing, build, ["--hosts"]);
+  reject(noop, /browser.mjs failed \(9\)/, {}, build, ["--hosts"]);
+  assert.throws(() => readFileSync(marker), { code: "ENOENT" });
+
+  // Overlay may run with Chrome alone. Neither a single profile nor two empty
+  // profiles can satisfy the separate gate, and it still needs its own build.
+  const failAdapters = "node -e 'process.exit(7)'";
+  reject(failAdapters, /Expected two Chrome profiles/, { ...missing, PROFILES: "1" }, build, ["--overlay"]);
+  reject(failAdapters, /Missing Chrome page: transport.js/, { ...missing, PROFILES: "2" }, build, ["--overlay"]);
+  reject(noop, /Missing npm pretest build/, missing, noop, ["--overlay"]);
+  reject(noop, /Usage:/, {}, build, ["--hosts", "--overlay"]);
+
 });
 
 test("a green page cannot replace, duplicate or move a published queue check", () => {
