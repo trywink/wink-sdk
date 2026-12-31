@@ -82,7 +82,8 @@ extension OverlayModel {
             return
         }
         if editedItem == nil, cardMedia.hasCapture {
-            let resumeDrawing = cardMedia.drawingID != nil && state.hasStrokes
+            let resumeDrawing =
+                cardMedia.drawingID != nil && state.hasStrokes
                 && drawingConversationID == cardConversationID && screenRecording.phase == .idle
             cardMedia = CardMedia()
             voice.discardPending()
