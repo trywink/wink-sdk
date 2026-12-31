@@ -24,6 +24,7 @@ extension OverlayModel {
     ///   - conversationID: The task whose conversation it was made from. The card writes to it, with the words of its composer.
     func compose(_ file: URL?, details: AttachmentDetails? = nil, inConversation conversationID: String? = nil) {
         let id = (conversationID ?? keptCard?.conversationID).map { Wink.courier.currentID(of: $0) }
+        parkedDrawingConversationID = nil
         var media = keptCard?.media ?? id.flatMap { replyMedia[$0] } ?? CardMedia()
         if let file {
             if keptCard?.editedItem != nil { media = CardMedia() }
@@ -73,14 +74,20 @@ extension OverlayModel {
 extension OverlayModel {
     /// Closes the card at its ✕.
     ///
-    /// A new card with files is put away. While a note is being recorded, it only stops it.
+    /// Closing a capture discards its draft but leaves the ink on the canvas. A recording note only stops.
     func closeCard() {
         guard panel == .card else { return }
         guard !voice.isTakingNote else {
             tapOutside()
             return
         }
-        if cardConversationID == nil, editedItem == nil, voice.readyNote != nil { parkCard() }
+        if editedItem == nil, cardMedia.hasCapture {
+            cardMedia = CardMedia()
+            voice.discardPending()
+            text = ""
+        } else if cardConversationID == nil, editedItem == nil, voice.readyNote != nil {
+            parkCard()
+        }
         leaveCard()
     }
 
@@ -155,14 +162,17 @@ extension OverlayModel {
         guard let file, !cardMedia.files.contains(file) else { return }
         let saved = [parkedCard, keptCard, recordingCard]
         guard !saved.contains(where: { $0?.media.files.contains(file) == true }),
-            !replyMedia.values.contains(where: { $0.files.contains(file) })
+            !replyMedia.values.contains(where: { $0.files.contains(file) }),
+            !savedDrawings.contains(where: { $0.card.media.files.contains(file) })
         else { return }
         RecordingFile.discardDraft(file, in: Wink.folder)
     }
 
     private func releaseNote(_ note: URL?) {
         let notesInUse = [voice.readyNote, parkedCard?.note, keptCard?.note, recordingCard?.note]
-        guard let note, !notesInUse.contains(note), !replyNotes.values.contains(note) else { return }
+        guard let note, !notesInUse.contains(note), !replyNotes.values.contains(note),
+            !savedDrawings.contains(where: { $0.card.note == note })
+        else { return }
         VoiceNote.discard(note)
     }
 }

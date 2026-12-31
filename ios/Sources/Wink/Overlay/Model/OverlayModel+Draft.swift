@@ -51,7 +51,11 @@ extension OverlayModel {
         let media = CardMedia(files: files, details: file == nil ? nil : details)
         let answer = draft.answering.flatMap { id in Wink.items().first(where: { $0.id == id }) }
         keptCard = SavedCard(
-            text: draft.text, answeredItem: answer, conversationID: draft.conversationID, media: media, note: note
+            text: draft.text,
+            answeredItem: answer,
+            conversationID: draft.conversationID,
+            media: media,
+            note: note
         )
         giveBackCard()
     }

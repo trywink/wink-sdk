@@ -14,6 +14,7 @@ extension OverlayModel {
             openConversation(id)
             return
         }
+        if isOpen, opensBesideBar, !putAwayVisibleCapture() { return }
         isOpen.toggle()
     }
 
@@ -38,7 +39,11 @@ extension OverlayModel {
     ///
     /// A panel closes by itself, or stays (``closesOnTapOutside``).
     func appTouched() {
-        if isOpen, panel == nil, !isDrawing { isOpen = false }
+        if panel == .card, cardMedia.hasCapture, closesOnTapOutside, draftPreview == nil, !isCapturing {
+            tapOutside()
+        } else if isOpen, panel == nil, !isDrawing {
+            isOpen = false
+        }
     }
 
     /// Opens a new card, or the one that was put away.
@@ -47,7 +52,8 @@ extension OverlayModel {
     func toggleChat() {
         guard !state.isHidden, !isSubmittingCard, !isCapturing, pendingCapture == nil, !voiceNoteTakesTouch() else { return }
         guard anchor != .chat else {
-            closeCard()
+            guard putAwayVisibleCapture() else { return }
+            closePanel()
             return
         }
         if screenRecording.phase == .idle {
@@ -82,6 +88,7 @@ extension OverlayModel {
     func toggleQueue() {
         guard !voiceNoteTakesTouch() else { return }
         let wasOpen = anchor == .queue
+        guard putAwayVisibleCapture() else { return }
         closePanel()
         guard !wasOpen else { return }
         panel = .queue
@@ -104,24 +111,33 @@ extension OverlayModel {
 extension OverlayModel {
     /// Starts to draw, with the bar folded so that the screen is free, or stops.
     ///
-    /// The strokes stay through any panel, until they are sent, discarded or erased.
+    /// Stopping the pencil keeps unfinished strokes. Starting again after a capture opens a fresh canvas.
     func toggleDrawing() {
-        guard !voiceNoteTakesTouch() else { return }
+        guard !isSubmittingCard, !isCapturing, pendingCapture == nil, !voice.isSaving else { return }
+        if voice.isRecording {
+            voice.stop {}
+            return
+        }
         if isDrawing {
             stopDrawing()
             return
         }
-        let owner = cardConversationID ?? conversationID
-        if panel != nil, !canUseDrawing(inConversation: owner) { return }
-        // On wide screens folding the bar also closes the card beside it.
-        if panel == .card, screenRecording.phase == .idle {
-            if let id = cardConversationID {
-                drawingConversationID = id
-            } else {
-                guard parkedCard == nil else { return }
-                parkCard()
+        let owner = panel == .card ? cardConversationID : conversationID ?? drawingConversationID ?? parkedDrawingConversationID
+        guard canUseDrawing(inConversation: owner) else { return }
+        if screenRecording.phase == .idle {
+            guard putAwayCapture(inConversation: owner), !voiceNoteTakesTouch() else { return }
+            // On wide screens folding the bar also closes the card beside it.
+            if panel == .card {
+                if cardConversationID == nil, !cardMedia.files.isEmpty || !text.isEmpty || editedItem != nil {
+                    guard parkedCard == nil else { return }
+                    parkCard()
+                }
+                closePanel()
             }
-            closePanel()
+            drawingConversationID = owner
+            parkedDrawingConversationID = nil
+        } else if voiceNoteTakesTouch() {
+            return
         }
         isDrawing = true
         isOpen = false
@@ -137,8 +153,11 @@ extension OverlayModel {
     ///
     /// The mark goes back to it.
     func startDrawing(inConversation id: String) {
-        guard !voice.isSaving, voice.readyNote == nil, !voice.isRecording, canUseDrawing(inConversation: id) else { return }
+        guard !isSubmittingCard, !isCapturing, pendingCapture == nil, !voice.isSaving, !voice.isRecording,
+            canUseDrawing(inConversation: id), putAwayCapture(inConversation: id), voice.readyNote == nil
+        else { return }
         closePanel()
+        parkedDrawingConversationID = nil
         drawingConversationID = id
         returnsToDrawingConversation = true
         isDrawing = true
@@ -165,6 +184,8 @@ extension OverlayModel {
     /// Erases the strokes, and stops drawing.
     func clearDrawing() {
         Canvas.erase()
+        state.hasStrokes = false
+        parkedDrawingConversationID = nil
         returnsToDrawingConversation = false
         isDrawing = false
         drawingConversationID = nil

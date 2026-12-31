@@ -6,7 +6,9 @@ extension CardMedia {
 }
 
 extension OverlayModel {
-    /// The current draft for one destination. A reply can be on its card or back in its conversation.
+    /// The current draft for one destination.
+    ///
+    /// A reply can be on its card or back in its conversation.
     private func pendingCard(inConversation id: String?) -> SavedCard? {
         if let card = openCard, card.conversationID == id { return card }
         guard let id else { return parkedCard }
@@ -17,13 +19,17 @@ extension OverlayModel {
         return SavedCard(text: words, conversationID: id, media: media, note: note)
     }
 
-    /// Only user actions that put a card away create a local draft. Capturing and recording keep their own card.
+    /// Only user actions that put a card away create a local draft.
+    ///
+    /// Capturing and recording keep their own card.
     func putAwayVisibleCapture() -> Bool {
         guard panel == .card else { return true }
         return putAwayCapture(inConversation: cardConversationID)
     }
 
-    /// Keep the whole card together. A fresh drawing starts only after the previous one is safely on disk.
+    /// Keep the whole card together.
+    ///
+    /// A fresh drawing starts only after the previous one is safely on disk.
     func putAwayCapture(inConversation id: String?) -> Bool {
         guard screenRecording.phase == .idle, let card = pendingCard(inConversation: id),
             card.editedItem == nil, card.media.hasCapture

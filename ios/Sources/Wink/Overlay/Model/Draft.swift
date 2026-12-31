@@ -15,7 +15,7 @@ struct Draft: Codable {
     var answering: String?
     /// The name of the folder of its voice note, among the temporary ones.
     var note: String?
-    /// Other captures in display order. Absent in older drafts.
+    /// Other captures in display order, absent in older drafts.
     var additionalAttachments: [String]? = nil
     /// Independent local drafts also remember their identity and reply destination.
     var savedID: UUID?

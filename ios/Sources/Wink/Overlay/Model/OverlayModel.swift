@@ -140,6 +140,15 @@ final class OverlayModel: ObservableObject {
     @Published var isDrawing = false {
         didSet { updateHitAreas() }
     }
+    /// These drafts stay on the device until opened and explicitly sent or discarded.
+    @Published var savedDrawings = StoredDrawing.loadAll() {
+        didSet {
+            let remaining = Set(savedDrawings.map(\.id))
+            for entry in oldValue where !remaining.contains(entry.id) { release(entry.card) }
+        }
+    }
+    /// Where another drawing starts after putting away a reply and clearing the canvas.
+    var parkedDrawingConversationID: String?
     /// The destination of the ink survives leaving Draw and returning to the thread.
     var drawingConversationID: String?
     /// The mark goes back to the conversation once.

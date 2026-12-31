@@ -20,6 +20,7 @@ extension OverlayModel {
         guard !voice.isRecording else { return }
 
         let id = Wink.courier.currentID(of: id)
+        if parkedDrawingConversationID != id { parkedDrawingConversationID = nil }
         clearCard()
         // Straight to it, as from a conversation to another the panel is the same one.
         panel = .conversation(id)
@@ -48,6 +49,7 @@ extension OverlayModel {
             replyMedia[currentID(id)] = replyMedia[id]
             replyMedia[id] = nil
         }
+        followDrawingIDs(currentID)
         if let id = drawingConversationID { drawingConversationID = currentID(id) }
         if let id = recordingConversationID { recordingConversationID = currentID(id) }
         if let id = cardConversationID, currentID(id) != id { cardConversationID = currentID(id) }

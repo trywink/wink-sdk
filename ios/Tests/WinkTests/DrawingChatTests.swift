@@ -11,6 +11,7 @@ import UIKit
     init() {
         Wink.cloudAddress = ""
         Draft.clear()
+        StoredDrawing.clear()
         model = OverlayModel(state: state)
         model.stage = CGSize(width: 390, height: 844)
     }
@@ -54,8 +55,8 @@ import UIKit
         model.text = "Review both"
         model.keptCard = model.openCard
         model.compose(second)
-        model.closeCard()
-        model.toggleChat()
+        model.tapOutside()
+        model.resumeDrawing(try #require(model.savedDrawings.first?.id))
         #expect(model.text == "Review both" && model.attachment == first)
         #expect(Draft.load()?.additionalAttachmentFiles == [second])
         model.discardCard()
@@ -89,15 +90,17 @@ import UIKit
         model.closeCard()
     }
 
-    @Test func chatKeepsTheAttachmentAndTextThatAreAlreadyThere() throws {
+    @Test func drawingAgainPutsThePreviousCaptureAndWordsInLocalDrafts() throws {
         let file = RecordingFile.capture(in: Wink.folder)
         try Data([1]).write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
         model.compose(file)
         model.text = "Keep this"
-        model.escape()
         model.toggleDrawing()
+        #expect(model.isDrawing && model.panel == nil && !state.hasStrokes)
         model.toggleChat()
+        #expect(model.panel == .card && model.attachment == nil && model.text.isEmpty)
+        model.resumeDrawing(try #require(model.savedDrawings.first?.id))
         #expect(model.panel == .card && model.attachment == file && model.text == "Keep this")
         #expect(model.pendingCapture == nil && FileManager.default.fileExists(atPath: file.path))
         model.closeCard()
@@ -165,10 +168,10 @@ import UIKit
         model.text = "Review all"
         #expect(model.cardMedia.files == [movie, first, second])
         #expect(model.attachmentDetails?.recording == details.recording)
-        model.closeCard()
+        model.tapOutside()
         RecordingFile.clearOrphans(in: Wink.folder)
         let reopened = OverlayModel(state: OverlayState())
-        reopened.restoreDraft()
+        reopened.resumeDrawing(try #require(reopened.savedDrawings.first?.id))
         #expect(reopened.shownAttachments == [movie, first, second])
         #expect(reopened.voice.readyNote == note && reopened.text == "Review all")
         #expect(Set(Wink.queue().map(\.id)) == before)
@@ -198,13 +201,16 @@ import UIKit
         state.reload()
         model.replyTexts[a] = "For A"
         model.compose(first, inConversation: a)
-        model.closeCard()
+        model.keptCard = model.openCard
         model.compose(second, inConversation: a)
         #expect(model.cardConversationID == a && model.text == "For A")
         #expect(model.shownAttachments == [first, second])
-        model.closeCard()
+        model.tapOutside()
         model.openConversation(b)
         #expect(model.previewFiles.isEmpty && model.replyTexts[b] == nil)
+        model.resumeDrawing(try #require(model.savedDrawings.first?.id))
+        #expect(model.cardConversationID == a && model.text == "For A")
+        model.closePanel()
         model.openConversation(a)
         #expect(model.previewFiles == [first, second])
         #expect(model.sendReply(in: a))
@@ -264,6 +270,58 @@ import UIKit
         return url
     }
 
+    @Test func aFreshDrawingKeepsTheReplyDestinationUntilANewChatIsOpened() throws {
+        let id = try #require(Wink.task("Original thread"))
+        let first = try picture(.red)
+        let second = try picture(.green)
+        defer {
+            Wink.courier.record.remove(id, from: .outbox, .madeOffline)
+            for file in [first, second] { RecordingFile.discardDraft(file, in: Wink.folder) }
+            StoredDrawing.clear()
+        }
+        state.reload()
+        model.startDrawing(inConversation: id)
+        state.hasStrokes = true
+        model.stopDrawing()
+        model.compose(first, inConversation: id)
+        model.text = "First"
+        model.tapOutside()
+        model.toggleDrawing()
+        #expect(model.drawingConversationID == id && !state.hasStrokes)
+        state.hasStrokes = true
+        model.stopDrawing()
+        model.compose(second, inConversation: id)
+        #expect(model.text.isEmpty && model.shownAttachments == [second])
+        #expect(model.send())
+        let reply = try #require(state.messages[id]?.first)
+        defer { Wink.courier.record.remove(reply.id, from: .outbox, .madeOffline) }
+        #expect(reply.instruction.thread == id && reply.instruction.attachments?.map(\.name) == [second.lastPathComponent])
+        #expect(!state.hasStrokes && model.drawingConversationID == nil)
+        model.resumeDrawing(try #require(model.savedDrawings.first?.id))
+        #expect(model.cardConversationID == id && model.shownAttachments == [first] && model.text == "First")
+        model.tapOutside()
+        model.toggleChat()
+        model.closeCard()
+        model.toggleDrawing()
+        #expect(model.drawingConversationID == nil)
+    }
+
+    @Test func aTouchOutsideTheSideCardMovesItsCaptureToDrafts() throws {
+        model.stage = CGSize(width: 1024, height: 768)
+        let file = try picture(.red)
+        defer { RecordingFile.discardDraft(file, in: Wink.folder) }
+        state.hasStrokes = true
+        model.compose(file)
+        model.text = "Keep the sidebar"
+        #expect(model.closesOnTapOutside && HitAreas.isModal)
+        model.appTouched()
+        #expect(model.panel == nil && !state.hasStrokes && !HitAreas.isModal)
+        let saved = try #require(model.savedDrawings.first)
+        #expect(saved.card.media.files == [file] && saved.card.text == "Keep the sidebar")
+        model.resumeDrawing(saved.id)
+        model.discardCard()
+    }
+
     @Test(arguments: [false, true]) func closingFromTheWideBarPutsAllPicturesAway(inbox: Bool) throws {
         let first = try picture(.red)
         let second = try picture(.green)
@@ -272,7 +330,7 @@ import UIKit
         model.compose(second)
         model.text = "Two"
         if inbox { model.toggleQueue() } else { model.toggleChat() }
-        model.toggleChat()
+        model.resumeDrawing(try #require(model.savedDrawings.first?.id))
         #expect(model.text == "Two" && model.cardMedia.files == [first, second])
         #expect(Draft.load()?.additionalAttachmentFiles == [second])
         model.discardCard()
@@ -333,12 +391,11 @@ import UIKit
         defer { for file in [first, second, movie] { RecordingFile.discardDraft(file, in: Wink.folder) } }
         model.compose(first)
         model.text = "Before"
-        model.closeCard()
         model.toggleRecording()
         try beginSilentRecording()
         model.compose(second)
         model.text = "During"
-        model.closeCard()
+        model.closePanel()
         #expect(FileManager.default.fileExists(atPath: second.path))
         #expect(Draft.load()?.additionalAttachmentFiles == [second] && Draft.load()?.text == "During")
         model.screenRecording = ScreenRecording()
@@ -412,7 +469,7 @@ import UIKit
         #expect(model.previewFiles == [first])
         model.compose(second, inConversation: id)
         model.text = "Updated"
-        if discard { model.discardCard() } else { model.closeCard() }
+        if discard { model.discardCard() } else { model.closePanel() }
         model.screenRecording = ScreenRecording()
         model.composeRecording(movie, details: movieDetails)
         #expect(model.cardConversationID == id && model.text == (discard ? "" : "Updated"))

@@ -81,8 +81,9 @@ extension Courier {
 
     /// Whether something here has not reached the computer: a task or an edit that is still to go, or a card that is half written.
     var hasUnsent: Bool {
-        for name in [Self.draftFile, Self.drawingsFile] {
-            if FileManager.default.fileExists(atPath: record.root.appendingPathComponent(name).path) { return true }
+        for name in [Self.draftFile, Self.drawingsFile]
+        where FileManager.default.fileExists(atPath: record.root.appendingPathComponent(name).path) {
+            return true
         }
         return record.ids(in: .outbox).contains { id in
             guard !record.contains(id, inAnyOf: .received, .done, .failed, .ended), let document = record.manifestData(of: id) else {

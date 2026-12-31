@@ -16,7 +16,8 @@ struct StoredDrawing: Identifiable {
 
     static func loadAll() -> [StoredDrawing] {
         guard let data = try? Data(contentsOf: file),
-              let entries = try? JSONDecoder().decode([Draft].self, from: data) else { return [] }
+            let entries = try? JSONDecoder().decode([Draft].self, from: data)
+        else { return [] }
         return entries.compactMap { draft in
             guard let id = draft.savedID else { return nil }
             let first = draft.attachmentFile
@@ -26,8 +27,13 @@ struct StoredDrawing: Identifiable {
             let details = draft.view.map { AttachmentDetails(recording: draft.recording, view: $0) }
             let answer = draft.answering.flatMap { key in Wink.items().first(where: { $0.id == key }) }
             let media = CardMedia(files: files, details: first == nil ? nil : details)
-            let card = SavedCard(text: draft.text, answeredItem: answer, conversationID: draft.conversationID,
-                                 media: media, note: note)
+            let card = SavedCard(
+                text: draft.text,
+                answeredItem: answer,
+                conversationID: draft.conversationID,
+                media: media,
+                note: note
+            )
             return StoredDrawing(id: id, card: card)
         }
     }

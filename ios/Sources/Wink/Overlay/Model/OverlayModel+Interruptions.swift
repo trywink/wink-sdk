@@ -49,6 +49,9 @@ extension OverlayModel {
         recordingCard = nil
         recordingConversationID = nil
         clearDrawing()
+        parkedDrawingConversationID = nil
+        StoredDrawing.clear()
+        savedDrawings = []
         viewedItem = nil
         draftPreview = nil
         replyNotes.values.forEach(VoiceNote.discard)
