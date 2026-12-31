@@ -39,7 +39,10 @@ jobs:
           python3 -IB android/test/test_manifest.py
           python3 -IB android/test/verify-apks.py
       - name: Archive the verified Maven repository
-        run: python3 -IB android/package-maven.py --zip "$RUNNER_TEMP/sdk-android/dist/Wink-Android-maven.zip"
+        run: |
+          archive="$RUNNER_TEMP/sdk-android/dist/Wink-Android-maven.zip"
+          python3 -IB android/package-maven.py --zip "$archive"
+          python3 -IB scripts/parity/aar.py --release "$archive" "$(python3 -IB android/package-maven.py --version)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdk-android
