@@ -383,11 +383,12 @@ namespace TryWink
             float cloudX = r.x + node + link, room = group - link - cloudX;
             float mid = r.center.y;
             Color active = new Color32(22, 163, 74, 255);
-            bool checking = Paired && (!Live || info.Light == "checking");
+            bool shown = info.ShowLight(Paired, activity);
+            bool checking = Paired && !info.Outdated && !shown;
             Color idle = checking ? new Color32(92, 90, 87, 255) : new Color32(153, 44, 70, 255);
-            bool relay = Live && info.Cloud, computer = Live && info.Computer;
+            bool relay = shown && info.Cloud, computer = shown && info.Computer;
             // IMGUI already repaints while the game runs. Never schedule an animation.
-            bool pulse = relay && Event.current.type == EventType.Repaint && AllowsMotion();
+            bool pulse = info.Animate(Paired, activity) && Event.current.type == EventType.Repaint && AllowsMotion();
             float offset = pulse ? (compact ? 2 : 4) *
                 (float)System.Math.Cos(Time.realtimeSinceStartupAsDouble * System.Math.PI / 1.35) : 0;
             void Node(float x, Texture2D icon, bool online) =>
@@ -419,8 +420,8 @@ namespace TryWink
             Link(group - link, link, relay && computer);
             Box(new Rect(group, mid - 14, pair, 28), Surface, 12);
             Node(group + 5, compact ? smallDesktop : desktop, computer);
-            Link(group + node + 5, 18, Live && info.Agent, true);
-            Node(r.xMax - node - 5, compact ? smallAgent : agent, Live && info.Agent);
+            Link(group + node + 5, 18, shown && info.Agent, true);
+            Node(r.xMax - node - 5, compact ? smallAgent : agent, shown && info.Agent);
             return r;
         }
 

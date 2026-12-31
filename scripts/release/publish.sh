@@ -3,19 +3,20 @@
 set -euo pipefail
 version=${1:?version}
 dist=${2:?asset directory}
-[[ "$GITHUB_REPOSITORY" == trywink/wink-sdk && "$GITHUB_REF" == "refs/tags/build/$version" ]] || exit 1
+source "$(dirname "$0")/source.sh"
+approved=$(release_source "$version")
 [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
 # Fail before creating a tag or draft even when invoked outside the verification job.
-for file in Wink.dmg Wink-FFmpeg-source.tar.gz; do
+for file in wink-unity-v$version.tgz wink-unity-webgl-v$version.tgz wink-unreal-v$version.zip wink-android-v$version.zip wink-installer.dmg wink-ffmpeg-source-v$version.tar.gz; do
     [[ -s "$dist/$file" && ! -L "$dist/$file" ]] || exit 1
     digest=$(shasum -a 256 "$dist/$file" | cut -d' ' -f1)
     grep -Fx "$digest  $file" "$dist/SHA256SUMS" >/dev/null
 done
 source_commit=$(git rev-parse HEAD)
-[[ "$source_commit" == "$(git rev-parse "$GITHUB_SHA^{commit}")" ]] || exit 1
+[[ "$source_commit" == "$approved" ]] || exit 1
 main=$(git ls-remote --exit-code origin refs/heads/main)
-[[ "$main" == "$source_commit"$'\trefs/heads/main' ]] || {
-    echo "The build tag must still point to the tip of main." >&2
+[[ "$main" == "$GITHUB_SHA"$'\trefs/heads/main' ]] || {
+    echo "The checkout that authorized the release must still be current." >&2
     exit 1
 }
 refs=$(git ls-remote origin "refs/tags/$version" "refs/tags/build/$version" "refs/tags/build/$version^{}")
@@ -30,9 +31,9 @@ git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 git add -- Package.swift
 git commit --only -m "Pin Wink SDK $version to its prebuilt iOS binary" -- Package.swift
 [[ "$(git diff --name-only "$source_commit" HEAD)" == Package.swift ]] || exit 1
-notes="[Download Wink.dmg](https://github.com/$GITHUB_REPOSITORY/releases/download/$version/Wink.dmg) for Mac (Apple silicon and Intel), corresponding FFmpeg source, prebuilt SwiftPM, Web, Vite and Next.js packages, and the folder for a script tag. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$version/docs/INSTALLATION.md). Source: $source_commit."
-if [[ "$version" == 0.1.0 ]]; then
-    notes+=$'\n\n**Test coverage** — The full 4,672-case device parity matrix was deferred for 0.1.0. Physical iPhone video capture remains unverified.'
+notes="[Download wink-installer.dmg](https://github.com/$GITHUB_REPOSITORY/releases/download/$version/wink-installer.dmg) for Mac (Apple silicon and Intel), corresponding FFmpeg source, Unity, Unity WebGL, Unreal Engine, Android Maven, prebuilt SwiftPM, Web, Vite and Next.js packages, and the folder for a script tag. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$version/docs/INSTALLATION.md). Source: $source_commit."
+if [[ "${WINK_PARITY_OPTIONAL:-}" == true ]]; then
+    notes+=$'\n\n**Test coverage** — The full 4,672-case device parity matrix was deferred for this release. Physical iPhone video capture remains unverified.'
 fi
 # Upload to an unpublished draft first. Never move a tag or update an existing release.
 endpoint="repos/$GITHUB_REPOSITORY/releases"

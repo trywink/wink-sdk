@@ -20,7 +20,7 @@ for name in vite next-app next-pages; do
     case "${file##*/}" in node_modules|dist|vendor|package-lock.json) continue ;; esac
     cp -R "$file" .
   done
-  archive="wink-${name%%-*}-$version.tgz"
+  archive="wink-${name%%-*}-v$version.tgz"
   cp "$dist/$archive" vendor/
   npm install -D --no-audit --no-fund "./vendor/$archive"
   if [[ "$name" == vite ]]; then

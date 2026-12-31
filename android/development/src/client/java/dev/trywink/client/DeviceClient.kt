@@ -157,6 +157,7 @@ internal class DeviceClient(private val relay: RelayOrigin, private val storage:
         return try {
             DeviceClient(relay, storage).apply {
                 restore(savedChannel)
+                connectionHistory = this@DeviceClient.connectionHistory
                 hostPresence = this@DeviceClient.hostPresence
                 authorize(active)
                 check(active())
@@ -239,6 +240,7 @@ internal class DeviceClient(private val relay: RelayOrigin, private val storage:
     val diagnosticId: String get() = hex(wire.kid)
     val usage get() = inbox.usage?.takeIf { !revoked && it.current() && blockedUntil != Long.MAX_VALUE }
 
+    var connectionHistory: dev.trywink.ConnectionHistory? = null
     @Volatile var hostPresence = HostPresence()
         private set
     @Volatile private var touched = 0L
@@ -261,6 +263,7 @@ internal class DeviceClient(private val relay: RelayOrigin, private val storage:
             it.isJsonPrimitive && it.asJsonPrimitive.isNumber && it.asString == "1"
         } == true
         hostPresence = hostPresence.hear(HostPresence.Attendance(at, System.currentTimeMillis(), attended, echo, reason, transfer))
+        connectionHistory?.remember(hostPresence, System.currentTimeMillis())
     }
 
     private fun takeHost(page: JsonObject): JsonObject {
@@ -272,6 +275,7 @@ internal class DeviceClient(private val relay: RelayOrigin, private val storage:
             it.asBigDecimal.longValueExact().also { millis -> require(millis >= 0L) }
         }
         hostPresence = hostPresence.take(connected.asBoolean, since, System.currentTimeMillis())
+        connectionHistory?.remember(hostPresence, System.currentTimeMillis())
         return page
     }
 

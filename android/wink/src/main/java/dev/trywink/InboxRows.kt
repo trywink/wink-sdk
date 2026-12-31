@@ -120,7 +120,8 @@ internal fun ConnectionInfo?.pathDescription(): String {
     val computer = this?.computerLabel?.lowercase() ?: "unknown"
     val agent = this?.agentLabel ?: "unknown"
     val balance = this?.quota?.let { " Weekly quota remaining: ${it.remainingPercent}" }.orEmpty()
-    return "Wink · Connections. This device to Wink Cloud, $cloud. Computer, $computer. Agent, $agent.$balance"
+    val history = if (this?.resting == true) " ${notice()}." else ""
+    return "Wink · Connections. This device to Wink Cloud, $cloud. Computer, $computer. Agent, $agent.$history$balance"
 }
 
 internal fun queuePulseEnabled(animations: Boolean, touchExploration: Boolean) = animations && !touchExploration
@@ -140,9 +141,9 @@ internal fun NativeStyle.connectionPath(info: ConnectionInfo?, checking: Boolean
         dp(if (compact) 11 else 15)
     val requestedWidth = minOf(room, dp(if (compact) 122 else 148) + space)
     val idle = if (checking || info?.resting == true) secondary else Color.parseColor(if (dark) "#DB7890" else "#992C46")
-    val relay = if (info?.online == true) success else idle
-    val computer = if (info?.reachesComputer == true) success else idle
-    val agent = if (info?.ready == true) success else idle
+    val relay = if (info?.showsCloud == true) success else idle
+    val computer = if (info?.showsComputer == true) success else idle
+    val agent = if (info?.showsAgent == true) success else idle
     val arrow = if (checking || info?.resting == true) secondary else Color.parseColor(if (dark) "#FF83B4" else "#E12C34")
     return object : View(activity) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -276,9 +277,9 @@ internal fun NativeStyle.connectionPath(info: ConnectionInfo?, checking: Boolean
                     canvas.drawLine(end, 22f, x + direction * 2, 25f, paint)
                 }
             }
-            link(if (balance != null) 25f else 27f, if (info?.online == true) success else arrow)
-            link(if (balance != null) 72f + gap else 70f, if (info?.reachesComputer == true) success else arrow)
-            link(115f + gap, if (info?.ready == true) success else arrow, grouped = true)
+            link(if (balance != null) 25f else 27f, if (info?.showsCloud == true) success else arrow)
+            link(if (balance != null) 72f + gap else 70f, if (info?.showsComputer == true) success else arrow)
+            link(115f + gap, if (info?.showsAgent == true) success else arrow, grouped = true)
             canvas.restoreToCount(save)
             if (balance != null) {
                 val baseline = height / 2f - (text.ascent() + text.descent()) / 2f

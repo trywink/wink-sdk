@@ -23,7 +23,7 @@ extension QueueRow {
         switch item.stage {
         case .toSend where item.activity != nil:
             Spinner()
-        case .toSend where item.notice == nil:
+        case .toSend where item.offersSend:
             sendButton
         case .received, .working:
             progress(of: item)

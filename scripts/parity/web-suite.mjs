@@ -2,9 +2,12 @@
 //   npm ci --prefix web && npm ci --prefix scripts/sealed-vectors
 //   (cd web && npx --no-install playwright install firefox webkit)
 //   node scripts/parity/web-suite.mjs
+// To include the examples, install scripts/parity/browser with npm ci first and pass --with-browser.
+// For separate CI workspaces, require both --overlay (web/ and Chrome only) and --hosts
+// (all prerequisites above, including the examples). Each workspace builds once.
 // The ordinary development command still permits missing Firefox and WebKit.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { channel } from "node:diagnostics_channel";
 import { accessSync, constants, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -87,7 +90,10 @@ export default async function* reporter(source) {
 
 // Observe process launches and structured log arguments in the existing runners without replacing any browser or test.
 function observe(file) {
-  if (file === "web/build.mjs" || file === "web/build-worker.mjs") process.once("exit", status => save("build", { file, status }));
+  if (builds.includes(file)) {
+    assert(!process.env.WINK_WEB_PREBUILT, "Unexpected rebuild in a consumer: " + file);
+    process.once("exit", status => save("build", { file, status }));
+  }
   if (!file.startsWith("web/test/")) return;
   const launches = [],
     logs = [];
@@ -237,7 +243,7 @@ function checkBrowsers(records, cases, name) {
   }
 }
 
-export function checkWeb(records, recovery = recoveryRequired()) {
+function checkNode(records) {
   const summaries = records.flatMap(record => record.summaries ?? []);
   const cases = records.flatMap(record => record.cases ?? []);
   for (const s of summaries) {
@@ -254,10 +260,20 @@ export function checkWeb(records, recovery = recoveryRequired()) {
     assert.equal(cases.filter(c => c.file === file).length, summary.passed, `Missing passing cases in ${file}`);
   }
   for (const name of [...chromeTests, ...acrossBrowsers]) checkBrowsers(records, cases, name);
+  return cases.length;
+}
+
+function checkOverlay(records, recovery, split) {
   const direct = runner(records, "run");
   assert(direct.launches.includes("direct"), "Chrome did not run the overlay pages");
-  const count = checkPages(direct.logs, recovery);
-  return `${cases.length} Node cases and ${count} Chrome pages passed. Playwright covered Chrome, Firefox and WebKit.`;
+  if (split) assert.deepEqual(direct.launches, ["direct", "direct"], "Expected two Chrome profiles");
+  return checkPages(direct.logs, recovery);
+}
+
+export function checkWeb(records, recovery = recoveryRequired()) {
+  const cases = checkNode(records);
+  const count = checkOverlay(records, recovery);
+  return `${cases} Node cases and ${count} Chrome pages passed. Playwright covered Chrome, Firefox and WebKit.`;
 }
 
 export function checkSealed(records) {
@@ -282,39 +298,76 @@ export function checkSealed(records) {
   return "Sealed checks and restarts passed in all three browsers. WebKit resumed enrolment.";
 }
 
-function run(args, check, env) {
+const builds = ["web/build.mjs", "web/build-worker.mjs"];
+
+function execute(command, args, options = {}) {
+  return new Promise((accept, reject) => {
+    const child = spawn(command, args, { stdio: "inherit", ...options });
+    child.once("error", reject);
+    child.once("close", (code, signal) =>
+      code === 0 ? accept() : reject(new Error(`${command} ${args.join(" ")} failed (${signal ?? code})`)),
+    );
+  });
+}
+
+async function run(args, env, prepare = false) {
   const dir = mkdtempSync(join(tmpdir(), "wink-web-suite-"));
   try {
-    const result = spawnSync("npm", args, { cwd: "web", stdio: "inherit", env: { ...env, WINK_WEB_EVIDENCE: dir } });
-    if (result.error) throw result.error;
-    assert.equal(result.status, 0, `npm ${args.join(" ")} failed (${result.signal ?? result.status})`);
+    await execute("npm", args, { cwd: "web", env: { ...env, WINK_WEB_EVIDENCE: dir } });
     const records = readdirSync(dir).map(name => JSON.parse(readFileSync(join(dir, name), "utf8")));
-    for (const file of ["web/build.mjs", "web/build-worker.mjs"])
-      assert(
-        records.some(record => record.file === file && record.status === 0),
-        `Missing npm pretest build: ${file}`,
-      );
-    console.log(check(records));
+    for (const file of builds) {
+      const attempts = records.filter(record => record.file === file);
+      if (prepare) {
+        assert(attempts.length, `Missing npm pretest build: ${file}`);
+        assert.equal(single(attempts, file).status, 0, `Failed npm pretest build: ${file}`);
+      } else assert.equal(attempts.length, 0, `Unexpected rebuild during ${args.join(" ")}: ${file}`);
+    }
+    return records;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
+async function hosts(env, withBrowser) {
+  const { scripts } = JSON.parse(readFileSync("web/package.json", "utf8"));
+  assert.equal(scripts["pretest:sealed"], scripts.pretest, "Sealed tests need a separate preparation step");
+  assert(!scripts["posttest:sealed"], "Cannot skip a sealed posttest");
+  const workspaces = readdirSync("web/packages", { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && entry.name !== "web")
+    .flatMap(entry => ["-w", "packages/" + entry.name]);
+  assert(workspaces.length, "Missing web adapter workspaces");
+  const adapters = await run(["test", ...workspaces], env);
+  const tests = await run(["run", "test:node", "-w", "@trywink/web"], env);
+  const sealed = await run(["run", "test:sealed", "--ignore-scripts"], env);
+  // browser.mjs checks its own summaries and images. Do not inject npm's node:test reporter into it.
+  if (withBrowser) await execute(process.execPath, ["scripts/parity/browser.mjs"]);
+  const count = checkNode([...adapters, ...tests]);
+  console.log(`${count} Node cases passed. Playwright covered Chrome, Firefox and WebKit.`);
+  console.log(checkSealed(sealed));
+}
+
+async function overlay(env, recovery, split) {
+  const records = await run(["run", "test:overlay", "-w", "@trywink/web"], env);
+  assert.equal(single(records, "overlay receipt").file, "web/test/run.mjs");
+  const count = checkOverlay(records, recovery, split);
+  console.log(`${count} Chrome pages passed.`);
+}
+
 async function main() {
-  const preflight = process.argv.length === 3 && process.argv[2] === "--preflight";
-  assert(preflight || process.argv.length === 2, "Usage: node scripts/parity/web-suite.mjs [--preflight]");
+  const mode = process.argv[2];
+  assert(
+    process.argv.length === 2 || (process.argv.length === 3 && ["--preflight", "--with-browser", "--hosts", "--overlay"].includes(mode)),
+    "Usage: node scripts/parity/web-suite.mjs [--preflight|--with-browser|--hosts|--overlay]",
+  );
   const recovery = recoveryRequired();
   checkSource(recovery);
-  if (preflight) {
+  if (mode === "--preflight") {
     console.log("Queue scenario labels present. Browser execution is still required.");
     return;
   }
-  const playwright = createRequire(resolve("web/package.json"))("playwright");
   const env = {
     ...process.env,
     WINK_WEB_PACKAGES: resolve("web/packages"),
-    WINK_WEB_FIREFOX: playwright.firefox.executablePath(),
-    WINK_WEB_WEBKIT: playwright.webkit.executablePath(),
     NODE_OPTIONS: [
       `--import=${import.meta.url}`,
       "--test-reporter=spec",
@@ -323,10 +376,23 @@ async function main() {
       "--test-reporter-destination=stdout",
     ].join(" "),
   };
+  if (mode !== "--overlay") await checkEngines(env);
+  // Finish all writes before any tests read wink.js, its worker and the sealed bundle.
+  await run(["run", "pretest"], env, true);
+  env.WINK_WEB_PREBUILT = "1";
+  if (mode === "--hosts") return hosts(env, true);
+  if (mode === "--overlay") return overlay(env, recovery, true);
+  const results = await Promise.allSettled([hosts(env, mode === "--with-browser"), overlay(env, recovery, false)]);
+  for (const result of results) if (result.status === "rejected") throw result.reason;
+}
+
+async function checkEngines(env) {
+  const { chromium, firefox, webkit } = createRequire(resolve("web/package.json"))("playwright");
+  env.WINK_WEB_FIREFOX = firefox.executablePath();
+  env.WINK_WEB_WEBKIT = webkit.executablePath();
   for (const path of [env.WINK_WEB_FIREFOX, env.WINK_WEB_WEBKIT]) accessSync(path, constants.X_OK);
   // Some tests bind their HTTP server before launch and only register cleanup after launch succeeds.
   // A missing browser must fail before those tests can leave a server running.
-  const { chromium, firefox, webkit } = playwright;
   const required = [
     [chromium, { channel: "chrome" }],
     [firefox, {}],
@@ -337,8 +403,6 @@ async function main() {
     const browser = await engine.launch(options);
     await browser.close();
   }
-  run(["test"], records => checkWeb(records, recovery), env);
-  run(["run", "test:sealed"], checkSealed, env);
 }
 
 if (import.meta.main) {

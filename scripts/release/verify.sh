@@ -6,10 +6,16 @@ candidate=${2:?candidate directory}
 [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "Not a version: $version" >&2; exit 1; }
 dist="$candidate/dist"
 manifest="$candidate/apple-package/Package.swift"
-zip="$dist/WinkRuntime.xcframework.zip"
-assets=(WinkRuntime.xcframework.zip "wink-web-$version.tgz" "wink-vite-$version.tgz" "wink-next-$version.tgz" "wink-script-$version.zip")
+zip="$dist/wink-spm-v$version.zip"
+android_version=$(python3 -IB android/package-maven.py --version)
 if [[ ${GITHUB_REF:-} == refs/tags/build/* ]]; then
-  assets+=(Wink.dmg Wink-FFmpeg-source.tar.gz)
+  [[ "$android_version" == "$version" ]] || { echo "Android Maven version must match the release tag" >&2; exit 1; }
+fi
+python3 -IB scripts/parity/aar.py --release "$dist/wink-android-v$android_version.zip" "$android_version"
+python3 -IB scripts/release/engines.py verify "$version" "$dist"
+assets=(wink-unity-v$version.tgz wink-unity-webgl-v$version.tgz wink-unreal-v$version.zip wink-android-v$android_version.zip wink-spm-v$version.zip "wink-web-v$version.tgz" "wink-vite-v$version.tgz" "wink-next-v$version.tgz" "wink-script-v$version.zip")
+if [[ ${GITHUB_REF:-} == refs/tags/build/* ]]; then
+  assets+=(wink-installer.dmg wink-ffmpeg-source-v$version.tar.gz)
   bash scripts/release/verify-installer.sh "$version" "$dist"
 fi
 (
@@ -37,7 +43,7 @@ path, version, checksum = sys.argv[1:]
 with open(path) as f:
     pkg = json.load(f)
 runtime, = [t for t in pkg['targets'] if t['type'] == 'binary' and t['name'] == 'WinkRuntime']
-if runtime['checksum'] != checksum or runtime['url'] != f'https://github.com/trywink/wink-sdk/releases/download/{version}/WinkRuntime.xcframework.zip':
+if runtime['checksum'] != checksum or runtime['url'] != f'https://github.com/trywink/wink-sdk/releases/download/{version}/wink-spm-v{version}.zip':
     raise SystemExit('Incorrect SwiftPM release URL or checksum')
 if not any(p['name'] == 'Wink' for p in pkg['products']):
     raise SystemExit('Missing Wink product')

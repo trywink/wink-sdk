@@ -59,7 +59,9 @@ extension CourierRecord {
         return (code, parts.dropFirst().first)
     }
 
-    /// Only the exact receipt code authorizes resuming. Legacy display strings can contain line breaks.
+    /// Only the exact receipt code authorizes resuming.
+    ///
+    /// Legacy display strings can contain line breaks.
     func wasCancelled(_ id: String) -> Bool {
         guard WinkProtocol.isValidID(id) else { return false }
         return file(id, in: .failed).attribute(Self.cancellationAttribute, maximumByteCount: 1) == Data([1])

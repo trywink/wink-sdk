@@ -1,6 +1,10 @@
 # Wink for Android development builds
 
-With the development Maven repository available to Gradle, add this one dependency to your app:
+Download `wink-android-v0.1.0.zip` from the [SDK release](https://github.com/trywink/wink-sdk/releases)
+or [build both variants from source](../README.md#build-and-verify-the-sdk-from-source).
+Extract the archive under `vendor/wink/` beside your Gradle settings. Register `vendor/wink/maven/`
+as shown in the [Android guide](../README.md), then configure [Wink Transfer](#media-transfer).
+Use the development coordinate in your app:
 
 ```kotlin
 debugImplementation("dev.trywink:wink:0.1.0-development")
@@ -10,7 +14,7 @@ The private provider starts Wink in the debug application. No custom Application
 The library contributes INTERNET only to debug, uses the system HTTPS stack for https://cloud.trywink.dev
 and protects its local journal with Android Keystore. Opening the app restores local state. Pair from Wink
 to connect. Use the debug-specific dependency as shown to keep the provider, resources, classes and
-transitive libraries out of the release APK. This candidate is an offline evaluation build.
+transitive libraries out of the release APK.
 
 ## Voice notes and video
 

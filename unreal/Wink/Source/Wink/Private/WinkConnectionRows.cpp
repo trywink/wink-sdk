@@ -3,6 +3,7 @@
 #if WINK_DEVELOPMENT
 #include "Internationalization/Internationalization.h"
 #include "HAL/PlatformApplicationMisc.h"
+#include "WinkConnectionPath.h"
 
 FReply SWinkDock::ShowPlans()
 {
@@ -127,11 +128,11 @@ TSharedRef<SWidget> SWinkDock::ConnectionRows()
         if (!Index)
         {
             if (bOutdated) return FString(TEXT("Update needed"));
-            if (Activity == TEXT("resting")) return FString(TEXT("Not updated"));
+            if (Activity == TEXT("resting")) return InboxNotice();
             if (Activity == TEXT("checking")) return FString(TEXT("Connecting…"));
             return FString(Activity == TEXT("live") ? TEXT("Connected") : TEXT("Offline"));
         }
-        const bool Verified = Light==TEXT("green") || Light==TEXT("yellow") || Light==TEXT("echo");
+        const bool Verified = Light==TEXT("green") || Light==TEXT("yellow") || Light==TEXT("echo") || Light==TEXT("waitingForStatus");
         if (Index==1) return FString(Verified ? TEXT("Verified") : Light==TEXT("orange") ? TEXT("Disconnected") : TEXT("Unknown"));
         if (Light==TEXT("green")) return AgentName.IsEmpty() ? FString(TEXT("Available")) : AgentName;
         if (Light==TEXT("echo")) return FString(TEXT("Echo · no AI"));
@@ -157,9 +158,11 @@ TSharedRef<SWidget> SWinkDock::ConnectionRows()
                 + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
                 [SNew(SBox).WidthOverride(9).HeightOverride(9)
                     [SNew(SBorder).BorderImage(&Dot).Padding(0).BorderBackgroundColor_Lambda([this,Index]{
-                        const bool Good = !Index ? Activity==TEXT("live") : Light==TEXT("green") ||
-                            (Index==1 && (Light==TEXT("echo") || Light==TEXT("yellow")));
-                        const bool Off = bBlocked ? Index==0 : Activity==TEXT("resting") || (!Index && (bOutdated || Activity!=TEXT("live"))) || (Index==1 && Light==TEXT("orange"));
+                        const auto Nodes = WinkConnection::Path(TCHAR_TO_UTF8(*Activity),TCHAR_TO_UTF8(*Light),bOutdated);
+                        const auto State = !Index ? Nodes.Cloud : Index==1 ? Nodes.Computer : Nodes.Agent;
+                        const bool Good = State==WinkConnection::State::Online || State==WinkConnection::State::Ready;
+                        const bool Off = bBlocked ? Index==0 : State==WinkConnection::State::Offline ||
+                            (!Index && State==WinkConnection::State::Unknown);
                         return FSlateColor(Off ? Color(120,116,112) : !bBlocked && Good ? Color(25,145,86) : Color(217,119,6));
                     })]]
             ]

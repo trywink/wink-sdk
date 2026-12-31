@@ -228,7 +228,7 @@ extension OverlayState {
         update(\.isPairingRevoked, to: courier.pairing == .revoked)
         update(\.handles, to: courier.capabilities)
 
-        let light = courier.shownLight()
+        let light = courier.resting ? (courier.knownLight ?? .checking) : courier.shownLight()
         update(\.light, to: light)
         let pair = Wink.shownPair
         let isLocalAndSilent = pair == nil && light == .red

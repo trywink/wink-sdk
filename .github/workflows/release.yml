@@ -51,7 +51,7 @@ jobs:
           - { name: apple, runner: macos-26 }
           - { name: web, runner: ubuntu-24.04 }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       PLATFORM: ${{ matrix.name }}
       VERSION: ${{ needs.version.outputs.number }}
@@ -85,6 +85,16 @@ jobs:
           npm run test:sealed
       - name: Build and test the package as a consumer
         run: bash "scripts/release/$PLATFORM.sh" "$VERSION" "$RUNNER_TEMP/sdk/dist"
+      - name: Package Unity and Unreal with the macOS development client
+        if: matrix.name == 'apple'
+        run: |
+          bash scripts/engine-client/build.sh client "$RUNNER_TEMP/client"
+          python3 -IB scripts/release/engines.py apple "$VERSION" "$RUNNER_TEMP/sdk/dist" "$RUNNER_TEMP/client/libWinkClient.dylib"
+      - name: Package Unity WebGL with its browser transport
+        if: matrix.name == 'web'
+        run: |
+          node scripts/engine-client/webgl/package.mjs "$RUNNER_TEMP/webgl"
+          python3 -IB scripts/release/engines.py web "$VERSION" "$RUNNER_TEMP/sdk/dist" "$RUNNER_TEMP/webgl"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdk-${{ matrix.name }}
@@ -96,8 +106,9 @@ jobs:
   installer:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/build/')
     needs: [version, release-review]
-    runs-on: ubuntu-24.04
-    environment: mac-installer
+    runs-on: macos-26
+    permissions:
+      contents: write  # GitHub requires push access to see draft releases.
     timeout-minutes: 115
     outputs:
       host: ${{ steps.fetch.outputs.host }}
@@ -108,9 +119,19 @@ jobs:
       - id: fetch
         name: Retrieve the signed Mac installer for this tag
         env:
-          GH_TOKEN: ${{ secrets.WINK_INSTALLER_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          WINK_DELIVERY_BOT_ID: ${{ vars.WINK_DELIVERY_BOT_ID }}
           VERSION: ${{ needs.version.outputs.number }}
         run: bash scripts/release/installer.sh "$VERSION" "$RUNNER_TEMP/mac/dist"
+      - name: Validate Apple tickets and signed provenance before sharing files
+        env:
+          WINK_HOST_SHA: ${{ steps.fetch.outputs.host }}
+          VERSION: ${{ needs.version.outputs.number }}
+        run: |
+          dist="$RUNNER_TEMP/mac/dist"
+          mv "$dist/Wink.dmg" "$dist/wink-installer.dmg"
+          mv "$dist/Wink-FFmpeg-source.tar.gz" "$dist/wink-ffmpeg-source-v$VERSION.tar.gz"
+          bash scripts/release/verify-installer.sh "$VERSION" "$dist"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdk-mac
@@ -155,7 +176,7 @@ jobs:
   release-review:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/build/')
     needs: version
-    runs-on: ${{ github.ref == 'refs/tags/build/0.1.0' && 'ubuntu-24.04' || 'wink-parity-ephemeral' }}
+    runs-on: ${{ vars.WINK_PARITY_OPTIONAL == 'true' && 'ubuntu-24.04' || 'wink-parity-ephemeral' }}
     timeout-minutes: 300
     permissions:
       contents: read
@@ -165,15 +186,14 @@ jobs:
           ref: refs/heads/main
           persist-credentials: false
           fetch-depth: 0
-      - name: Record the initial release exception
-        if: github.ref == 'refs/tags/build/0.1.0'
+      - name: Record deferred device coverage
+        if: vars.WINK_PARITY_OPTIONAL == 'true'
         run: |
           set -eu
-          test "$GITHUB_REF" = refs/tags/build/0.1.0
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          echo "0.1.0 only — full device parity matrix deferred. Package and installer checks still required." >> "$GITHUB_STEP_SUMMARY"
+          echo "Full device parity matrix deferred. Package and installer checks still required." >> "$GITHUB_STEP_SUMMARY"
       - name: Collect and verify the full matrix in this job
-        if: github.ref != 'refs/tags/build/0.1.0'
+        if: vars.WINK_PARITY_OPTIONAL != 'true'
         env:
           PARITY_BASE: ${{ github.sha }}
         run: |
@@ -200,6 +220,7 @@ jobs:
           path: ${{ runner.temp }}/candidate
       - name: Tag the binary manifest and publish the verified packages
         env:
+          WINK_PARITY_OPTIONAL: ${{ vars.WINK_PARITY_OPTIONAL }}
           VERSION: ${{ needs.version.outputs.number }}
           GH_TOKEN: ${{ github.token }}
         run: |

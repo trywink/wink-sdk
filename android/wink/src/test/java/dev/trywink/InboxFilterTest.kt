@@ -4,6 +4,55 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class InboxFilterTest {
+    @Test fun restingShowsConfirmedHopsWithoutGrantingLiveActions() {
+        val old = ConnectionInfo("a", "d", false, false, false, false, "", resting = true, checkedAt = 10L)
+        assertEquals("Online", old.cloudLabel)
+        assertTrue(old.pathDescription().contains("Last connection · "))
+        assertFalse(old.online || old.canTest || old.ready)
+        assertNull(old.liveRemaining(11L))
+        val live = ConnectionInfo("a", "d", true, false, false, false, "", checkedAt = 10L)
+        assertEquals(180_000L, live.liveRemaining(10L))
+        assertEquals(1L, live.liveRemaining(180_009L))
+    }
+
+    @Test fun visualHistoryIsScopedToTheBindingAndNeverGrantsLiveCapabilities() {
+        var record: ByteArray? = null
+        val journal = object : PairingJournal {
+            override fun read() = record
+            override fun create(data: ByteArray) { assertNull(record); record = data }
+            override fun update(data: ByteArray) { assertNotNull(record); record = data }
+        }
+        fun restore(channel: String = "a", device: String = "d") =
+            ConnectionHistory(channel, device) { journal }
+        val host = HostPresence(true).hear(HostPresence.Attendance(10L, 10L, true, false, null))
+        restore().remember(host, 10L)
+        val restored = restore()
+        assertEquals(LastHost.READY, restored.last)
+        assertEquals(10L, restored.at)
+        assertNull(restore(channel = "b").last)
+        assertNull(restore(device = "new").last)
+        val old = ConnectionInfo("a", "d", false, false, false, true, "", resting = true,
+            checkedAt = restored.at, lastHost = restored.last)
+        assertTrue(old.showsCloud && old.showsComputer && old.showsAgent)
+        assertFalse(old.online || old.verified || old.canTest || old.ready)
+        assertEquals("Ready", old.agentLabel)
+        val fresh = ConnectionInfo("a", "d", true, false, false, false, "", connected = false,
+            lastHost = restored.last)
+        assertFalse(fresh.showsComputer || fresh.showsAgent)
+        restored.remember(HostPresence(false), 11L)
+        assertEquals(LastHost.OFFLINE, restore().last)
+        restored.remember(HostPresence(true).hear(HostPresence.Attendance(12L, 12L, false, true, null)), 12L)
+        val echo = ConnectionInfo("a", "d", true, true, true, true, "", resting = true,
+            checkedAt = restore().at, lastHost = restore().last)
+        assertEquals("Echo · no AI", echo.agentLabel)
+        assertFalse(echo.canTest || echo.online || echo.echo)
+        record = byteArrayOf(1)
+        assertNull(restore().last)
+        val unavailable = ConnectionHistory("a", "d") { error("Unavailable") }
+        unavailable.remember(host, 20L)
+        assertEquals(LastHost.READY, unavailable.last)
+    }
+
     @Test fun inboxTabsReserveLongLabelsBeforeSharingTheRest() {
         assertArrayEquals(intArrayOf(95, 94, 113), inboxTabWidths(302, intArrayOf(60, 92, 113)))
         assertArrayEquals(intArrayOf(113, 94, 95), inboxTabWidths(302, intArrayOf(113, 92, 60)))

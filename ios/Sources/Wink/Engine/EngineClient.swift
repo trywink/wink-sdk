@@ -888,7 +888,7 @@ private final class EngineClient {
         }
     }
 
-    private func showInboxNotice() {
+    private func showInboxNotice(resting: Bool) {
         let pair: WinkConnectionStatus.Pair
         if courier.pairing == .revoked {
             pair = .revoked
@@ -903,7 +903,7 @@ private final class EngineClient {
             pair: pair,
             light: courier.shownLight(),
             outdated: courier.link?.outdated == true,
-            resting: courier.resting,
+            resting: resting,
             checked: courier.knownPanel?.checked
         )
         switch notice {
@@ -926,14 +926,16 @@ private final class EngineClient {
     }
 
     func showPanel() {
-        showInboxNotice()
+        let resting = courier.resting || courier.link == nil
+        showInboxNotice(resting: resting)
         if !courier.testingConnection { panelEvent("echo", operation == nil && offersEcho ? "available" : "unavailable") }
         let limits = RelayPolicy.$current.withValue(nil) { SessionPolicy.display }
         panelEvent("policy", "text", nil, String(limits.textCharacters) + "/" + String(limits.textBytes))
-        let activity = courier.resting || courier.link == nil ? "resting" : courier.link?.reached == true ? "live" : "checking"
+        let activity = resting ? "resting" : courier.link?.reached == true ? "live" : "checking"
         panelEvent("activity", activity)
         let light: String
-        switch courier.shownLight() {
+        // Only a light confirmed for this device can survive an idle period.
+        switch resting ? (courier.knownLight ?? .checking) : courier.shownLight() {
         case .checking: light = "checking"
         case .red: light = "red"
         case .orange: light = "orange"
@@ -942,9 +944,10 @@ private final class EngineClient {
         case .green: light = "green"
         case .echo: light = "echo"
         }
-        let agent = courier.heldLight()?.agent ?? courier.host.attendance?.agent ?? ""
+        let held = courier.heldLight()
+        let agent = held?.agent ?? (resting ? nil : courier.host.attendance?.agent) ?? ""
         panelEvent("light", light, courier.knownPanel?.checked, agent)
-        let signed = courier.host.attendance?.heard ?? (courier.heldLight() == nil ? nil : courier.knownPanel?.signed)
+        let signed = (resting ? nil : courier.host.attendance?.heard) ?? (held == nil ? nil : courier.knownPanel?.signed)
         panelEvent("signal", "signed", signed)
         if let link = courier.link {
             if link.reached { panelEvent("compatibility", "supported") } else if link.outdated { panelEvent("compatibility", "outdated") }
@@ -971,10 +974,12 @@ private final class EngineClient {
     // A cancellation can still be in the outbox when a new client opens the same profile.
     private func cancellationTargets(in ids: [String]) -> Set<String> {
         let record = courier.record
-        return Set(ids.compactMap { key in
-            guard let item = record.instruction(key), item.kind == .cancellation else { return nil }
-            return item.refersTo
-        })
+        return Set(
+            ids.compactMap { key in
+                guard let item = record.instruction(key), item.kind == .cancellation else { return nil }
+                return item.refersTo
+            }
+        )
     }
 
     func snapshot() {
@@ -1154,7 +1159,10 @@ private final class EngineClient {
             guard entry.kind == .reply || entry.kind == .step || entry.kind == .note else { continue }
             let key = entry.about ?? entry.thread
             let state = entry.kind == .reply ? "done" : "progress"
-            if state == "progress" && (states[key] == "done" || states[key] == "failed" || states[key] == "cancelled" || replies[key]?.hasPrefix("done") == true) {
+            if state == "progress"
+                && (states[key] == "done" || states[key] == "failed" || states[key] == "cancelled"
+                    || replies[key]?.hasPrefix("done") == true)
+            {
                 continue
             }
             if replies[key] != state + entry.text {

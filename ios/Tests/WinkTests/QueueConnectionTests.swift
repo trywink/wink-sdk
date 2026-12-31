@@ -138,7 +138,12 @@ struct QueueConnectionTests {
         let named = Wink.cloudAddress
         defer { Wink.cloudAddress = named }
         Wink.cloudAddress = ""
+        let last = InboxNotice.lastConnection(Date(timeIntervalSince1970: 1_800_000_000))
+        let resting = QueueConnection(light: light, isCompact: false, quota: nil, lastCheck: last)
+        #expect(resting.isResting)
+        #expect(resting.spoken.hasPrefix(last.text))
         let said = QueueConnection(light: light, isCompact: false, quota: nil).spoken
+        #expect(resting.spoken.hasSuffix(said))
         #expect(said == "This device ↔ Wink Cloud, \(relay). Computer, \(computer). Agent, \(agent).")
     }
 

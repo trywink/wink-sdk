@@ -1,10 +1,16 @@
 # Wink protocol
 
-What your app or page, Wink Cloud and your computer say to each other: what travels, what Wink Cloud can see, and which states, limits and errors there are.
+When you send a task, the SDK encrypts it and Wink Cloud delivers it to your computer.
+This guide follows the task from your app or web page to your agent and back.
 
-To add Wink to a project you need none of this: follow the [installation guide](INSTALLATION.md). The exact bytes of the encryption, for whoever changes the SDK's code, are in the [sealed format](SEALED-FORMAT.md).
+To add Wink to a project, start with the [installation guide](INSTALLATION.md).
+For the exact bytes that the SDK signs and encrypts, see the [sealed format](SEALED-FORMAT.md).
 
-[Who takes part](#who-takes-part) · [What Wink Cloud can see](#what-wink-cloud-can-see) · [The messages](#the-messages) · [The light](#the-light) · [Pairing](#pairing) · [Changing or stopping a task](#changing-or-stopping-a-task) · [Limits](#limits) · [How long things wait](#how-long-things-wait) · [Errors](#errors) · [Requests](#requests) · [Compatibility](#compatibility)
+- Follow a task from [your device to your agent](#who-takes-part) and see [what Wink Cloud can read](#what-wink-cloud-can-see).
+- Look up [messages](#the-messages), [attachments](#attachments) and [receipts](#receipt).
+- Check [pairing](#pairing), [the status light](#the-light) or [how to change or stop a task](#changing-or-stopping-a-task).
+- Check [limits](#limits) and [how long things wait](#how-long-things-wait).
+- Look up [errors](#errors), [requests](#requests) and [compatibility rules](#compatibility).
 
 ## Who takes part
 
@@ -12,47 +18,70 @@ To add Wink to a project you need none of this: follow the [installation guide](
  Wink in your app  ◀── HTTPS / WSS ──▶  Wink Cloud  ◀── HTTPS / WSS ──▶  Wink on your computer  ◀──▶  your agent
 ```
 
-| | What it does | What it keeps |
+| Who | What it does | What it keeps |
 |---|---|---|
-| **Wink**, the SDK | Captures, encrypts and sends each task, and shows what comes back | Its own keys, and the conversations of that device |
-| **Wink Cloud** | Carries the messages from one side to the other | Encrypted messages, until they are delivered |
-| **Wink on your computer** | Opens each task, starts your agent and sends back what it says | The keys of the channel. It decides which devices belong to it |
+| **Wink SDK** in your app or page | Captures, encrypts and sends tasks. Shows the replies | Its own keys and the conversations on this device |
+| **Wink Cloud** | Delivers messages in both directions | Encrypted messages until delivery |
+| **Wink on your computer** | Opens tasks, starts your agent and sends back its replies. Decides which devices can join the channel | The channel's keys |
 
-Both sides connect out, so nobody opens a port. The code calls Wink Cloud the *relay* and the computer the *host*.
+The device and computer both connect out over HTTPS and secure WebSockets (WSS).
+You don't need to open an inbound port. The code calls Wink Cloud the *relay* and the computer the *host*.
 
-A **channel** joins a project on the computer with the devices paired with it. A **device** is one installation of an app, or one web project in a browser. Each has its own keys and sees only its own conversations.
+A **channel** connects a project on your computer to its paired devices.
+A **device** is one installation of an app or one web project in a browser.
+Each device has its own keys and sees only its own conversations.
 
-The life of a task:
+### What happens when you send a task
 
-1. Wink writes it as a small JSON document, encrypts it with its files and sends it.
-2. Wink Cloud checks who sends it, its size and the quota, and hands it to the computer, at once or when it connects.
-3. The computer opens it and answers `received`, and `working` when an agent takes it.
-4. The agent's steps, notes and questions arrive as it says them. The person can reply, correct or cancel from the same screen.
-5. It ends `done`, with the agent's reply, or `failed`, with the reason.
+1. The SDK writes the task as a small JSON document, encrypts the document and its files, and sends them.
+2. Wink Cloud checks the sender, size and quota. It delivers the task immediately or when the computer connects.
+3. The computer opens the task and sends a [receipt](#receipt) marked `received`. When an agent starts, it sends `working`.
+4. You see the agent's steps, notes and questions as they arrive. You can reply, correct the task or cancel it on the same screen.
+5. The final receipt shows `done` with the agent's reply or `failed` with the reason.
 
 ## What Wink Cloud can see
 
-Only the device and the computer have the keys. Wink Cloud handles closed envelopes.
+Only your device and computer have the keys to open a message. Wink Cloud can read the details it needs to deliver it.
 
-| It can see | It can never see |
+| About | Visible to Wink Cloud |
 |---|---|
-| Who sends each message, to whom, when, of which kind and how big | The text of a task or of a reply |
-| Which task a message follows, and whether a task was received or has finished | Screenshots, recordings and voice notes |
-| Of each file, its size, whether it is an image, a video or audio, and how long it lasts | File names, the page's title, path and query, and the details of the app |
-| Of the account, the GitHub user, the plan, what it has used, and its computers, channels and devices with the names given to them | The agent's name, its steps and its questions |
-| Of each connection, its IP address, when it opens, the version of the SDK and, on the web, the browser and the site's origin, such as `https://staging.example.com` | |
+| Messages | Sender, recipient, time, kind and size |
+| Tasks | Which task a message follows and whether a task was received or has finished |
+| Files | Size, type (image, video or audio) and duration |
+| Accounts | GitHub user, plan, usage, computers, channels and devices, including their names |
+| Connections | IP address, connection time and SDK version. On the web, the browser and the site's origin, such as `https://staging.example.com` |
 
-If it failed, or if somebody broke into it, Wink Cloud could delay, lose or withhold messages, hand them over in another order, hand over a task that had been withdrawn, unpair a device, or say that the computer is connected when it is not. It cannot read a message, change it, make one up or pass off an old one as new. Nor can it add a device to a channel, because only the computer signs devices in. To stand between the two while they pair, it would have to guess the number that both screens show: one chance in a hundred million.
+A new channel takes its name from the project's folder. Wink Cloud can read that name.
 
-A channel starts with the name of its project's folder, and Wink Cloud can read it. Keys do not change while a pairing lasts: whoever got the keys of the computer or of a device could also read what was sent to it before, if they had kept the encrypted messages.
+**Wink Cloud cannot see** the text of tasks and replies, screenshots, recordings, voice notes or file names.
+It cannot see the page title, path or query, the app details, or the agent's name, steps or questions.
+
+### If Wink Cloud fails or someone gains access to it
+
+Wink Cloud could delay, lose, withhold or reorder messages. It could also deliver a withdrawn task,
+unpair a device or report that an offline computer is connected.
+
+It cannot read, change or invent a message or present an old one as new.
+Only your computer can approve a device for a channel. To impersonate either side during
+[pairing](#pairing), Wink Cloud would have to guess the number on both screens. The odds are one in a hundred million.
+
+The keys stay the same for the life of a pairing. Anyone who obtains a device's or computer's keys
+and has saved earlier encrypted messages sent to it could also read those messages.
 
 ## The messages
 
-There are four documents. Wink sends instructions, and the computer sends receipts, conversation entries and its presence. All are JSON, with times in ISO 8601 and UTC.
+The SDK and computer exchange four kinds of JSON document. All four use ISO 8601 times in UTC.
+
+| Document | Sender | Purpose |
+|---|---|---|
+| [Instruction](#instruction) | Device | Send a task or follow up on one |
+| [Receipt](#receipt) | Computer | Report progress or the outcome |
+| [Conversation entry](#conversation) | Computer | Show a step, note, question or activity outside the app |
+| [Presence](#presence) | Computer | Say whether an agent can start and what the computer can handle |
 
 ### Instruction
 
-A task, or something that follows one.
+An instruction can start a task, reply in a conversation, correct a task or cancel it.
 
 ```json
 {
@@ -68,264 +97,326 @@ A task, or something that follows one.
 }
 ```
 
-| Field | |
+Every instruction includes `protocol`, `id`, `createdAt` and `text`.
+The ID combines the UTC time and four hexadecimal digits (`YYYYMMDDTHHMMSSZ-xxxx`), so IDs sort by time.
+The `text` field can be empty when an attachment contains the whole request.
+
+| Field | Meaning |
 |---|---|
-| `protocol`, `id`, `createdAt`, `text` | Always there. The id is `YYYYMMDDTHHMMSSZ-xxxx`, the time in UTC and four hexadecimal digits, so ids sort by time. `text` may be empty when an attachment says it all |
-| `kind` | `instruction`, the default, `message` (a reply in a conversation), `correction` or `cancellation` |
-| `refersTo` | The task that a correction or a cancellation is about |
-| `thread`, `answers`, `option` | On a message: the task that started the conversation, the question it answers, and which of its options was tapped, from 0. `text` is then that option's label |
-| `attachments` | The [files](#attachments) that come with it |
-| `app`, `device` | Where it comes from. On the web, `bundleId` is `web:<host>`, and the app's `version` and the device's `model` are `web` |
-| `view` | The screen or the viewport, in points: `width`, `height` and `scale`, and on the web also `scrollX`, `scrollY`, `colorScheme` and `url`. `zone` is the area the person marked, `{x, y, width, height}` from the top left. Without it, it is all of it |
-| `recording` | `kind` (`screen` or `page`), `duration` in seconds, and its `zone` |
-| `metadata` | What the [app](SwiftUI.md#share-screen-context) or the [page](WEB.md#what-is-on-screen) passes to `Wink.screen`, as strings. Wink carries it untouched |
-| `retryOf`, `inReplyTo` | The failed task that this one repeats, or the one whose reply it answers |
+| `kind` | `instruction` by default, `message` for a reply in a conversation, `correction` or `cancellation` |
+| `refersTo` | The task to correct or cancel |
+| `thread` | The task that started the conversation a message belongs to |
+| `answers` | The question the message answers |
+| `option` | The index of the selected option, starting at 0. In this case `text` holds the option's label |
+| `retryOf` | The failed task this instruction repeats |
+| `inReplyTo` | The task whose reply this instruction answers |
+| `attachments` | The [files](#attachments) sent with the instruction |
+| `app`, `device` | Where the instruction came from. On the web, `bundleId` is `web:<host>`. Both the app's `version` and the device's `model` are `web` |
+| `view` | The screen or viewport size in points (`width`, `height`) and `scale`. A web page also includes `scrollX`, `scrollY`, `colorScheme` and `url` |
+| `recording` | The `kind` (`screen` or `page`), `duration` in seconds and `zone` |
+| `metadata` | The strings the [app](SwiftUI.md#share-screen-context) or [page](WEB.md#what-is-on-screen) passes to `Wink.screen`. Wink sends them unchanged |
+
+In `view`, the `zone` field describes the area you marked as `{x, y, width, height}`, measured from the top left.
+If you leave it out, the area covers the whole screen or viewport.
 
 ### Attachments
 
-Only what Wink captures travels, nothing else.
+Wink sends only the files it captures.
 
-| What | Files |
+| Capture | Files sent |
 |---|---|
-| A capture in an app | `capture.png`, with the strokes on it, already cut to the area |
-| A capture of a page | `page.html`, a copy of the page as it was, and `strokes.svg`, the strokes over it. The computer makes the picture |
-| A recording of the screen | `video.mp4` or `video.webm`, with the strokes on it. If `recording` has a `zone`, the computer cuts it |
-| A recording of a page, on phones | `timeline.json`, and the page at each change: `frame-0001.html` and so on. The computer makes the video |
-| A voice note, or the voice of a page recording | `voice.m4a`, `voice.webm` or `voice.ogg`, as it was recorded |
+| App screenshot | `capture.png` with your strokes, already cropped to the marked area |
+| Web page | `page.html` as the page appeared and `strokes.svg` with your strokes. The computer renders the image |
+| Screen recording | `video.mp4` or `video.webm` with your strokes. The computer crops it if `recording` includes a `zone` |
+| Page recording on a phone | `timeline.json` and a copy of the page at each change, starting with `frame-0001.html`. The computer creates the video |
+| Voice note or audio from a page recording | `voice.m4a`, `voice.webm` or `voice.ogg` in its original format |
 
-The copy of a page has no scripts, comments, passwords or hidden values. Styles, images and fonts of a local address go inside it while they fit. Public ones stay as links, which the computer asks for when it draws the page.
+The page copy excludes scripts, comments, passwords and hidden values.
+Wink embeds local styles, images and fonts when they fit. It leaves links to public resources
+so the computer can fetch them when it renders the page.
 
-Each file is encrypted with a key of its own, which travels inside the message, in the attachment's [`file`](SEALED-FORMAT.md#attachments).
+Each file has its own encryption key. The key travels inside the message in the attachment's
+[`file` object](SEALED-FORMAT.md#attachments).
 
 ### Receipt
 
-How a task or a message is going.
+The computer sends a receipt to report the state of a task or message.
 
 ```json
 { "id": "20261204T115839Z-3f2a", "state": "done", "at": "2026-12-04T12:03:10Z", "by": "My agent",
   "reply": "Totals added under each column." }
 ```
 
-| `state` | Means | Comes with |
+| `state` | Meaning | Additional fields |
 |---|---|---|
-| `received` | It is on the computer | |
-| `working` | An agent is on it | `step`, if it says what it is doing |
-| `done` | The agent has finished | `reply`, its answer, and `title`, a short name for the task. Both are optional |
-| `failed` | It could not be done | `reason`, and perhaps `code` and `detail` |
+| `received` | The task or message reached the computer | |
+| `working` | An agent has started | `step` if the agent describes what it's doing |
+| `done` | The agent finished | `reply` for the answer and `title` for a short task name. Both are optional |
+| `failed` | The agent couldn't complete the work | `reason` and optionally `code` and `detail` |
 
-Each state includes the ones before it, and a task never goes back: a late `received` changes nothing after `working`. `done` and `failed` are the end, and the last of them to arrive counts. A text measures at most 16,384 bytes, and a title 64 characters on one line.
+Each state implies the earlier states. A late `received` cannot move a task back from `working`.
+Both `done` and `failed` are final. If both arrive, the last one wins.
+Text can be up to 16,384 bytes. A title fits on one line and can be up to 64 characters.
 
-When it is the computer that says no, `code` lets Wink say it in the person's language. Without a code, or with one it does not know, Wink shows `reason`, which the computer writes in English.
+#### Why a task failed
+
+Wink uses `code` to explain a failure in your language. If the code is missing or unknown,
+Wink shows the English `reason` from the computer. For errors from Wink Cloud, see [Errors](#errors).
 
 | `code` | What happened |
 |---|---|
-| `text_too_long`, `attachment_too_large`, `recording_too_long` | It is over a limit of the plan |
-| `attachment_invalid`, `attachment_unreadable` | An attachment is not what it says, or could not be opened |
-| `conversation_unknown` | What it follows is gone, or belongs to another device |
+| `text_too_long`, `attachment_too_large`, `recording_too_long` | The text, file size or recording duration exceeds a plan limit |
+| `attachment_invalid`, `attachment_unreadable` | An attachment differs from its description or couldn't be opened |
+| `conversation_unknown` | The original conversation is gone or belongs to another device |
 | `host_outdated` | Wink on the computer is older than the app |
-| `task_damaged`, `task_unreadable` | The task arrived broken, or could not be read |
-| `cancelled` | The person cancelled it. `detail` is the branch with its work, when it is kept |
-| `agent_stopped`, `host_stopped` | The agent ended without finishing, or Wink was stopped on the computer. `detail` is the agent's log |
-| `agent_interrupted` | Wink restarted on the computer while the agent worked |
+| `task_damaged`, `task_unreadable` | The task arrived damaged or couldn't be read |
+| `cancelled` | You cancelled the task. If the computer kept the work, `detail` names the branch |
+| `agent_stopped`, `host_stopped` | The agent stopped before finishing or someone stopped Wink on the computer. `detail` contains the agent's log |
+| `agent_interrupted` | Wink restarted on the computer while the agent was working |
 
 ### Conversation
 
-What the agent says before the end, one entry at a time.
+The computer sends entries as the agent works. Here the agent asks a question with two possible answers.
 
 ```json
 { "id": "20261206T193512Z-a1b2", "thread": "20261206T193320Z-9443", "at": "2026-12-06T19:35:12Z", "by": "My agent",
   "kind": "question", "text": "When should it open?", "options": ["Only the first time", "Always"] }
 ```
 
-`thread` is the task that started the conversation.
+Wink displays the conversation in time order. The `thread` field identifies the task that started it.
+For a message sent from the app, the answer arrives in a [receipt](#receipt).
 
-| `kind` | |
+| `kind` | What you see |
 |---|---|
-| `step` | What it is doing now. It counts as `working` for the task or the message in `about` |
-| `note` | Something it tells the person |
-| `question` | It waits for an answer. `options` has up to 8 labels to tap. With `multiple` the person can choose several, which come back in one message, joined by commas. `header` is a tag of up to 12 characters. The person can always write instead |
-| `task`, `message` | What the person sent from outside the app, for example from a terminal. `by` says who, `about` has its id, and `attachments` the names of its files, which stay on the computer |
-| `reply`, `reason` | How a message sent from outside the app ended, done or failed. `about` has its id |
+| `step` | What the agent is doing. This counts as `working` for the task or message in `about` |
+| `note` | An update from the agent |
+| `question` | A question the agent is waiting for you to answer |
+| `task`, `message` | Something sent outside the app, for example from a terminal. `by` identifies the sender, `about` gives the ID and `attachments` lists file names. The files stay on the computer |
+| `reply`, `reason` | Success or failure of a message sent outside the app. `about` gives its ID |
 
-What the agent says can have Markdown, here and in the `note`, the `reason` and the `step` of a receipt: bold, italic, struck, code, titles, lists, quotes, tables and links of http and https. HTML is shown as text, and a picture as a link. `ui/markdown.json` has how every SDK reads it.
+**Answering a question.** A question can have a `header` of up to 12 characters and up to 8 labels in `options`.
+With `multiple` you can choose several labels. Wink sends them in one message, separated by commas.
+You can always type your own answer. A question closes when you answer it or write anything else in that conversation.
 
-A question stays open until a message answers it, or until the person writes anything else in that conversation. The answer to what the app sent is not an entry: it comes in the receipt. A conversation is drawn in order of time.
+**Formatting.** Agent entries and the `note`, `reason` and `step` fields of a receipt support Markdown.
+You can use bold, italics, strikethrough, code, headings, lists, quotes, tables and HTTP or HTTPS links.
+Wink displays HTML as text and images as links. All SDKs follow [`ui/markdown.json`](../ui/markdown.json).
 
 ### Presence
 
-Whether somebody is there to take a task. The computer sends it when it changes, each time that it connects, and on demand when a device returns. It counts while the computer stays connected, for 24 hours at most from when it arrives.
+Presence tells the device whether an agent can take a task.
+The computer sends it when it connects, when availability changes and on request when a device returns.
+It stays valid while the computer remains connected, for up to 24 hours after delivery.
 
 ```json
 { "at": "2026-12-16T10:15:30Z", "agent": "My agent", "attended": false, "reason": "The agent is busy.",
   "handles": { "captures": true, "recordings": true, "voice": true } }
 ```
 
-`attended` says whether an agent can start now, and `reason` why not. `handles` says what the computer can take. Only the microphone waits for it: drawing, captures and recordings are always there.
+- `attended` says whether an agent can start now. If it can't, `reason` explains why.
+- `handles` lists the kinds of input the computer accepts. Only the microphone waits for this information.
+  You can always draw, capture the screen and make recordings.
 
 ## The light
 
-With no task pending, a paired device opens the Inbox and Connections from local storage.
-It shows the time of the last check and keeps the indicators dim. A new task, a pending delivery
-or a manual check can reach Wink Cloud. The SDK sends no pings.
+You can write and send a task whatever colour the light shows. The colour tells you where the task may have to wait.
 
-| Colour | Means |
+| Colour | Meaning |
 |---|---|
-| Red | Wink could not reach Wink Cloud |
-| Orange | It does, but the computer is not connected |
-| Yellow | The computer is connected, but no agent can take a task, or it has not said so yet |
+| Red | The device couldn't reach Wink Cloud |
+| Orange | The device reached Wink Cloud, but the computer is offline |
+| Yellow | The computer is connected. No agent is available or the computer hasn't reported availability yet |
 | Green | An agent can take a task |
 
-You can write and send under any colour. What cannot leave the device waits there, and what the computer cannot take yet waits in Wink Cloud.
+If the device can't send a task, it keeps it locally. If the computer can't take it yet, Wink Cloud holds it.
+
+With no tasks pending, a paired device opens the Inbox and Connections from local storage.
+It shows the time of the last check and keeps the indicators dim. A new task, a pending delivery
+or a [manual check](SEALED-FORMAT.md#checking-a-quiet-device) can contact Wink Cloud. The SDK sends no pings.
 
 ## Pairing
 
-1. The computer shows six digits, good for three minutes and for one device.
-2. The person enters them in the app or the page.
-3. Both screens show the same number of eight digits. The person compares them and confirms on both.
-4. The computer hands over its invitation, encrypted, and signs the device in.
+1. On your computer, get a six-digit code. It works for one device and lasts three minutes.
+2. Enter the code in your app or web page.
+3. Compare the eight-digit numbers on both screens. **Cancel if they differ.** If they match, confirm on both screens.
+4. The computer sends an encrypted invitation and approves the device.
 
-The six digits only find the computer. The number proves that nobody stands between the two: if it is different, cancel. From then on the device accepts messages from that computer alone. Its keys never leave it, so another address, port or browser profile is another device.
+The six digits locate the computer. Comparing the eight digits verifies that nobody has come between the two devices.
+Once paired, the device accepts messages only from that computer. Its keys stay on the device.
+On the web, a different address, port or browser profile counts as a separate device.
 
-Each step is in the [sealed format](SEALED-FORMAT.md#pairing).
+See [pairing in the sealed format](SEALED-FORMAT.md#pairing) for each request and response.
 
 ## Changing or stopping a task
 
-While a task waits in Wink Cloud, Wink can replace it or withdraw it. A withdrawn task never reaches the computer, and the messages that followed it go with it.
+**Before delivery**, Wink can replace or withdraw a task waiting in Wink Cloud.
+Withdrawing it removes the task and its follow-up messages before they reach the computer.
 
-Once the computer has it, Wink sends a `correction` or a `cancellation` that follows it. A cancellation stops the agent at once: the task ends `failed` with the code `cancelled`, and the cancellation itself ends `done`. Writing in the conversation afterwards takes the task up again.
+**After delivery**, Wink sends a `correction` or `cancellation` linked to the task.
+Cancelling stops the agent immediately. The task ends as `failed` with code `cancelled`,
+and the cancellation itself ends as `done`. Write in the conversation again to resume the task.
 
-After a cut, Wink sends the same encrypted bytes again until Wink Cloud answers, and the computer drops what it already has. So a task is never done twice. When Wink cannot know whether one arrived, it says so and does not send it again by itself.
+**If the connection drops**, Wink resends the same encrypted bytes until Wink Cloud replies.
+The computer ignores duplicates, so the task runs only once.
+If Wink can't determine whether a task arrived, it tells you and stops automatic retries.
+See [how retries work](SEALED-FORMAT.md#after-an-answer-that-never-came).
 
 ## Limits
 
-Only Wink Cloud sets them. They depend on the account's plan and can change without a new version of the SDK, so Wink always shows the ones in force.
+Wink Cloud sets the limits for each plan. They can change without an SDK update.
+Wink shows the current limits.
 
 ### What a message may measure
 
-Each session brings them in `policy`:
+Each session includes the current size and duration limits in `policy`.
 
-| Field | Limits |
+| Field | What it limits |
 |---|---|
-| `textCharacters`, `textBytes` | The text, in characters as a person counts them and in bytes of UTF-8 |
-| `textWireBytes` | A message without files, once encrypted |
-| `video`, `audio`, `screenshot` | All the files of that type in a message, once encrypted, plus the message itself, in bytes |
-| `videoSeconds`, `audioSeconds` | How long a recording or a voice note lasts |
+| `textCharacters`, `textBytes` | Text length in user-perceived characters and UTF-8 bytes |
+| `textWireBytes` | Size of an encrypted message without files |
+| `video`, `audio`, `screenshot` | Combined size in bytes of all encrypted files of that type in a message, plus the message itself |
+| `videoSeconds`, `audioSeconds` | Duration of a recording or voice note |
 
-Wink stops a recording at its limit and checks the rest before it sends. Until its first session it uses the numbers it was built with.
+Wink stops a recording at its limit and checks the other limits before sending.
+Until the first session, the SDK uses its built-in limits.
 
-A message carries at most 32 files, a device has at most 20 tasks open at once, and the plan says how many devices a channel takes.
+Each message can carry up to 32 files. Each device can have up to 20 tasks open at once.
+The plan determines how many devices can join a channel.
 
 ### How many messages
 
-The free plan has a weekly quota for the whole account. `GET /usage` says what is left, or `404 unknown` on a plan without one:
+The free plan has a weekly quota shared by the whole account. `GET /usage` returns the current balance.
+On a plan without a weekly quota it returns `404 unknown`.
 
 ```json
 { "media": 12, "mediaLimit": 100, "messages": 40, "limit": 200, "resetAt": 1798021500000 }
 ```
 
-A message with attachments counts once in `media`, whatever it carries, and one of text alone in `messages`. The first ten messages of text alone that follow an open task are free. Withdrawing a task gives nothing back.
+- A message with attachments counts once toward `media`, regardless of the number or type of files.
+- A text-only message counts toward `messages`. The first ten text-only follow-ups to an open task are free.
+- Withdrawing a task doesn't restore quota.
 
-When something runs out, Wink Cloud answers `429 over_cap`, with `cap` and the time when it opens again, `retryAt`. Wink keeps the message and sends it then.
+When you reach a limit, Wink Cloud returns `429 over_cap`. The `cap` field identifies the limit.
+When there's a `retryAt` time, Wink keeps the message and sends it then.
 
-| `cap` | What ran out |
+| `cap` | What happens |
 |---|---|
-| `weekly_media`, `weekly_text` | The week's messages, with attachments or of text alone. One does not stop the other |
-| `day`, `month`, `recordings` | The messages of the day or the month, or the recordings, on a plan that counts them so. `day` is also the answer to everything once an account has asked for all it may in a day |
-| `service_media`, `service_tasks` | Wink Cloud has paused new attachments, or new tasks, for everybody. Open tasks go on |
-| `space` | The files that wait for the computer fill the account's room. It has no `retryAt`: it opens when the computer takes one |
+| `weekly_media`, `weekly_text` | You've used the weekly quota for messages with attachments or text alone. The other quota is independent |
+| `day`, `month`, `recordings` | The plan limits daily messages, monthly messages or recordings. After the account reaches its daily request limit, all requests return `day` |
+| `service_media`, `service_tasks` | Wink Cloud has paused new attachments or new tasks for everyone. Open tasks continue |
+| `space` | Files waiting for the computer have filled the account's storage. There's no `retryAt`. Space opens when the computer collects a file |
 
-Wink treats any other `cap` the same way: it opens at `retryAt`.
+For any other `cap`, Wink retries at `retryAt`.
+See [tasks and follow-ups](SEALED-FORMAT.md#tasks-and-follow-ups) for the exact counting rules.
 
 ## How long things wait
 
-- **A message** leaves Wink Cloud as soon as it is delivered, and its files as soon as the computer has downloaded them. If nobody collects them, they go after 24 hours on the free plan, and after 7 days on the paid one and during the beta. Wink shows the task as expired.
-- **The id of a delivered task**, with a hash and nothing of its content, stays until that same time, to recognise a repeat.
-- **A pairing** that the computer does not finish lapses after 24 hours.
-- **A session** lasts a day, and Wink signs in again when it needs another.
+Wink Cloud removes each message on delivery and each file once the computer downloads it.
+If a task expires before delivery, Wink shows it as expired.
+
+| Item | How long it stays |
+|---|---|
+| Undelivered messages and files | 24 hours on the free plan, 7 days on a paid plan or during the beta |
+| Delivered task ID and hash | Until the same expiry time, to recognise duplicates. Wink Cloud keeps none of the task content |
+| Pairing awaiting the computer's approval | 24 hours |
+| Session | One day. Wink signs in again when it needs another session |
 
 ## Errors
 
-A refusal always has this form. Programs read `error`. `message` is for people and may be missing. Some also bring `cap`, `retryAt`, `now`, `max` or `oldest`, with times in milliseconds since 1970.
+Use `error` in code. The optional `message` field is for people.
+A refusal may also include `cap`, `retryAt`, `now`, `max` or `oldest`.
+Times here are in milliseconds since 1970.
 
 ```json
 { "error": "over_cap", "message": "…", "cap": "weekly_media", "retryAt": 1798021500000 }
 ```
 
-A `5xx`, or no answer at all, decides nothing: Wink sends the same again, waiting longer each time.
+A `5xx` response or no response leaves the outcome unknown.
+Wink repeats the same request and waits longer after each attempt.
 
-**About a message**
-
-| `error` | Status | What happened | What Wink does |
-|---|---|---|---|
-| `too_large` | 413 | The message is too long | Says so |
-| `file_too_large`, `media_too_long` | 413 | An attachment is over the limit in `max` | Says so |
-| `invalid_media`, `bad_file` | 400 | An attachment is not what was declared, or its upload is gone | Uploads it again once, or says so |
-| `too_many_open` | 429 | The device has 20 tasks open | Waits for one to end |
-| `over_cap` | 429 | Something [ran out](#how-many-messages) | Waits until `retryAt` |
-| `file_budget` | 429 | The account has transferred too much in one day | Waits until `retryAt`, or tries later |
-| `not_waiting` | 409 | The computer already has the task | Sends a correction or a cancellation |
-| `withdrawn` | 410 | The task it follows was withdrawn | Does not send it, and nothing is counted |
-| `bad_time` | 400 | The device's clock is wrong. `now` is the right time | Sends it again under a corrected id |
-| `id_too_old` | 422 | The task was written too long ago | Sends it under a new id, if the first surely did not arrive |
-| `id_taken` | 409 | Another message has that id | Sends it under a new one |
-
-**About the connection**
+### Message errors
 
 | `error` | Status | What happened | What Wink does |
 |---|---|---|---|
-| `unauthorized`, `bad_challenge` | 401 | The session ended | Opens another |
-| `not_enrolled` | 403 | The computer has not signed the device in yet | Waits |
-| `unknown_key` | 403 | The pairing was never finished | Asks to pair again |
-| `revoked` | 403 | The device was unpaired, or the channel was removed | Asks to pair again |
-| `inactive` | 403 | The account is not active | Keeps pending work and checks for restored access on an explicit refresh |
-| `suspended` | 429 | The account is temporarily blocked | Shows the deadline and stops automatic attempts until then. An explicit refresh can check for earlier readmission |
-| `outdated` | 400 | This version of the SDK is too old. `oldest` is the first that works | Keeps what is unsent and asks to update |
-| `rate_limited`, `too_many_connections` | 429 | Too many attempts, or too many connections at once | Tries later |
-| `wrong_origin` | 401 | The address the device was given is not the server's public one | Cannot connect |
-| `https_only` | 403 | The request came over plain HTTP | Never happens: it uses HTTPS |
+| `too_large` | 413 | The message is too long | Shows the error |
+| `file_too_large`, `media_too_long` | 413 | An attachment exceeds the limit in `max` | Shows the error |
+| `invalid_media`, `bad_file` | 400 | An attachment differs from its description or its upload is gone | Uploads it again once or shows the error |
+| `too_many_open` | 429 | The device has 20 tasks open | Waits for one to finish |
+| `over_cap` | 429 | The account or service reached a [limit](#how-many-messages) | Waits until `retryAt` when given |
+| `file_budget` | 429 | The account transferred too much in one day | Waits until `retryAt` or tries later |
+| `not_waiting` | 409 | The computer already has the task | Sends a correction or cancellation |
+| `withdrawn` | 410 | The original task was withdrawn | Skips the follow-up. Nothing counts toward the quota |
+| `bad_time` | 400 | The device's clock is wrong. `now` gives the correct time | Resends with a corrected ID |
+| `id_too_old` | 422 | The task was created too long ago | Resends with a new ID only if the first attempt definitely didn't arrive |
+| `id_taken` | 409 | Another message has that ID | Resends with a new ID |
 
-**About pairing**
+### Connection errors
+
+| `error` | Status | What happened | What Wink does |
+|---|---|---|---|
+| `unauthorized`, `bad_challenge` | 401 | The session ended | Opens another session |
+| `not_enrolled` | 403 | The computer hasn't approved the device yet | Waits |
+| `unknown_key` | 403 | Pairing never finished | Asks you to pair again |
+| `revoked` | 403 | The device was unpaired or the channel was removed | Asks you to pair again |
+| `inactive` | 403 | The account is inactive | Keeps pending work. A manual refresh checks whether access has returned |
+| `suspended` | 429 | The account is temporarily blocked | Shows the deadline and pauses automatic attempts until then. A manual refresh can check for earlier access |
+| `outdated` | 400 | The SDK is too old. `oldest` is the first supported version | Keeps unsent work and asks you to update |
+| `rate_limited`, `too_many_connections` | 429 | Too many attempts or simultaneous connections | Tries later |
+| `wrong_origin` | 401 | The device's address doesn't match the server's public address | Cannot connect |
+| `https_only` | 403 | The request used plain HTTP | Wink uses HTTPS, so this doesn't occur |
+
+### Pairing errors
 
 | `error` | Status | What happened |
 |---|---|---|
-| `expired`, `used`, `cancelled` | 410 | The code or the invitation is no longer good. Ask the computer for another |
+| `expired`, `used`, `cancelled` | 410 | The code or invitation is no longer valid. Get a new one on the computer |
 | `claimed` | 409 | Another device entered that code first |
-| `other_address` | 409 | The device and the computer reach Wink Cloud by different addresses |
+| `other_address` | 409 | The device and computer use different addresses for Wink Cloud |
 | `link_conflict` | 409 | This installation is paired with another computer or channel. Unpair it there first |
-| `link_required` | 403 | The computer has not approved this device |
-| `device_exists` | 409 | It was paired already, and still is |
-| `too_many_devices` | 429 | The channel has all the devices it can take |
+| `link_required` | 403 | The computer hasn't approved this device |
+| `device_exists` | 409 | The device is still paired |
+| `too_many_devices` | 429 | The channel has reached its device limit |
 
-**The rest** mean that a request was wrong, and nobody who uses Wink should meet them:
+### Other request errors
 
-- 400: `malformed` (426 when a WebSocket was expected), `unsupported_format`, `unsupported_suite`, `wrong_channel`, `wrong_id`, `bad_recipient`, `bad_signature` (401 in a session), `bad_key`, `wrong_keys`, `bad_expiry`
-- 403: `wrong_sender`, `kind_not_allowed`, `bad_tag`, `denied`, `not_host`, `not_device`, `not_owner`, `unauthorized` (an upload address that lapsed)
-- 404: `unknown`, `unknown_channel`
-- 409: `not_pending`, `alias_changed`
-- 429: `too_many_channels`
+These errors indicate a problem with the request. People using Wink shouldn't see them.
+
+| Status | Error codes |
+|---|---|
+| 400 | `malformed` (426 when a WebSocket was expected), `unsupported_format`, `unsupported_suite`, `wrong_channel`, `wrong_id`, `bad_recipient`, `bad_signature` (401 in a session), `bad_key`, `wrong_keys`, `bad_expiry` |
+| 403 | `wrong_sender`, `kind_not_allowed`, `bad_tag`, `denied`, `not_host`, `not_device`, `not_owner`, `unauthorized` (expired upload URL) |
+| 404 | `unknown`, `unknown_channel` |
+| 409 | `not_pending`, `alias_changed` |
+| 429 | `too_many_channels` |
 
 ## Requests
 
-What you see in a network log. The base is `https://cloud.trywink.dev/v2/channels/<channel>`, and all but the last three rows need a session.
+The base URL for channel requests is `https://cloud.trywink.dev/v2/channels/<channel>`.
+**Treat saved network logs, including HAR files, like passwords.** They contain a live token.
 
-| Request | For |
+### With a session
+
+| Request | Purpose |
 |---|---|
-| `GET /socket` | All the messages, both ways, while Wink is connected |
-| `POST /envelopes` · `GET /envelopes` · `POST /acks` | The same without a socket: send, collect and acknowledge |
-| `PUT /envelopes/<id>` · `DELETE /envelopes/<id>` | Replace or withdraw a task that still waits |
-| `POST /files` · `GET /files/<id>/upload` · `POST /files/<id>/complete` | Upload an attachment. The file itself goes with `PUT` to the addresses that the first two give |
-| `GET /usage` | What is left of the quota |
-| `GET /aliases` · `POST /aliases` | The names given to the account and to this device, of up to 48 characters |
-| `GET /session` · `POST /session` | Open a session: the device signs a challenge and gets a token |
-| `GET /invitations/<id>` · `POST /devices` · `POST https://cloud.trywink.dev/v2/link/…` | Pair |
-| `GET https://cloud.trywink.dev/` | Test the connection. The right answer is a `404` |
+| `GET /socket` | Exchange messages over a [WebSocket](SEALED-FORMAT.md#the-socket) |
+| `POST /envelopes`, `GET /envelopes`, `POST /acks` | [Send](SEALED-FORMAT.md#sending), collect and acknowledge messages [over HTTP](SEALED-FORMAT.md#without-a-socket) |
+| `PUT /envelopes/<id>`, `DELETE /envelopes/<id>` | Replace or withdraw a task awaiting delivery |
+| `POST /files`, `GET /files/<id>/upload`, `POST /files/<id>/complete` | [Upload an attachment](SEALED-FORMAT.md#files). Use `PUT` to send file data to the URLs the first two requests return |
+| `GET /usage` | Check the remaining quota |
+| `GET /aliases`, `POST /aliases` | Read or set the names of the account and this device, up to 48 characters each |
 
-A saved network log, such as a HAR file, holds a live token. Treat it as a password.
+### Without a session
 
-What each one carries is in the sealed format: [files](SEALED-FORMAT.md#files), [pairing](SEALED-FORMAT.md#pairing), [sessions](SEALED-FORMAT.md#sessions), [the socket](SEALED-FORMAT.md#the-socket) and [sending](SEALED-FORMAT.md#sending).
+| Request | Purpose |
+|---|---|
+| `GET /session`, `POST /session` | [Open a session](SEALED-FORMAT.md#sessions). The device signs a challenge and gets a token |
+| `GET /invitations/<id>`, `POST /devices`, `POST https://cloud.trywink.dev/v2/link/…` | [Pair a device](SEALED-FORMAT.md#pairing) |
+| `GET https://cloud.trywink.dev/` | Test the connection. Expect a `404` response |
 
 ## Compatibility
 
-- **What is unknown is ignored**: a field, a kind of entry or a code.
-- **Fields are added, never replaced.** One that exists keeps its name, its type and its meaning, and what is new comes beside it. So a paired device goes on working when Wink Cloud or the computer is updated, and the other way round.
-- **The encryption does not change in place.** Its format is [frozen with its test vectors](SEALED-FORMAT.md#test-vectors), and a change to it is a new version beside the old one.
+- Ignore unknown fields, entry kinds and codes.
+- Add new fields alongside existing ones. Existing fields keep their names, types and meanings.
+  This lets the device, Wink Cloud and the computer update independently and keep working together.
+- The [sealed format and its test vectors](SEALED-FORMAT.md#test-vectors) are frozen.
+  Any change to the encryption format requires a new version alongside the old one.

@@ -71,11 +71,15 @@ export function entry(emit, e) {
 export function panel(emit, f, said) {
   if (said.pairing) {
     f.status = said.pairing;
-    if (f.status !== "paired") {
+    if (f.status !== "paired" || (f.device && f.device !== said.deviceID)) {
       f.attendance = f.link = f.connected = f.since = null;
       f.echo = false;
     }
     f.device = said.deviceID;
+    if (f.status === "unpaired" || f.status === "revoked" ||
+        (f.status === "paired" && (f.lastPath?.device !== f.device || f.lastPath?.channel !== f.id))) {
+      f.lastPath = null;
+    }
     emit("status", f.status);
     if (f.device) {
       emit("identifier", "channel", "", f.id);
@@ -132,8 +136,23 @@ export function panel(emit, f, said) {
   f.echo = light === "echo" && f.status === "paired";
   if (!f.testing) emit("echo", f.echo ? "available" : "unavailable");
   emit("activity", f.resting ? "resting" : reached ? "live" : "checking");
-  emit("light", light, date(f.link?.since), fresh ? a.agent || "" : "");
-  emit("signal", "signed", fresh ? date(a.heard) : "");
+  const checked = date(f.link?.since);
+  const agent = fresh ? a.agent || "" : "";
+  const signed = fresh ? date(a.heard) : "";
+  // Only the presentation can be held. Echo and delivery still use the current facts.
+  const paired = f.status === "paired" && !f.blocked && f.id && f.device;
+  if (paired && !f.resting && reached && typeof f.connected === "boolean") {
+    f.lastPath = { channel: f.id, device: f.device, light, checked, agent, signed };
+  }
+  if (paired && f.resting) {
+    const saved = f.lastPath?.channel === f.id && f.lastPath.device === f.device ? f.lastPath : null;
+    emit("light", saved?.light ?? "checking", saved?.checked ?? "", saved?.agent ?? "");
+    emit("signal", "signed", saved?.signed ?? "");
+    emit("inboxNotice", "lastConnection", saved?.checked ?? "", "");
+    return;
+  }
+  emit("light", light, checked, agent);
+  emit("signal", "signed", signed);
   const notice =
     f.status !== "paired"
       ? f.status === "unpaired"

@@ -6,8 +6,9 @@ The overlay does not save unfinished drafts to disk. Closing the game or reloadi
 
 ## Import
 
-Use Unity 2022.3 or later. Keep this folder anywhere on your development machine. In **Window → Package Manager**,
-choose **+ → Add package from disk** and select [package.json](package.json). Enter Play Mode. There is no
+Use Unity 2022.3 or later. Download [Unity](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-v0.1.0.tgz) or [Unity WebGL](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-webgl-v0.1.0.tgz).
+In **Window → Package Manager → + → Add package from tarball**, select the downloaded `.tgz`.
+For a source checkout, use **Add package from disk** with [package.json](package.json) instead. Enter Play Mode. There is no
 scene setup, generation step or companion installation. The package uses Unity's built-in IMGUI, Screen Capture, Image Conversion and JSON
 Serialize modules. Review the [license](LICENSE.md) before use.
 
@@ -46,7 +47,7 @@ assembly definition, add a reference to `TryWink.Unity`.
 
 ## WebGL development player
 
-From the SDK root, create a package in a new directory. Use Node.js 24.7 or later.
+The WebGL download is ready to import. To build it from source, create a package in a new directory from the SDK root. Use Node.js 24.7 or later.
 
 ```sh
 npm ci --prefix web
@@ -71,9 +72,9 @@ clean output folder. Check that the generated player excludes the Wink plug-ins 
 
 ## Optional macOS client
 
-The macOS 26 experiment requires a matching native `libWinkClient.dylib` supplied separately.
-The package does not install a library or connect automatically. When importing the library as a
-Unity native plugin, keep its exact filename. The package excludes `libWinkClient.dylib` from
+The desktop release includes `libWinkClient.dylib` for Apple silicon running macOS 26 or later.
+If installing from source, build the matching library and import it as a native plugin with its exact filename.
+The package excludes `libWinkClient.dylib` from
 non-development builds using Unity's plugin importer and checks the build report. Verify the final
 bundle separately if the host also copies files or modifies the build after Unity finishes.
 Call `TryWink.Wink.Open()` on the main thread after scene load in a development session to use

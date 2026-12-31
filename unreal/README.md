@@ -13,7 +13,7 @@ Read the [SDK license](../LICENSE.md) before adding Wink to a company project.
 
 ## Add the plugin to a development project
 
-1. Close the editor. Copy only [Wink](Wink) into the C++ project's Plugins directory. The descriptor belongs at
+1. Close the editor. Extract the release ZIP into the C++ project’s Plugins directory. From source, copy [Wink](Wink) instead. The descriptor belongs at
    `Plugins/Wink/Wink.uplugin`.
 2. Add this entry to the existing Plugins array in the game's .uproject file. Create the array if absent.
    Leave the game's module dependencies alone.
@@ -72,7 +72,8 @@ layout below 368 points. On very small viewports Slate scales it down further.
 
 ## Optional development client on macOS 26 or newer
 
-The overlay stays local without a client library. To enable connections in a development game, build the
+The [Unreal plugin](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unreal-v0.1.0.zip) includes the development library for Apple silicon. The overlay stays local without it.
+Only when working from source, build the
 [macOS client](../scripts/engine-client/README.md) with the `client` option and copy `libWinkClient.dylib`
 to `Plugins/Wink/Binaries/Mac` before building. Leave `LoopbackPort` unset. The default origin is
 `https://cloud.trywink.dev`. A sandboxed game needs its own permission for outbound connections.

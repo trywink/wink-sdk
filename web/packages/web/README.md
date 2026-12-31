@@ -92,7 +92,7 @@ Use Wink only on trusted development pages: see [which pages to pair](../../../d
 
 The code is in `src/`. `npm run build` makes `wink.js`, the file that a page loads, out of it.
 
-Run `npm test` from `web/` to check the transport and browser overlay. To run only the overlay checks, use `node test/run.mjs` in this package. The runner needs Chrome or Chromium and exits with status 2 if neither is available. See the [sealed message tests](sealed/README.md#tests) for cross-browser checks.
+Run `npm test` from `web/` to check the transport and browser overlay. To run only the overlay checks, use `node test/run.mjs` in this package. The runner needs Chrome or Chromium and exits with status 2 if neither is available. The overlay checks share work between two Chrome instances with separate profiles. Use `WINK_WEB_WORKERS=1 node test/run.mjs` to run sequentially, or `node test/run.mjs letters.js` to run a single page. See the [sealed message tests](sealed/README.md#tests) for cross-browser checks.
 
 Run `swift test` at the repository root to check `src/` against the iOS SDK: its texts are those of `ios/Sources/Wink/Localizable.xcstrings`, and `scripts/icons.py` generates its icons from `ui/icons.json`.
 

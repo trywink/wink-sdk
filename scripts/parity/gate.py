@@ -252,10 +252,8 @@ def adapter_route(name, paths, base_paths):
         require(example in paths, "missing " + example)
         versions = re.findall(rb'debugImplementation\("dev\.trywink:wink:(\d+\.\d+\.\d+)"\)', git("show", ":" + example))
         require(len(versions) == 1, "expected one native Android Maven dependency")
-        version = versions[0].decode()
-        for variant in (version, version + "-development"):
-            package = f"android/maven/dev/trywink/wink/{variant}/wink-{variant}."
-            required.update(package + ext for ext in ("aar", "module", "pom"))
+        required.add("android/package-maven.py")
+        require(not any(p.startswith("android/maven/") for p in paths), "generated Maven packages must stay out of Git")
     for path in sorted(required):
         require(path in paths, "missing or empty " + path)
     check_index_files(required, lambda path, data: require(data.strip(), "missing or empty " + path))

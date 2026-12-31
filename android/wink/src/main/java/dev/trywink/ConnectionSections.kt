@@ -16,7 +16,7 @@ internal class ConnectionInfo @JvmOverloads constructor(
     val resting: Boolean = false, private val checkedAt: Long = 0L, attended: Boolean = false,
     val checkingHistory: Delivery.State? = null, val checkFailed: Boolean = false,
     connected: Boolean? = null, private val since: Long? = null, private val reason: String? = null,
-    private val usage: WeeklyUsage? = null
+    private val usage: WeeklyUsage? = null, lastHost: LastHost? = null
 ) {
     val quota get() = usage?.takeIf { it.current() }
     val online = !resting && online
@@ -26,18 +26,28 @@ internal class ConnectionInfo @JvmOverloads constructor(
     val echo = this.verified && echo
     val ready = this.verified && attended && !echo
     val canTest = this.echo && canTest
-    val cloudLabel = if (resting) "Not updated" else if (this.online) "Online" else "Unknown"
-    val computerLabel = when (host) {
-        true -> "Online"
-        false -> "Offline"
-        null -> "Unknown"
+    private val remembered = lastHost.takeIf { resting && checkedAt > 0L }
+    val showsCloud = this.online || (resting && checkedAt > 0L)
+    val showsComputer = reachesComputer || (remembered != null && remembered != LastHost.OFFLINE)
+    val showsAgent = ready || remembered == LastHost.READY
+    val cloudLabel = if (showsCloud) "Online" else if (resting) "Not updated" else "Unknown"
+    val computerLabel = when {
+        showsComputer -> "Online"
+        host == false || remembered == LastHost.OFFLINE -> "Offline"
+        else -> "Unknown"
     }
     val agentLabel = when {
-        ready -> "Ready"
-        this.echo -> "Echo · no AI"
-        this.verified -> "Not listening"
+        showsAgent -> "Ready"
+        this.echo || remembered == LastHost.ECHO -> "Echo · no AI"
+        this.verified || remembered == LastHost.QUIET -> "Not listening"
         reachesComputer -> "Checking"
         else -> "Unknown"
+    }
+
+    // Match the client's three-minute live window without scheduling a network check.
+    fun liveRemaining(now: Long = System.currentTimeMillis()): Long? {
+        if (!online || checkedAt <= 0L || checkedAt > now) return null
+        return (180_000L - (now - checkedAt)).coerceAtLeast(1L)
     }
 
     fun notice(now: Long = System.currentTimeMillis()): String? = when {
@@ -148,9 +158,12 @@ internal class ConnectionSections(
     init {
         orientation = VERTICAL
         section("Connection").apply {
-            signal("Wink Cloud", info.cloudLabel, if (info.online) ui.success else ui.iconMuted)
-            signal("Computer", info.computerLabel, if (info.reachesComputer) ui.success else ui.warning)
-            signal("Agent", info.agentLabel, if (info.ready) ui.success else ui.warning)
+            signal("Wink Cloud", info.cloudLabel, if (info.showsCloud) ui.success else ui.iconMuted)
+            signal("Computer", info.computerLabel, if (info.showsComputer) ui.success else ui.warning)
+            signal("Agent", info.agentLabel, if (info.showsAgent) ui.success else ui.warning)
+            if (info.resting) info.notice()?.let { notice ->
+                line(ui.label(notice, 14, sub).apply { setPadding(dp(20), dp(10), dp(20), dp(10)) })
+            }
             if (block.isNotEmpty()) line(ui.label(block, 16).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(20), dp(10), dp(20), dp(10))

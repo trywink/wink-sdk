@@ -24,7 +24,6 @@ namespace TryWink
         private bool CanPair => client.Active && PairCode.Allowed(connection);
         private ConnectionInfo info = new ConnectionInfo();
         private string activity = "checking";
-        private bool Live => Paired && activity == "live";
         private static readonly Color Online = new Color32(22, 163, 74, 255);
         private long deviceRevision = -1, editRevision;
         private string deviceAlias = "", accountAlias = "", aliasInput = "", aliasError = "";
@@ -660,11 +659,12 @@ namespace TryWink
                 string time = info.LastCheck(System.DateTimeOffset.Now);
                 if (cached) time = time.Length == 0 ? "Not updated" : "Cached · " + time;
                 CardLabel(new Rect(114, connectionY, column - 114 - pad, 26), time, sectionTime);
-                string cloudStatus = outdated ? "Update needed" : blocked ? "Offline" : !Paired ? status : cached ? (info.Checked == default ? "Not updated" : "Connected") : info.Light == "red" ? "Offline" :
-                    Live && info.Cloud ? "Connected" : "Checking…";
-                Row(first, "Wink Cloud", cloudStatus, !outdated && Live && info.Cloud);
-                Row(first + rowHeight, "Computer", !Paired ? "Unknown" : info.Computer ? "Verified" : info.Light == "orange" ? "Disconnected" : "Unknown", Live && info.Computer);
-                Row(first + 2 * rowHeight, "Agent", Paired ? info.AgentStatus : "Unknown", Live && info.Agent);
+                bool shown = info.ShowLight(Paired, activity);
+                string cloudStatus = outdated ? "Update needed" : blocked ? "Offline" : !Paired ? status : info.Light == "red" ? "Offline" :
+                    shown && info.Cloud ? "Connected" : cached ? "Not updated" : "Checking…";
+                Row(first, "Wink Cloud", cloudStatus, shown && info.Cloud);
+                Row(first + rowHeight, "Computer", !Paired ? "Unknown" : info.Computer ? "Verified" : info.Light == "orange" ? "Disconnected" : "Unknown", shown && info.Computer);
+                Row(first + 2 * rowHeight, "Agent", Paired ? info.AgentStatus : "Unknown", shown && info.Agent);
                 void Row(float top, string name, string detail, bool online)
                 {
                     float splitAt = Mathf.Min(132, column * .46f);

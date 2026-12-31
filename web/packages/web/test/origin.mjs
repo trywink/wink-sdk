@@ -432,9 +432,18 @@ test("after unlinking, the same project pairs with another channel at the first 
     b = random(16),
     p = await profile(t);
   await p.open();
-  await p.link(a);
+  assert.equal(await p.link(a), null);
+  // Closing enrolment starts a snapshot. Revoke only after that request has finished:
+  // otherwise the old page can already receive the refusal before we reload.
+  await p.until(
+    () => p.page.evaluate(id => JSON.parse(localStorage["wink-panel"] || "{}")[id]?.usage?.limit === 200, hex(a)),
+    "the first channel's snapshot",
+  );
   for (const key of p.relay.owner.keys()) p.relay.revoked.add(key);
+  const tries = p.relay.tries;
   await p.open();
+  await p.until(p.isLinked, "the saved link is restored locally");
+  assert.equal(p.relay.tries, tries, "no contact before the explicit check");
   assert.ok(await p.isLinked(), "offline restore does not know the link was revoked");
   await p.check();
   await p.until(async () => !(await p.isLinked()), "revocation");
@@ -496,11 +505,23 @@ test("opening shows the last confirmed light until Wink Cloud answers or the att
   await p.open();
   await page.waitForTimeout(600);
   assert.equal(relay.tries, tries, "no socket at startup");
-  assert.match((await lights()).at(-1), /^attended 0 Last connection/, "last status has a date and no live indicators");
-  assert.match(
-    await p.inside($ => $.querySelector(".presence").getAttribute("aria-label")),
-    /^This device ↔ Wink Cloud, Unknown\. Computer, Unknown\. Agent, Unknown\./,
-    "a stored ready light is never announced as a live connection",
+  const last = (await lights()).at(-1);
+  assert.match(last, /^attended 7 Last connection · .+\d+:\d{2}/, "the remembered path includes its last check");
+  const saved = await p.inside($ => {
+    const path = $.querySelector(".presence");
+    return {
+      label: path.getAttribute("aria-label"),
+      arrows: Array.from(path.querySelectorAll(".linkage"), link => [
+        getComputedStyle(link, "::after").animationName,
+        getComputedStyle(link.querySelector("svg")).visibility,
+      ]),
+    };
+  });
+  assert.deepEqual(saved.arrows, Array(3).fill(["none", "visible"]), "the remembered path has no live pulses");
+  assert.equal(
+    saved.label,
+    last.slice("attended 7 ".length) + ". This device ↔ Wink Cloud, Online. Computer, Online. Agent, Ready. Weekly quota remaining: 85%",
+    "the last check is announced before the remembered status",
   );
 
   relay.computer = false;

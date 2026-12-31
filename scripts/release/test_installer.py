@@ -6,7 +6,6 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,6 +27,8 @@ class InstallerTests(unittest.TestCase):
             "GITHUB_REPOSITORY": "trywink/wink-sdk",
             "GITHUB_SHA": SDK,
             "GH_TOKEN": "fixture",
+            "GITHUB_EVENT_NAME": "push",
+            "WINK_DELIVERY_BOT_ID": "42",
             "GITHUB_OUTPUT": str(self.work / "output"),
             "WINK_HOST_SHA": HOST,
             "TMPDIR": str(self.work),
@@ -37,10 +38,8 @@ class InstallerTests(unittest.TestCase):
 set -eu
 case "$*" in
     *POST*|*PATCH*|*DELETE*|*PUT*) exit 99 ;;
-    *workflows/mac-installer.yml/runs*) printf '{"workflow_runs":[{"id":6,"display_title":"other"},{"id":5,"display_title":"Wink 1.2.3 for %s"}]}' "$GITHUB_SHA" ;;
-    *actions/runs/5) cat "$HOME/run" ;;
-    *actions/runs/5/artifacts) cat "$HOME/assets" ;;
-    *actions/artifacts/9/zip) cat "$HOME/file.zip" ;;
+    *trywink/wink-sdk/releases?per_page=100) cat "$HOME/draft" ;;
+    *trywink/wink-sdk/releases/assets/9|*trywink/wink-sdk/releases/assets/10) printf fixture ;;
     *) exit 2 ;;
 esac
 """)
@@ -49,36 +48,32 @@ esac
             mock = self.work / command
             mock.write_text('#!/bin/bash\ntouch "$HOME/unexpected"\nexit 99\n')
             mock.chmod(0o700)
-        self.run_info = dict(id=5, display_title=f"Wink {VERSION} for {SDK}", path=".github/workflows/mac-installer.yml", event="workflow_dispatch",
-                             head_branch="main", head_sha=HOST, status="completed", conclusion="success")
-        self.asset = dict(id=9, name=f"wink-mac-{VERSION}-{SDK}", expired=False, workflow_run=dict(id=5, head_sha=HOST))
-        self.bundle(["Wink.dmg", "Wink-FFmpeg-source.tar.gz"])
-
-    def bundle(self, files):
-        path = self.work / "file.zip"
-        with zipfile.ZipFile(path, "w") as archive:
-            for name in files:
-                archive.writestr(name, name)
-        self.asset["digest"] = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+        self.assets = [dict(id=i, name=n, state="uploaded", size=7, uploader=dict(id=42),
+                            digest="sha256:" + hashlib.sha256(b"fixture").hexdigest())
+                       for i, n in enumerate(["Wink.dmg", "Wink-FFmpeg-source.tar.gz"], 9)]
+        self.draft = dict(draft=True, prerelease=True, tag_name=f"delivery/{VERSION}/{SDK}",
+                          target_commitish=SDK, author=dict(id=42, type="Bot"),
+                          body=f"WinkHostCommit={HOST}", assets=self.assets)
 
     def command(self, name="installer", directory=None):
-        (self.work / "run").write_text(json.dumps(self.run_info))
-        (self.work / "assets").write_text(json.dumps(dict(artifacts=[self.asset])))
+        (self.work / "draft").write_text(json.dumps([[self.draft]]))
         return subprocess.run(["bash", f"scripts/release/{name}.sh", VERSION, str(directory or self.dist)],
                               cwd=ROOT, env=self.env, capture_output=True, text=True, timeout=8)
 
-    def test_exact_dispatch(self):
+    def test_exact_delivery(self):
         result = self.command()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.work / "output").read_text(), f"host={HOST}\n")
-        self.assertEqual((self.dist / "Wink.dmg").read_bytes(), b"Wink.dmg")
+        self.assertEqual(sorted(f.name for f in self.dist.iterdir()), ["Wink-FFmpeg-source.tar.gz", "Wink.dmg"])
 
-    def test_rejects_stale_failed_or_tampered_builds(self):
+    def test_rejects_mismatches(self):
         for obj, key, wrong in [
-            (self.run_info, "id", 4), (self.run_info, "conclusion", "failure"), (self.run_info, "head_branch", "other"),
-            (self.asset, "name", "wink-mac-old"), (self.asset, "expired", True), (self.run_info, "display_title", "wrong version"), (self.asset, "digest", "sha256:" + "0" * 64),
-            (self.asset["workflow_run"], "head_sha", SDK), (self.asset["workflow_run"], "id", 4),
-            (self.env, "GITHUB_REF", "refs/heads/main"), (self.env, "GH_TOKEN", ""),
+            (self.draft, "draft", False), (self.draft, "prerelease", False),
+            (self.draft, "target_commitish", HOST), (self.draft, "body", "other"),
+            (self.draft["author"], "id", 1), (self.draft["author"], "type", "User"),
+            (self.assets[0], "name", "../unexpected"), (self.assets[0], "state", "open"),
+            (self.assets[1]["uploader"], "id", 1), (self.assets[0], "digest", "sha256:"+"0"*64),
+            (self.env, "GITHUB_REF", "refs/heads/main"), (self.env, "WINK_DELIVERY_BOT_ID", ""),
         ]:
             with self.subTest(key=key):
                 previous = obj[key]
@@ -87,11 +82,11 @@ esac
                 self.assertFalse((self.work / "output").exists())
                 obj[key] = previous
 
-    def test_rejects_partial_and_extra_files(self):
-        for files in [["Wink.dmg"], ["Wink-FFmpeg-source.tar.gz"], ["Wink.dmg", "Wink-FFmpeg-source.tar.gz", "../extra"]]:
-            self.bundle(files)
-            self.assertNotEqual(self.command().returncode, 0)
-            self.assertFalse((self.work / "extra").exists())
+    def test_manual_runs_cannot_publish(self):
+        self.env.update(GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/main")
+        self.assertNotEqual(self.command().returncode, 0)
+        self.env["GITHUB_REF"] = "refs/tags/build/" + VERSION
+        self.assertNotEqual(self.command().returncode, 0)
 
     def test_verification_and_publish_require_both_files_before_side_effects(self):
         self.dist.mkdir()

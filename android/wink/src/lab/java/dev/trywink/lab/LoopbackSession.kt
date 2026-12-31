@@ -22,12 +22,16 @@ object LoopbackSession {
         clear()
         val current = generation
         val open: (String) -> DeviceJournal = { ProtectedJournal(application, it) }
+        fun history(client: LabDevice) =
+            dev.trywink.ConnectionHistory(client.channelId, client.diagnosticId) {
+                ProtectedJournal(application, port.toString(16).padStart(32, '0'), visual = true)
+            }
         val worker = Executors.newSingleThreadExecutor()
         worker.execute {
             try {
                 val binding = LabBinding(port, open)
                 val channel = binding.current()
-                val restored = channel?.let { LabDevice(port, open).apply { restore(it) } }
+                val restored = channel?.let { LabDevice(port, open).apply { restore(it); connectionHistory = history(this) } }
                 main.post {
                     if (current != generation) return@post
                     if (restored != null) Wink.delivery = Exchange(restored, true)
@@ -36,6 +40,7 @@ object LoopbackSession {
                             val client = LabDevice(port, storage)
                             client.enrol(invitation)
                             client.authorize(attempt::active)
+                            client.connectionHistory = history(client)
                             Exchange(client, false)
                         }
                     }
@@ -88,10 +93,15 @@ object LoopbackSession {
         override val connectionInfo get(): dev.trywink.ConnectionInfo {
             val hostPresence = client.hostPresence
             val signal = hostPresence.signal()
+            val available = !client.revoked && client.blockedUntil == 0L
+            val history = client.connectionHistory.takeIf { available }
+            val checkedAt = if (available) maxOf(client.checkedAt, history?.at ?: 0L) else 0L
+            val online = client.online
             return dev.trywink.ConnectionInfo(
-                client.channelId, client.diagnosticId, client.online, signal != null, signal?.echo == true,
+                client.channelId, client.diagnosticId, online, signal != null, signal?.echo == true,
                 state in setOf(State.READY, State.REPLIED) && client.canTest && client.online, testStatus,
-                resting = restored || checkFailed, checkedAt = client.checkedAt, attended = signal?.attended == true,
+                resting = restored || checkFailed || (!online && checkedAt > 0L),
+                checkedAt = checkedAt, attended = signal?.attended == true, lastHost = history?.last,
                 checkingHistory = checkingHistory, checkFailed = checkFailed, connected = hostPresence.connected,
                 since = hostPresence.since, reason = signal?.reason, usage = client.usage
             )

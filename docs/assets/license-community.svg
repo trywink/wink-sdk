@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="86" viewBox="0 0 108 86">
+  <rect width="108" height="86" rx="22" fill="#ffe4ef"/>
+  <g stroke="#191822" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M54 49C45 42 32 33 32 22c0-13 16-17 22-6 7-11 22-7 22 6 0 11-13 20-22 27Z" fill="#ff3d8b"/>
+    <path d="M39 23q0-5 5-6" stroke="#fffaf3" stroke-width="3"/>
+    <g id="hand">
+      <path d="M40 69 21 51l-4-17q-1-8 6-7 4 1 7 15l4 4q-1-9 7-5l11 11q2 2 2 9v8Z" fill="#fffaf3"/>
+      <path d="m34 46 8 8"/>
+      <rect x="34" y="66" width="20" height="10" rx="3" fill="#ff93bf"/>
+    </g>
+    <use href="#hand" transform="translate(108 0) scale(-1 1)"/>
+    <path d="M18 7q0 7 6 7-6 0-6 7 0-7-6-7 6 0 6-7Z" fill="#ff3d8b" stroke-width="2"/>
+    <path d="M88 13v9m-4.5-4.5h9"/>
+  </g>
+</svg>

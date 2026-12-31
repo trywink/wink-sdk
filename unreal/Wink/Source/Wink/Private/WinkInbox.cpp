@@ -258,7 +258,7 @@ TSharedRef<SWidget> SWinkDock::ConnectionPath(bool Tight)
             [SNew(SBox).WidthOverride(Width).HeightOverride(Width)
                 [SNew(SImage).Image(Symbol.Get()).ColorAndOpacity(Tint)]];
     };
-    HasOnlineLink = Online && Activity==TEXT("live");
+    HasOnlineLink = WinkConnection::CanPulse(TCHAR_TO_UTF8(*Activity),Nodes);
     PulseLinks = HasOnlineLink && WinkAllowsMotion();
     const auto Link = [&](bool Good)
     {
@@ -313,8 +313,9 @@ TSharedRef<SWidget> SWinkDock::ConnectionPath(bool Tight)
         default: return TEXT("Unknown");
         }
     };
-    const auto Spoken = FString::Printf(TEXT("Connection and usage. Wink Cloud, %s. Computer, %s. Agent, %s."),
+    auto Spoken = FString::Printf(TEXT("Connection and usage. Wink Cloud, %s. Computer, %s. Agent, %s."),
         Status(Nodes.Cloud),Status(Nodes.Computer),Status(Nodes.Agent));
+    if (Activity==TEXT("resting")) Spoken += TEXT(" ") + InboxNotice();
     return SNew(SButton).ButtonStyle(&ButtonStyle).OnClicked(this,&SWinkDock::Details).ContentPadding(0)
         .AccessibleText(FText::FromString(Spoken + (Remaining.IsEmpty() ? FString() : TEXT(" Weekly quota remaining, ")+Remaining)))
         .ToolTipText(FText::FromString(TEXT("Connection and usage")))

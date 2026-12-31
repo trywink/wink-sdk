@@ -1,30 +1,31 @@
 # Wink in SwiftUI
 
-[Add Wink with Swift Package Manager](INSTALLATION.md#ios) to your development or
-[TestFlight target](TESTFLIGHT.md). Select the **Wink** product.
+Wink adds a floating button when your app becomes active. You can keep your existing `App`, `WindowGroup` and views.
 
-Wink connects through Wink Cloud, with no address to set. If you record voice notes,
-add `NSMicrophoneUsageDescription` to the target’s Info settings and explain how your
-app uses the microphone.
+1. [Add the Swift package](INSTALLATION.md#ios) and select the **Wink** product for your development or [TestFlight target](TESTFLIGHT.md). Keep Wink out of the App Store target and its dependencies.
+2. For voice notes, add `NSMicrophoneUsageDescription` to the target’s Info settings. Explain how your app uses the microphone.
+
+Wink uses Wink Cloud by default. You don’t need to set a server address.
 
 ## Run and pair
 
-1. Run a Debug build in an iOS 26 or newer simulator on Apple silicon or on an iPhone
-   running iOS 26 or newer, or open your TestFlight build on that iPhone. With
-   [Mac Catalyst](INSTALLATION.md#mac-catalyst), run it on your Mac.
-2. On your computer, open Wink, select the project channel and choose **Add device**.
-3. In the app, tap the floating Wink button, open **Wink Cloud** and enter the six digits.
-4. Both screens show the same number of eight digits. Confirm it on both.
-   Send a short task and check **Inbox** for the reply.
+Choose where to try Wink.
 
-Wink starts automatically when the app becomes active. You can keep your existing
-`App` and `WindowGroup`. Keep Wink out of the App Store target and its dependencies.
+- On a **Mac with Apple silicon**, run Debug in the simulator with iOS 26 or later.
+- On an **iPhone** with iOS 26 or later, run Debug from Xcode with a development profile or open your TestFlight build.
+- For **Mac Catalyst**, [sign with your team](INSTALLATION.md#mac-catalyst) and run Debug from Xcode on macOS 26 or later.
+
+Then [pair your app](INSTALLATION.md#pair-your-device).
+
+1. On your Mac, open your project’s channel in Wink and choose **Add device**.
+2. In your app, tap the floating Wink button, choose **Wink Cloud** and enter the six-digit code.
+3. Compare the eight-digit numbers. Confirm on both screens only if they match.
+
+Send a short task and open **Inbox** to check for a reply.
 
 ## Share screen context
 
-The overlay works without changes to your views. To tell the agent which screen
-is visible, call `Wink.screen(metadata:)` when the screen appears. Each call replaces
-the previous metadata. Use screen names and omit personal data and credentials.
+If your agent needs to know which view is open, call `Wink.screen(metadata:)` when the view appears. Each call replaces the previous metadata. Use screen names and leave out personal data and credentials.
 
 ```swift
 import SwiftUI

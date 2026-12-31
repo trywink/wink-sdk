@@ -760,7 +760,10 @@
     check(light("attended") && chain() === "1111111" && !why() && row(id).querySelector(".spin"), "green queues a delivered task");
     check(said() === spoken("Online", "Online", "Ready"), "said: everything works, " + said());
     receive({ resting: true });
-    check(chain() === "0000000" && said() === spoken("Unknown", "Unknown", "Unknown"), "rest dims and silences the saved path");
+    check(
+      chain() === "0000000" && said() === "Not updated. " + spoken("Unknown", "Unknown", "Unknown"),
+      "without a device identity rest cannot attribute a saved path",
+    );
     receive({ resting: false });
     check(said() === spoken("Online", "Online", "Ready"), "leaving rest restores the accessible path");
     const day = 86400000;
@@ -853,6 +856,38 @@
     const freshAttendance = { ...ready, at: new Date(reconnect).toISOString() };
     receive({ presence: freshAttendance, host: { attendance: freshAttendance } });
     check(light("attended") && !light("echo") && !why(), "fresh attendance replaces Echo");
+    const restCheck = "Last connection · " + time(JSON.parse(localStorage.getItem("wink-panel"))["ab".repeat(16)].checked);
+    receive({ resting: true, link: { reached: false } });
+    check(
+      light("attended") &&
+        chain() === "1111111" &&
+        why() === restCheck &&
+        said() === restCheck + ". " + spoken("Online", "Online", "Ready"),
+      "rest keeps the confirmed path and announces when it was checked: " + said(),
+    );
+    const link = path.querySelector(":scope > .linkage");
+    check(
+      getComputedStyle(link, "::after").animationName === "none" && getComputedStyle(link.querySelector("svg")).visibility === "visible",
+      "a remembered path has static arrows",
+    );
+    receive({ resting: false, link: { reached: true }, host: { connected: false, since } });
+    receive({ resting: true, link: { reached: false } });
+    check(
+      light("disconnected") && chain() === "1110000" && said() === why() + ". " + spoken("Online", "Offline", "Unknown"),
+      "rest keeps a confirmed disconnected computer offline",
+    );
+    receive({ pairing: "paired", deviceID: "8a".repeat(16) });
+    check(
+      chain() === "0000000" && why() === "Not updated" && said() === "Not updated. " + spoken("Unknown", "Unknown", "Unknown"),
+      "another device inherits neither confirmed path nor timestamp",
+    );
+    receive({
+      resting: false,
+      pairing: "paired",
+      deviceID: trialID,
+      link: { reached: true },
+      host: { connected: true, attendance: freshAttendance },
+    });
     receive({ link: { reached: false } });
     check(light("offline") && row(id).querySelector(".lamp.offline"), "loss of relay wins over cached green");
     receive({ receipts: [receipt("working")] });

@@ -99,7 +99,7 @@ def unreal(root):
 
 
 def android(root):
-    aar.check_native(root)
+    aar.check_sources(root)
     lines = isolated(root, sys.executable, "-I", "-B", "android/test/test_manifest.py", "-v")
     for case in ("test_components_are_independent", "test_debug_provider", "test_release"):
         passed = [line for line in lines if line.startswith(case + " (") and line.endswith(" ... ok")]

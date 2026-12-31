@@ -301,6 +301,9 @@ export const STYLE = `
   @container (max-width:285px){.sheet .head{gap:4px}.sheet .head h2{font-size:calc(14px*var(--wk-size))}
     .sheet .presence svg{width:16px}.queueQuota{font-size:calc(11px*var(--wk-size))}
     .presence .cloud:has(.queueQuota:not(:empty)){padding-inline:3px 5px}}
+  /* Leave room for wider system fonts without shrinking the title or its controls. */
+  @container (max-width:260px){.sheet .head,.sheet .presence{gap:2px}.sheet .presence .host-pair{padding-inline:2px}}
+  @container (max-width:calc(168px + 3.25em)){.sheet .head{margin-inline:-10px}}
   /* Keep the computer–agent link when the close button, icons, title and full quota fit. */
   @container (max-width:calc(172px + 4.7em)){.sheet .host-pair .linkage{display:none}
     .presence .cloud:has(.queueQuota:not(:empty)){padding-inline:1px 3px}}
@@ -471,6 +474,8 @@ export const STYLE = `
     .composer .tool::before{inset:0}
   }
   @container (max-width:260px){
+    .compose .head{gap:4px}
+    .replycard .head{gap:6px}
     .compose .head h2{font-size:min(20px,calc(20px*var(--wk-size)))}
     .replycard .nav{gap:0}
     .nav .step{width:30px;height:30px}
@@ -502,8 +507,8 @@ export const STYLE = `
   .presence .linkage{position:relative;display:grid;place-items:center;height:20px}
   .presence .linkage svg{stroke-width:1.5}
   @media(prefers-reduced-motion:no-preference){
-    .presence>.linkage.active svg{visibility:hidden}
-    .presence .linkage.active::after{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:currentColor;
+    .presence:not(.resting)>.linkage.active svg{visibility:hidden}
+    .presence:not(.resting) .linkage.active::after{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:currentColor;
       animation:flow 1.35s ease-in-out infinite alternate}
   }
   @keyframes flow{from{transform:translateX(calc(-1*var(--flow,4px)))}to{transform:translateX(var(--flow,4px))}}

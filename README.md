@@ -18,41 +18,113 @@
   Circle a bug or send a voice note. See the reply on the same screen.
 </p>
 
-## Get started
+<p align="center">
+  <a href="docs/INSTALLATION.md#ios"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/ios-dark.svg"><img src="docs/assets/ios.svg" alt="iOS" height="26"></picture></a>
+  <a href="docs/INSTALLATION.md#mac-catalyst"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/mac-catalyst-dark.svg"><img src="docs/assets/mac-catalyst.svg" alt="Mac Catalyst" height="26"></picture></a>
+  <a href="docs/INSTALLATION.md#web"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/web-dark.svg"><img src="docs/assets/web.svg" alt="Web" height="26"></picture></a>
+  <a href="docs/INSTALLATION.md#android"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/android-dark.svg"><img src="docs/assets/android.svg" alt="Android" height="26"></picture></a>
+  <a href="docs/INSTALLATION.md#unity"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/unity-dark.svg"><img src="docs/assets/unity.svg" alt="Unity" height="26"></picture></a>
+  <a href="docs/INSTALLATION.md#unreal-engine"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/unreal-dark.svg"><img src="docs/assets/unreal.svg" alt="Unreal Engine" height="26"></picture></a>
+</p>
+<p align="center">
+  <a href="https://trywink.dev/#download">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/download-dark.svg">
+      <img src="docs/assets/download-light.svg" width="232" alt="Download Wink for Mac">
+    </picture>
+  </a><br>
+  <sub>macOS 26 or later</sub>
+</p>
 
-Open [Wink](https://trywink.dev/) on your Mac, create a channel and add Wink to your development build.
+## Add Wink to your project
 
-| Platform | [Installation and requirements](docs/INSTALLATION.md) |
-|---|---|
-| [iOS](docs/INSTALLATION.md#ios) · [Mac Catalyst](docs/INSTALLATION.md#mac-catalyst) | Add the **Wink** Swift package in Xcode and run Debug. |
-| [Web](docs/INSTALLATION.md#web) | Use [Vite](docs/INSTALLATION.md#vite), [Next.js](docs/INSTALLATION.md#nextjs) or [a script tag](docs/INSTALLATION.md#any-other-site). |
-| [Android](docs/INSTALLATION.md#android) | Configure both Gradle repositories and add Wink with `debugImplementation`. |
-| [Unity](docs/INSTALLATION.md#unity) | Add `unity/package.json` from disk in Package Manager and enter Play Mode. |
-| [Unreal Engine](docs/INSTALLATION.md#unreal-engine) | Copy `unreal/Wink` to `Plugins/Wink`, enable it for development and rebuild the editor. |
+<img src="docs/assets/step-1.svg" alt="1." align="absmiddle"> &nbsp;**Set up your Mac**
 
-Android, Unity and Unreal Engine are in preview. Android pairs directly. For connected games, use the [macOS client](docs/INSTALLATION.md#game-client-for-macos) or [Unity WebGL](docs/INSTALLATION.md#unity-webgl).
+Move Wink to Applications, sign in and choose your project folder and coding agent.
 
-> [!IMPORTANT]
-> **Using Wink at a company?** Read the [license](LICENSE.md) before you start. A company may try Wink for 15 days and then needs a commercial license. Contact [hola@trywink.dev](mailto:hola@trywink.dev). It may not run Wink on a server of its own without our written agreement.
+<img src="docs/assets/step-2.svg" alt="2." align="absmiddle"> &nbsp;**Give your agent this prompt**
 
-## Pair your device
+Open your project and paste this into your agent’s chat.
 
-1. In Wink on your Mac, open your channel and select **Add device**.
-2. In your app, open **!** or **Connections**, choose **Wink Cloud** and enter the six digits.
-3. Compare the eight digits on both screens. Confirm on both only if they match.
-
-Circle a button, take a screenshot and send *“Move this below the total.”* Open **Inbox** to follow the task and reply to your agent.
+```text
+Add Wink to this project. Follow
+https://agents.trywink.dev
+```
 
 <details>
-<summary>How does it work?</summary>
+<summary>🛠️ Install Wink manually?</summary>
+
+### iOS and Mac Catalyst
+
+In Xcode, choose **File → Add Package Dependencies** and paste this URL.
+
+```text
+https://github.com/trywink/wink-sdk.git
+```
+
+Choose `main`, add **Wink** to your app target and run **Debug** on iOS 26+. For Mac Catalyst, sign with your team and run on macOS 26+.
+
+[<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full iOS installation guide](docs/INSTALLATION.md#ios) · [<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Mac Catalyst guide](docs/INSTALLATION.md#mac-catalyst) · [TestFlight](docs/TESTFLIGHT.md)
+
+### Web
+
+With **Vite**, run `npm install -D @trywink/vite` and add `wink()` to your plugins in `vite.config.js` or `vite.config.ts`.
+
+```js
+import wink from '@trywink/vite'
+
+export default { plugins: [wink()] }
+```
+
+For **plain HTML**, [copy the Wink folder](docs/INSTALLATION.md#any-other-site) into your public directory and include this tag only in development.
+
+```html
+<script src="/wink/wink.js"></script>
+```
+
+[<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full Web installation guide](docs/INSTALLATION.md#web) · [Vite](docs/INSTALLATION.md#vite) · [Next.js](docs/INSTALLATION.md#nextjs) · [HTML and other sites](docs/INSTALLATION.md#any-other-site)
+
+### Android
+
+Extract [wink-android-v0.1.0.zip](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-android-v0.1.0.zip) into `vendor/wink` to create `vendor/wink/maven` beside `settings.gradle.kts`. Add the [two Gradle repositories](docs/INSTALLATION.md#android), then put this in your app’s `dependencies` block.
+
+```kotlin
+debugImplementation("dev.trywink:wink:0.1.0-development")
+```
+
+Run **Debug** on an ARM64 device. Wink adds the button automatically.
+
+[<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full Android installation guide](docs/INSTALLATION.md#android)
+
+### Unity
+
+Download [Unity](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-v0.1.0.tgz) or [Unity WebGL](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unity-webgl-v0.1.0.tgz). In **Package Manager → + → Add package from tarball**, select the downloaded `.tgz` and enter **Play Mode**.
+
+[<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full Unity installation guide](docs/INSTALLATION.md#unity)
+
+### Unreal Engine
+
+Extract the [Unreal plugin](https://github.com/trywink/wink-sdk/releases/download/0.1.0/wink-unreal-v0.1.0.zip) into your project’s `Plugins/` folder. Add the [development plugin entry](docs/INSTALLATION.md#unreal-engine) to your `.uproject`, rebuild **Development Editor** and press **Play**.
+
+[<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full Unreal Engine installation guide](docs/INSTALLATION.md#unreal-engine)
+
+---
+
+</details>
+
+<img src="docs/assets/step-3.svg" alt="3." align="absmiddle"> &nbsp;**Pair your device**
+
+- **On your Mac**, open your project’s channel in Wink and choose **Add device**.
+- **On your device**, open Wink in your development build, choose **Wink Cloud** and enter the six-digit code.
+- **On both screens**, compare the eight-digit numbers. Confirm only if they match.
+
+## How does it work?
 
 ![The SDK encrypts tasks and attachments. Wink Cloud relays them to the coding agent on your computer and carries replies back. Both sides connect out over HTTPS and secure WebSockets, so your router needs no open inbound ports.](docs/assets/how-wink-works.svg)
 
 Tasks are encrypted between your app and your computer, so Wink Cloud delivers them without being able to read them. It also sets the limits for text, recordings and attachments.
 
 People without employees and nonprofits can use [a server of their own](docs/INSTALLATION.md#a-server-of-your-own) in place of Wink Cloud.
-
-</details>
 
 ## Documentation
 
@@ -65,19 +137,15 @@ People without employees and nonprofits can use [a server of their own](docs/INS
 
 ## License
 
-<details>
-<summary>Who can use Wink?</summary>
-
-Wink's source is available to everyone. What you need depends on who you are:
-
-| You are | You can use Wink |
-|---|---|
-| **A person without employees** | For free, professionally too, with Wink Cloud's limited free plan or a server of your own |
-| **A nonprofit school, a charity or a public institution** | For free, with Wink Cloud's limited free plan or a server of your own |
-| **A company** | For 15 days, to try it. Then with a commercial license. Contact [hola@trywink.dev](mailto:hola@trywink.dev) |
-
-If you work at a company, read the [license](LICENSE.md) before you add Wink to a product or use it at work. Organizations and companies can ask us for a price that fits them.
-
-</details>
-
 Please don't publish copies of Wink or build a competing product from it. Help us improve this one instead: [contributions](CONTRIBUTING.md) are welcome. This is a summary, and the [license](LICENSE.md) has the exact terms.
+
+### Who can use Wink?
+
+| Who | License |
+|:---:|---|
+| <img src="docs/assets/license-developer.svg" width="64" alt=""><br>**Individuals** | Free for people working without employees, including professional use. |
+| <img src="docs/assets/license-community.svg" width="64" alt=""><br>**Noncommercial organizations** | Free for your own activities, including education, research and public service. |
+| <img src="docs/assets/license-company.svg" width="64" alt=""><br>**Companies** | Try Wink with your team for 15 days. [Customize your plan](https://trywink.dev/plans/#custom) or [let’s talk about what you need](mailto:hola@trywink.dev). |
+
+> [!IMPORTANT]
+> The 15-day trial starts at first use and covers internal evaluation. After that, companies need a commercial license. [Paid Wink Cloud plans](https://trywink.dev/plans/) include one for the plan holder while active. Self-hosting requires written permission for companies.

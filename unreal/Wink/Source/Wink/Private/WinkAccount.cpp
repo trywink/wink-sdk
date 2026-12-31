@@ -425,6 +425,7 @@ void SWinkDock::Drain()
             if (State != TEXT("paired") && !bBlocked)
             {
                 SignedAt.Empty(); ChannelID.Empty(); DeviceID.Empty();
+                Light.Empty(); CheckedAt.Empty(); AgentName.Empty(); Activity.Empty();
                 IdentifierCopied[0] = IdentifierCopied[1] = 0;
             }
             BlockedUntil = bBlocked ? Text : FString();
@@ -471,6 +472,7 @@ void SWinkDock::Drain()
             LastItem.Empty();
             ThreadId.Empty();
             Activity.Empty();
+            CheckedAt.Empty();
             Light.Empty();
             AgentName.Empty();
             Messages.Empty();

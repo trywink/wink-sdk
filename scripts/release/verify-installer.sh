@@ -3,9 +3,11 @@
 set -euo pipefail
 version=${1:?version}
 dist=${2:?asset directory}
-[[ "$GITHUB_REF" == "refs/tags/build/$version" && "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ && "$WINK_HOST_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
-dmg="$dist/Wink.dmg"
-source="$dist/Wink-FFmpeg-source.tar.gz"
+source "$(dirname "$0")/source.sh"
+sdk=$(release_source "$version")
+[[ "$WINK_HOST_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+dmg="$dist/wink-installer.dmg"
+source="$dist/wink-ffmpeg-source-v$version.tar.gz"
 [[ -s $dmg && ! -L $dmg && -s $source && ! -L $source ]] || exit 1
 requirement='anchor apple generic and certificate leaf[subject.OU] = "PKCNK63FZQ"'
 requirement+=' and certificate leaf[field.1.2.840.113635.100.6.1.13] exists'
@@ -30,7 +32,7 @@ for code in MacOS/WinkMenu Helpers/wink Helpers/ffmpeg; do
 done
 value() { plutil -extract "$1" raw -o - "$app/Contents/Info.plist"; }
 [[ "$(value CFBundleShortVersionString)" == "$version" ]] || exit 1
-[[ "$(value WinkSDKCommit)" == "$GITHUB_SHA" && "$(value WinkHostCommit)" == "$WINK_HOST_SHA" ]] || exit 1
+[[ "$(value WinkSDKCommit)" == "$sdk" && "$(value WinkHostCommit)" == "$WINK_HOST_SHA" ]] || exit 1
 [[ "$(value WinkFFmpegSourceSHA256)" == "$(shasum -a 256 "$source" | cut -d' ' -f1)" ]] || exit 1
 [[ "$(tar -tzf "$source" | grep -Ec '^ffmpeg-[0-9.]+\.tar\.xz$')" == 1 ]] || exit 1
 tar -tzf "$source" | grep -x mac-ffmpeg.sh >/dev/null

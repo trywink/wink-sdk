@@ -32,11 +32,12 @@ function openDatabase() {
   return database;
 }
 
-async function run(mode, operate, options) {
+async function run(mode, operate, options, commitNow = false) {
   const opened = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = opened.transaction(FILES, mode, options);
     const request = operate(transaction.objectStore(FILES));
+    if (commitNow) transaction.commit?.();
     transaction.oncomplete = () => resolve(request.result);
     transaction.onerror = transaction.onabort = () => reject(transaction.error);
   });
@@ -48,8 +49,8 @@ export const store = {
   reserve: (key, value) => run("readwrite", files => files.add(value, key)),
   // Acknowledging a delivery requires a commit. A copy in memory cannot survive a restart.
   commit: (key, value) => run("readwrite", files => files.put(value, key), { durability: "strict" }),
-  put: (key, value) =>
-    run("readwrite", files => files.put(value, key)).catch(() => {
+  put: (key, value, commitNow = false) =>
+    run("readwrite", files => files.put(value, key), undefined, commitNow).catch(() => {
       memory.set(key, value);
     }),
   get: key =>

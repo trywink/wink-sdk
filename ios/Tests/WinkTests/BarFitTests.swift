@@ -103,9 +103,15 @@ import UIKit
             model.panel = nil
             model.isOpen = true
             model.keyboardTop = nil
+            // The simulator can deliver the final animation frame late under load.
+            let expectedHeight: CGFloat = height < 420 + 16 ? 352 : 420
             try? await Task.sleep(for: .milliseconds(400))
+            for _ in 0..<80 {
+                if window.bounds.contains(HitAreas.bar) && HitAreas.bar.height == expectedHeight { break }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
             #expect(
-                window.bounds.contains(HitAreas.bar) && HitAreas.bar.height == (height < 420 + 16 ? 352 : 420),
+                window.bounds.contains(HitAreas.bar) && HitAreas.bar.height == expectedHeight,
                 "\(name), gone: \(HitAreas.bar)"
             )
             window.isHidden = true

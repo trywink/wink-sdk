@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="66" height="26" viewBox="0 0 66 26" role="img" aria-label="Web">
   <title>Web</title>
-  <rect width="66" height="26" rx="8" fill="#25252f"/>
+  <rect x=".5" y=".5" width="65" height="25" rx="8" fill="none" stroke="#d5dbe2"/>
   <circle cx="13" cy="13" r="4" fill="#90bcff"/>
-  <text x="39" y="17" text-anchor="middle" font-family="Verdana, DejaVu Sans, sans-serif" font-size="12" font-weight="bold" fill="#fff6ef">Web</text>
+  <text x="39" y="17" text-anchor="middle" font-family="Verdana, DejaVu Sans, sans-serif" font-size="12" font-weight="bold" fill="#343741">Web</text>
 </svg>

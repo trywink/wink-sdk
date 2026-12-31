@@ -38,6 +38,8 @@ extension QueueItem {
 
     var isToSend: Bool { stage == .toSend && activity == nil }
 
+    var offersSend: Bool { isToSend && notice == nil }
+
     var isInProgress: Bool {
         switch stage {
         case .toSend: activity != nil

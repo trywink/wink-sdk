@@ -751,6 +751,16 @@ internal static class Local
         Check(info.Computer && !info.Agent && info.AgentStatus == "Echo · no AI", "Echo is not an available agent");
         info.SetLight("green", end, "Editor");
         Check(info.Agent && info.AgentStatus == "Editor", "verified agent name");
+        Check(info.ShowLight(true, "resting") && !info.Animate(true, "resting") &&
+            info.Animate(true, "live"), "a resting light keeps its verified path but stops moving");
+        Check(!info.ShowLight(false, "resting") && !info.ShowLight(true, "checking"), "do not leak an unverified path");
+        info.SetLight("orange", "", "");
+        Check(info.ShowLight(true, "resting") && info.Cloud && !info.Computer && info.LastCheck(now) == "",
+            "an offline computer remains offline without inventing a time");
+        info.SetLight("green", end, "Editor");
+        info.ForgetIdentifiers();
+        Check(!info.ShowLight(true, "resting") && !info.Agent && info.LastCheck(now) == "" && info.AgentName == "",
+            "forgetting the pairing also drops the previous light and date");
         info.SetLight("checking", "", "");
         Check(!info.Cloud && !info.Computer && !info.Agent, "no live claims while checking");
         var code = new PairCode();

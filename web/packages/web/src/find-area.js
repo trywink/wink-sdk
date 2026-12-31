@@ -8,9 +8,11 @@ import { showZone } from "./zone.js";
 // Looked for in a smaller picture: every pixel of a large screen takes seconds in Safari. A pixel counts only when nearly
 // all of it changed, so the edges keep to the pixel.
 const LARGEST = 2000;
-// How many times it looks, 60 ms apart, at the first picture and at each of the next ones: some come half a second late.
-const FIRST_LOOKS = 8;
-const LOOKS = 10;
+// Window capture can lag by half a second plus a compositor frame. Allow the
+// initial pattern to arrive before inverting it, even with just one inversion
+// for reduced motion. Later phases can finish early after two matching samples.
+const FIRST_LOOKS = 13;
+const LOOKS = 15;
 // How many times it looks, 50 ms apart, until they are gone.
 const LAST_LOOKS = 40;
 

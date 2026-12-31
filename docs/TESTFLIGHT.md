@@ -1,23 +1,25 @@
 # Enable Wink for TestFlight
 
-Link Wink in the beta target, or in the only target of an app that
-[leaves Wink out of Release](INSTALLATION.md#if-your-app-has-a-single-target).
-Add this entry to the compiled Info.plist of the beta build and distribute the build through TestFlight.
+Use a separate beta target. For a [single target](INSTALLATION.md#if-your-app-has-a-single-target), use a Beta configuration and exclude Wink from Release.
 
-```xml
-<key>WinkEnableTestFlight</key>
-<true/>
-```
+## Prepare the beta build
 
-Only Boolean true enables the beta. Missing keys, strings and numbers
-leave it off. On iOS 26 or later the loader also checks AppDistributor.current
-at every launch. App Store installs always stay off. Third-party and
-unidentified installs, and lookup errors, stay off too, except a Debug build
-signed with a development profile ([installed from Xcode](INSTALLATION.md#ios)).
-Calls made before the check completes fail closed.
+1. [Link Wink](INSTALLATION.md#ios) to the target you use for TestFlight.
+2. In the beta target’s Info settings, set `WinkEnableTestFlight` to **Boolean YES**. Check the compiled `Info.plist` for this entry.
 
-An app for Mac made with Mac Catalyst never starts Wink in TestFlight, with or without the key.
+   ```xml
+   <key>WinkEnableTestFlight</key>
+   <true/>
+   ```
 
-[Pair the device](../README.md#pair-your-device) with the six-digit code from your computer. The opt-in
-does not pair a device or give access to Wink Cloud. No beta signing key is needed.
-Keep the App Store build free of Wink.
+3. Distribute through TestFlight. Wink needs no separate beta signing key.
+
+Open the build on iOS 26 or later and [pair your device](INSTALLATION.md#pair-your-device) with the six-digit code from your Mac. The setting alone doesn’t pair a device or grant access to Wink Cloud.
+
+## If the button doesn’t appear
+
+- **Check the value.** Only Boolean true works. A missing key, string or number leaves Wink off.
+- **Check the platform.** Wink never starts in Mac Catalyst TestFlight builds, even with the key.
+- **Check the installation source.** On iOS 26 or later, Wink checks `AppDistributor.current` at every launch and rejects calls until the check finishes.
+
+App Store installs always leave Wink off. Keep Wink out of the App Store build. For third-party installs, unknown sources or lookup errors, only [Debug builds signed with a development profile](INSTALLATION.md#ios) can start Wink.

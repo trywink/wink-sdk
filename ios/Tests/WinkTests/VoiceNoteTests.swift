@@ -292,10 +292,10 @@ import WinkProtocol
         #expect(await until { field != nil })
         // In a conversation it waits for a tap.
         if model.conversationID != nil { field?.becomeFirstResponder() }
-        #expect(await until { field?.isFirstResponder == true })
-        let field = try #require(field)
-        field.selectedRange = NSRange(location: field.text.utf16.count, length: 0)
-        field.insertText(words)
+        #expect(await until { self.field?.isFirstResponder == true })
+        let editor = try #require(self.field)
+        editor.selectedRange = NSRange(location: editor.text.utf16.count, length: 0)
+        editor.insertText(words)
         try await Task.sleep(for: .milliseconds(50))
     }
 

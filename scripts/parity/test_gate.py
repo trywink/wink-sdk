@@ -68,8 +68,7 @@ NATIVE = {
         "android/wink/src/test/java/dev/trywink/WinkStartupTest.kt",
         "android/example/src/androidTest/java/dev/trywink/example/OverlayTest.kt",
         "android/test/test_manifest.py", "android/test/verify-apks.py",
-        *("android/maven/dev/trywink/wink/0.1.0-development/wink-0.1.0-development." + ext for ext in ("aar", "pom", "module")),
-        *("android/maven/dev/trywink/wink/0.1.0/wink-0.1.0." + ext for ext in ("aar", "pom", "module")),
+        "android/package-maven.py",
     ),
     "unity": (
         "unity/Runtime/AttachmentViewer.cs", "unity/Runtime/WinkWebAssets.cs", "unity/Tests~/WebGL.mjs",
@@ -606,9 +605,9 @@ class GateTests(unittest.TestCase):
         for name in (
             "scripts/parity/native.py", "scripts/parity/aar.py", "scripts/parity/test_native.py", "android/test/test_manifest.py",
             "android/example/src/androidTest/java/dev/trywink/example/OverlayTest.kt",
-            "android/maven/dev/trywink/wink/0.1.0-development/wink-0.1.0-development.aar",
+            "android/package-maven.py",
             "android/development/src/client/java/dev/trywink/LinkRelay.kt",
-            "android/maven/dev/trywink/wink/0.1.0/wink-0.1.0.aar", "unity/Tests~/Local.csproj", "unity/Runtime/Draft.cs",
+            "unity/Tests~/Local.csproj", "unity/Runtime/Draft.cs",
             "unity/Tests~/InputCases.cs", "unreal/Tests/native.cpp", "unreal/Tests/Rules.cs", "unreal/Wink/Source/Wink/Wink.Build.cs",
         ):
             with self.subTest(removed=name):

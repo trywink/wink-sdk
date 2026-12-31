@@ -61,11 +61,11 @@ class NativeTests(unittest.TestCase):
     def test_android_needs_every_manifest_test(self):
         cases = ("test_components_are_independent", "test_debug_provider", "test_release")
         results = [case + " (ManifestTests) ... ok" for case in cases] + ["OK"]
-        with patch.object(native.aar, "check_native") as check, patch.object(native, "isolated", return_value=results):
+        with patch.object(native.aar, "check_sources") as check, patch.object(native, "isolated", return_value=results):
             native.android(self.root)
             check.assert_called_once_with(self.root)
         for lines in ([], results[1:], results * 2, results[:-1] + ["OK (skipped=1)"]):
-            with patch.object(native.aar, "check_native"), patch.object(native, "isolated", return_value=lines):
+            with patch.object(native.aar, "check_sources"), patch.object(native, "isolated", return_value=lines):
                 with self.assertRaises(ValueError):
                     native.android(self.root)
 
