@@ -3,7 +3,7 @@
 ## Add Wink to a project
 
 For new installs, resolve the [latest stable release](https://github.com/trywink/wink-sdk/releases/latest) once. Use its published assets and verify downloads against `SHA256SUMS`. Respect existing version pins and lockfiles.
-Use the release tag for SwiftPM, the matching Maven version for Android and the appropriate Unity or Unreal archive. Use the release tarballs for Web when matching a GitHub release.
+For SwiftPM, use Up to Next Major Version (`from:`) with the stable tag as the minimum. Follow the project’s dependency update policy. Use the matching Maven version for Android and the appropriate Unity or Unreal archive. Use the release tarballs for Web when matching a GitHub release.
 
 Use the project's existing build conventions. Follow the relevant section of the [installation guide](docs/INSTALLATION.md).
 

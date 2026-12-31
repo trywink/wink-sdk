@@ -30,7 +30,7 @@ Use **Xcode 26.6 or later**. Your app can support iOS 17 and later. Wink needs C
 so the button appears on any iPhone or iPad running iOS 26 or later. On older versions your app runs as usual with Wink off.
 
 1. In Xcode, choose **File → Add Package Dependencies** and paste `https://github.com/trywink/wink-sdk.git`.
-2. Choose **Exact Version** and enter the [latest stable tag](https://github.com/trywink/wink-sdk/releases/latest). SwiftPM downloads and verifies `wink-spm-vX.Y.Z.zip` automatically. The same XCFramework covers iOS, the simulator and Mac Catalyst.
+2. Choose **Up to Next Major Version** with the [latest stable tag](https://github.com/trywink/wink-sdk/releases/latest) as the minimum. SwiftPM downloads and verifies `wink-spm-vX.Y.Z.zip` automatically. The same XCFramework covers iOS, the simulator and Mac Catalyst.
 3. Link only the **Wink** product in your development or [TestFlight target](TESTFLIGHT.md). Keep it out of the App Store target.
 4. For voice notes, add `NSMicrophoneUsageDescription` in the target’s Info settings. Explain how your app uses the microphone.
 
@@ -41,6 +41,19 @@ You can [pair your device](#pair-your-device) without changing your views.
 - On an **iPhone**, sign the app with a development profile and install it from Xcode over Wi-Fi or by cable.
   Wink stays off in Release builds outside TestFlight.
 - For **TestFlight**, set `WinkEnableTestFlight` to Boolean **YES**. See [TestFlight and the App Store](#testflight-and-the-app-store).
+
+### Update Wink with SwiftPM
+
+For a `Package.swift` project, use a version range. For example, with 0.1.0 as the minimum:
+
+```swift
+.package(url: "https://github.com/trywink/wink-sdk.git", from: "0.1.0")
+```
+
+A fresh resolution selects the newest eligible release below 1.0.0. While Wink is at 0.x, minor releases can include breaking changes.
+An app’s `Package.resolved` keeps builds reproducible. To update, choose **File → Packages → Update to Latest Package Versions** in Xcode.
+For a Swift package, run `swift package update wink-sdk`. To automate updates, schedule that command in the consuming project’s CI,
+test the change and submit the updated lockfile for review.
 
 ### If the button is missing
 

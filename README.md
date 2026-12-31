@@ -62,7 +62,7 @@ In Xcode, choose **File → Add Package Dependencies** and paste this URL.
 https://github.com/trywink/wink-sdk.git
 ```
 
-Choose **Exact Version** and enter the [latest stable tag](https://github.com/trywink/wink-sdk/releases/latest). Add **Wink** to your app target and run **Debug** on iOS 26+. For Mac Catalyst, sign with your team and run on macOS 26+.
+Choose **Up to Next Major Version** with the [latest stable tag](https://github.com/trywink/wink-sdk/releases/latest) as the minimum. Add **Wink** to your app target and run **Debug** on iOS 26+. For Mac Catalyst, sign with your team and run on macOS 26+.
 
 [<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Full iOS installation guide](docs/INSTALLATION.md#ios) · [<img src="docs/assets/guide.svg" width="18" align="absmiddle" alt=""> Mac Catalyst guide](docs/INSTALLATION.md#mac-catalyst) · [TestFlight](docs/TESTFLIGHT.md)
 
