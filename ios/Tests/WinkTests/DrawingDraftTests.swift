@@ -33,6 +33,31 @@ import Testing
         #expect(Wink.queue() == before)
     }
 
+    @Test func reopenedReplySurvivesRestartInItsOriginalThread() throws {
+        let thread = try #require(Wink.task("Original thread"))
+        let file = try capture()
+        defer {
+            Wink.courier.record.remove(thread, from: .outbox, .madeOffline)
+            StoredDrawing.clear()
+            Draft.clear()
+            RecordingFile.discardDraft(file, in: Wink.folder)
+        }
+        let card = SavedCard(text: "Reply", conversationID: thread, media: CardMedia(files: [file]))
+        let stored = StoredDrawing(card: card)
+        try StoredDrawing.save([stored])
+        let first = OverlayModel(state: Wink.state)
+        first.toggleQueue()
+        first.resumeDrawing(stored.id)
+        first.text = "Updated reply"
+        RecordingFile.clearOrphans(in: Wink.folder)
+        let next = OverlayModel(state: Wink.state)
+        next.restoreDraft()
+        #expect(next.cardConversationID == thread)
+        #expect(next.text == "Updated reply")
+        #expect(next.shownAttachments == [file])
+        #expect(next.savedDrawings.isEmpty)
+    }
+
     @Test func savedPicturesStaySeparateUntilExplicitSend() throws {
         let files = try [capture(), capture()]
         let before = Wink.queue()
