@@ -538,7 +538,7 @@ internal class DeviceClient(private val relay: RelayOrigin, private val storage:
     }
 
     private fun session(): Boolean {
-        val endpoint = "session?client=android/0.1.0"
+        val endpoint = "session?client=android/0.1.3"
         val challenge = request(endpoint).json()["challenge"].asString.decode()
         val address = origin.toByteArray()
         require(challenge.size in 16..255 && address.size in 1..255)

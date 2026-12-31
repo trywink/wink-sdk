@@ -23,7 +23,7 @@ private final class EnrolmentResponse: URLProtocol, @unchecked Sendable {
                 request.httpMethod == "GET"
                 ? (200, #"{"challenge":"AAAAAAAAAAAAAAAAAAAAAA"}"#)
                 : (200, #"{"token":"fixture","expires":4102444800000,"state":"pending"}"#)
-        case ("session", "old.example"): result = (400, url.query == "client=ios/0.1.1" ? #"{"error":"outdated","oldest":"9"}"# : "{}")
+        case ("session", "old.example"): result = (400, url.query == "client=ios/0.1.3" ? #"{"error":"outdated","oldest":"9"}"# : "{}")
         case ("devices", "limit.example"): result = (429, #"{"error":"too_many_devices"}"#)
         case ("devices", "conflict.example"): result = (409, #"{"error":"link_conflict"}"#)
         case ("devices", "expired.example"): result = (410, #"{"error":"expired"}"#)
