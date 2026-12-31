@@ -141,7 +141,7 @@ function draftRows() {
     const thumb = thumbOf({ media: pending.kind, thumb: pending.thumb });
     const status = temporary ? L("Only in this tab") : savingDrawing(key) ? L("Saving draft…") : "";
     const warning = status ? `<small>${esc(status)}</small>` : "";
-    return `<div class="row draft" data-id="${esc(key)}"><div class="main">${thumb}<div class="tx"><b role="button" tabindex="0" title="${esc(L("Resume this draft"))}">${esc(title)}</b>${warning}</div></div></div>`;
+    return `<div class="row draft" data-option="saved-drawing" data-id="${esc(key)}"><div class="main">${thumb}<div class="tx"><b role="button" tabindex="0" title="${esc(L("Resume this draft"))}">${esc(title)}</b>${warning}</div></div></div>`;
   });
   return `<div class="sec">${esc(L("Drafts"))}</div>` + rows.join("");
 }

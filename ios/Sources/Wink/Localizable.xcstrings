@@ -1,6 +1,10 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Couldn’t remove the local draft. Wink will retry.": {},
+    "Couldn’t save this draft. It’s only in this tab until you reload or close it.": {},
+    "Only in this tab": {},
+    "Saving draft…": {},
     "Another device has already used this code. Cancel on your computer and ask for a new one.": {},
     "Cancel on the other device too.": {},
     "Cancelled on the other device. Ask for a new code.": {},
