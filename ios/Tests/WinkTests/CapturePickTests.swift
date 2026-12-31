@@ -30,13 +30,8 @@ import WinkProtocol
         }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for file in files { try Data([1]).write(to: file) }
-        model.compose(files[0])
-        model.text = "Compare"
-        model.closeCard()
-        model.keptCard = model.parkedCard
-        model.parkedCard = nil
+        model.keptCard = SavedCard(text: "Compare", media: CardMedia(files: [files[0]]))
         model.compose(files[1])
-        model.closeCard()
         model.toggleRecording()
         #expect(model.isChoosingZone)
         RecordingFile.clearOrphans(in: folder)

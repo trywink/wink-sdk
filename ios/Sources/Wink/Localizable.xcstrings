@@ -192,6 +192,8 @@
     "Done, no reply": {},
     "Draw": {},
     "Drafts": {},
+    "Send, save or erase your drawing before opening another draft.": {},
+    "Couldn’t save the draft. Try again.": {},
     "Drawing": {},
     "Drawing %lld": {},
     "Resume this draft": {},

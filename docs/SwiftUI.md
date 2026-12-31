@@ -27,7 +27,7 @@ Send a short task and open **Inbox** to check for a reply.
 
 Choose **Draw**, mark the screen, then tap **Write a message** in the drawing bar or **Chat** in the main menu. Review the screenshot before tapping **Send**. With no marks, Chat opens without taking a screenshot.
 
-You can add more screenshots to the same draft. They share the message’s image allowance. To add a screenshot after sending, open the conversation and reply there.
+Tap outside the card to save it in **Inbox → All → Drafts** and clear the marks. Start drawing again for a separate message. The **×** closes the card without saving or sending it and leaves your marks on screen. **Send** clears the marks after the message enters the queue.
 
 ## Share screen context
 

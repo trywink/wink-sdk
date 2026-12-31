@@ -17,6 +17,9 @@ struct Draft: Codable {
     var note: String?
     /// Other captures in display order. Absent in older drafts.
     var additionalAttachments: [String]? = nil
+    /// Independent local drafts also remember their identity and reply destination.
+    var savedID: UUID?
+    var conversationID: String?
 }
 
 // MARK: - Its file

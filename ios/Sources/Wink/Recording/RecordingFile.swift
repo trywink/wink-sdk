@@ -10,6 +10,8 @@ enum RecordingFile {
         case tooManyAttachments
         case alreadyHasMovie
         case cannotReplaceGroup
+        case drawingInProgress
+        case cannotSaveDraft
     }
 
     private static let moviePrefix = "wink-video-"
@@ -63,6 +65,15 @@ extension RecordingFile {
             let card = try? JSONDecoder().decode(OpenCard.self, from: data)
             if let name = card?.attachment { keptNames.insert(name) }
             keptNames.formUnion(card?.additionalAttachments ?? [])
+        }
+        let drawings = folder.appendingPathComponent(Courier.drawingsFile)
+        if fileManager.fileExists(atPath: drawings.path) {
+            guard let data = try? Data(contentsOf: drawings),
+                  let cards = try? JSONDecoder().decode([OpenCard].self, from: data) else { return }
+            for card in cards {
+                if let name = card.attachment { keptNames.insert(name) }
+                keptNames.formUnion(card.additionalAttachments ?? [])
+            }
         }
         let names = (try? fileManager.contentsOfDirectory(atPath: folder.path)) ?? []
         for name in names where !keptNames.contains(name) {

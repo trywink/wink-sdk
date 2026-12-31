@@ -98,6 +98,8 @@ private struct RecordingNotice: View {
         case .tooManyAttachments: L("You can attach up to 32 files per message.")
         case .alreadyHasMovie: L("This message already has a recording.")
         case .cannotReplaceGroup: L("You can edit the text of this message and keep its attachments.")
+        case .drawingInProgress: L("Send, save or erase your drawing before opening another draft.")
+        case .cannotSaveDraft: L("Couldn’t save the draft. Try again.")
         case .cannotCapture: L("Couldn’t capture the drawing. Try again.")
         case .cannotSave: L("Couldn’t save the recording. Try again.")
         case .invalidRecording: L("Wink could not read this attachment. Try another file.")
