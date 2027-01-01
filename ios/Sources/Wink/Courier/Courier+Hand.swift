@@ -47,6 +47,10 @@ extension Courier {
         if record.isWithdrawn(id) { return nil }
         if case .refused(let refusal) = outcome, refusal.code == Refusal.Code.retryingAlone {
             failedAttempts[id, default: 0] += 1
+            // The transport holds this item on the device clock. A quiet link may never trigger another pass.
+            if let date = refusal.retryAt {
+                scheduleWake(at: date.addingTimeInterval(clockOffset))
+            }
             return outcome
         }
         if outcome != .unreachable { failedAttempts[id] = nil }

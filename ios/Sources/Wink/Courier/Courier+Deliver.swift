@@ -149,6 +149,12 @@ extension Courier {
         }
         clearWaiting(id)
         if draft.instruction.effectiveKind != .cancellation, pass.busyConversations.contains(draft.conversation) { return .stay }
+        // A shared wake only remembers the earliest deadline. Re-arm later holds on each pass.
+        if #available(macOS 26, iOS 26, *), let relay = transport as? RelayDevice {
+            guard let date = await relay.backoff.wait(of: id), date > retryNow() else { return .go }
+            scheduleWake(at: date.addingTimeInterval(clockOffset))
+            return .holdConversation
+        }
         return await transport.holds(id) ? .holdConversation : .go
     }
 

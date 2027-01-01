@@ -6,7 +6,7 @@ import { iso, outcome } from "./outcome.mjs";
 import { capability, pack, packetKind, videoNote } from "./packing.mjs";
 import { documentBytes, MAX_DOCUMENT_BYTES, preflight } from "./preflight.mjs";
 import { isAccessRefusal } from "./relay.mjs";
-import { readAttachment, upload } from "./upload.mjs";
+import { readAttachment, RepeatedBadCompletion, upload } from "./upload.mjs";
 
 const MAX_ATTACHMENTS = 32;
 const MAX_PACKED_BYTES = 64 * 1024 * 1024;
@@ -217,8 +217,19 @@ export class Delivery {
       if (isPacked && !(await this.canOpenPackets())) return "unreachable";
 
       job.parts[index] ??= {};
-      attachment.file = await upload(this.ctx, this.files[index][1], job.media[index], job.parts[index], () => this.save());
+      // A refused envelope already consumed the replacement for every attachment.
+      if (job.renewedFrom && !this.edit && !this.repeated) job.parts[index].renewedAfterCompletion = true;
+      attachment.file = await upload(
+        this.ctx,
+        this.files[index][1],
+        job.media[index],
+        job.parts[index],
+        () => this.save(),
+        !this.edit && !this.repeated,
+      );
       Object.assign(attachment.file, isPacked ? { transfer: "wnkt1", sourceSize: attachment.size } : videoNote(attachment));
+      // Keep the budget after discarding the completed multipart state.
+      if (job.parts[index].renewedAfterCompletion) job.renewedUpload = true;
       job.parts[index] = null;
       await this.save();
     }
@@ -264,6 +275,11 @@ export class Delivery {
   // Finds what an error means, and what of this delivery is kept for the next attempt.
   async fail(error) {
     const { job, edit, repeated, left } = this;
+    if (!left && !edit && !repeated && error instanceof RepeatedBadCompletion) {
+      job.answer = { refused: "badFile", code: "bad_file" };
+      await this.save();
+      return job.answer;
+    }
     const answer = outcome(error, { id: this.manifest.id, edit, repeated, envelope: left });
 
     // A refusal only rules out this attempt. An earlier one without an answer remains uncertain.
@@ -274,7 +290,7 @@ export class Delivery {
     }
 
     // A first POST with an expired reservation can be made again once, with the same id and the original files.
-    const canRenew = answer.refused === "badFile" && !job.renewedFrom && job.identity && this.attachments.length;
+    const canRenew = answer.refused === "badFile" && !job.renewedFrom && !job.renewedUpload && job.identity && this.attachments.length;
     if (canRenew && this.attachments.every((attachment, index) => !attachment.file && isSameFile(this.files[index], attachment))) {
       this.startOver();
       this.job.renewedFrom = job.identity;

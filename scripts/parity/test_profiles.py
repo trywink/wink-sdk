@@ -17,7 +17,7 @@ class Profiles(unittest.TestCase):
 
     def test_scope(self):
         subset = runtime.critical_plan(self.full)
-        self.assertEqual(len(subset["cases"]), 16)
+        self.assertEqual(len(subset["cases"]), 8)
         self.assertEqual(subset["targets"], self.full["targets"])
         self.assertIn("flow.extra", self.full["cases"])
         with tempfile.TemporaryDirectory() as folder:
@@ -37,11 +37,16 @@ class Profiles(unittest.TestCase):
         root = Path(__file__).resolve().parents[2] / ".github/workflows"
         release = (root / "release.yml").read_text()
         tests = (root / "tests.yml").read_text()
-        self.assertIn("if: vars.WINK_PARITY_OPTIONAL != 'true'", tests)
-        self.assertIn("if: always() && vars.WINK_PARITY_OPTIONAL != 'true'", tests)
-        self.assertIn("if: vars.WINK_PARITY_OPTIONAL != 'true'", release)
-        self.assertIn("if: vars.WINK_PARITY_OPTIONAL == 'true'", release)
-        self.assertIn("--critical-pr", tests)
+        publish = (root.parents[1] / "scripts/release/publish.sh").read_text()
+        self.assertNotIn("WINK_PARITY_OPTIONAL", tests + release + publish)
+        self.assertIn("name: Runtime evidence\n    runs-on: ubuntu-24.04", tests)
+        self.assertIn("name: SDK parity\n    if: always()", tests)
+        self.assertIn("needs: [swift, web, vectors, contract, adapters, runtime]", tests)
+        self.assertIn("runs-on: wink-parity-ephemeral", release)
+        self.assertIn("timeout-minutes: 10", tests.split("\n  runtime:", 1)[1].split("\n  parity:", 1)[0])
+        self.assertIn("scripts/parity/hosted.py", tests)
+        self.assertNotIn("wink-parity-ephemeral", tests)
+        self.assertNotIn("/opt/wink", tests)
         self.assertNotIn("--critical-pr", release)
         self.assertIn("needs: [version, verify, release-review, installer]", release)
 

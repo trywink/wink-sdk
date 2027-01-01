@@ -1,7 +1,9 @@
 # The SDK integration contract
 
-> [!NOTE]
-> While the device matrix is being validated, `WINK_PARITY_OPTIONAL=true` skips runtime evidence and the combined parity check. Package and installer checks still apply. A release in this mode does not certify parity.
+Pull requests require Runtime evidence and SDK parity. The ten-minute Runtime evidence job
+uses standard GitHub-hosted Ubuntu runners with Chrome, no private runners or signing credentials.
+It validates the catalog against the trusted base and runs portable regression suites. Other
+required package and platform jobs run separately. Queue time is outside the job timeout.
 
 Before publication, **run every shared case on every target**, even for a fix to one integration. When you test Send,
 for example, check what appears on screen and what arrives at the receiver.
@@ -223,15 +225,19 @@ failed build, skipped required case, failed adapter or incomplete review blocks 
 
 ## Enforce the result
 
-Pull requests and merge groups run the 16 critical cases listed in the trusted
-`runtime.py` on all 32 targets (512 combinations). Keep the independent per-target delivery
-checks. A base without this profile runs the full matrix. Before publication, collect all
-147 cases on all 32 targets again (4,704 combinations). The release verifier rejects a PR
-subset. New targets join both profiles and new cases join the full matrix automatically.
+Run `python3 -I -B scripts/parity/hosted.py` after installing and building the web workspace.
+It covers pairing, media, retry and delivery, persistent state, conversations, and WebGL.
+For severe defects confirmed as critical by the independent reviewer, require a regression
+that fails before the fix and passes afterwards. Add a specific prevention rule to the
+affected repository’s AGENTS.md and link the required test there.
+Add a Node regression under `scripts/parity/critical/*.test.mjs`, or extend a suite already
+required by the hosted job. For a device-specific issue keep the native reproduction in
+the lab as well. A portable test never counts as a device observation.
 
-Require **SDK parity** on up-to-date branches. All six jobs it depends on must pass. The runtime
-job loads the verifier from the trusted base and collects [private results](../scripts/parity/PROOF.md#verify-in-ci)
-in that same job. Never supply evidence from a pull request, a cache or an earlier run.
+Require **SDK parity** on up-to-date branches. All six jobs it depends on must pass.
+The eight-case device profile is a private rehearsal. Publication requires all 147 cases
+on all 32 targets against the same source. Keep device traces, reference images and
+the signing account outside public PR jobs. Never substitute cached evidence for a new run.
 
 ### What version 8 requires
 

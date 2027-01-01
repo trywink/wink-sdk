@@ -92,6 +92,7 @@ final class Courier {
     /// The round that starts when a limit ends, and when that is.
     var wake: Task<Void, Never>?
     var wakeDeadline: Date?
+    var localWakeDeadline: Date?
 
     // MARK: What is on its way
 
