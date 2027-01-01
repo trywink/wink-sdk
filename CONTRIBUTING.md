@@ -13,7 +13,7 @@ Keep recordings, raw traces, user projects and credentials out of Git and the pu
    run `npm ci` and `npm test`. After `npx playwright install firefox webkit`, the tests run in those browsers too.
 4. Check the [style](#style) of what you changed.
 5. Fill in the template that appears when you open the pull request.
-6. Tick the box that accepts the [contributor agreement](CLA.md). We can't merge a pull request without it.
+6. Tick the box that accepts the [contributor agreement](CLA.md). Only the licensor's own pull requests are exempt. Organization membership does not grant an exemption.
 
 You keep the copyright of what you write. The agreement lets Wink include it in both the free and the paid licenses.
 
