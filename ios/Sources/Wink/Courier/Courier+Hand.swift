@@ -89,7 +89,8 @@ extension Courier {
         transport?.release(id)
         // After an interrupted rewrite a late receipt can leave the handover
         // as the only surviving link from this retry to its original.
-        let keepLink = record.wasReceived(id) && !record.hasManifest(id)
+        let keepLink =
+            record.wasReceived(id) && !record.hasManifest(id)
             && !record.isWithdrawn(id) && record.document(of: id, in: .sent) == nil
             && record.document(of: id, in: .handed)?.instruction.retryOf != nil
         if !keepLink { record.remove(id, from: .handed) }

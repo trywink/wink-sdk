@@ -108,7 +108,10 @@ jobs:
       - name: Check the format and lint the web packages
         working-directory: web
         run: npm run lint
-      - name: Check all overlay pages in isolated Chrome profiles
+      - name: Check all overlay pages in Chrome
+        # Avoid competing for the compositor while measuring individual captured frames.
+        env:
+          WINK_WEB_WORKERS: '1'
         run: |
           node --test scripts/parity/web-suite.test.mjs
           node scripts/parity/web-suite.mjs --overlay

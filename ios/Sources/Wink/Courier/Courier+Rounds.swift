@@ -92,7 +92,8 @@ extension Courier {
             if record.contains(id, in: .failed),
                 !record.contains(id, inAnyOf: .received, .sent, .ended, .done),
                 let saved = record.document(of: id, in: .handed)?.instruction,
-                saved.id == id, saved.retryOf != nil {
+                saved.id == id, saved.retryOf != nil
+            {
                 // A stop between the two writes in fail leaves only the empty failure.
                 // Recheck the unanswered deadline and parent before completing expiry.
                 if !record.contains(id, in: .expired) {
@@ -102,7 +103,10 @@ extension Courier {
                         created.addingTimeInterval(Self.maximumIDAge) < retryNow().addingTimeInterval(clockOffset)
                     else { continue }
                     if let parent = saved.thread ?? saved.refersTo,
-                        WinkProtocol.isValidID(parent), awaitsResend(parent) { continue }
+                        WinkProtocol.isValidID(parent), awaitsResend(parent)
+                    {
+                        continue
+                    }
                     guard record.add(id, to: .expired) else { continue }
                 }
                 settle(id)
