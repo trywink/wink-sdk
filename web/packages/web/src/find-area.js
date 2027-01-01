@@ -12,7 +12,9 @@ const LARGEST = 2000;
 // initial pattern to arrive before inverting it, even with just one inversion
 // for reduced motion. Later phases can finish early after two matching samples.
 const FIRST_LOOKS = 13;
-const LOOKS = 15;
+// Adjacent moving content can obscure a match for part of a frame sequence.
+// Sample more often within the same window, still requiring two consecutive matches.
+const LOOKS = 23;
 // How many times it looks, 50 ms apart, until they are gone.
 const LAST_LOOKS = 40;
 
@@ -99,7 +101,7 @@ class AreaSearch {
     let last = null;
     let now;
     for (let look = 0; look < LOOKS; look++) {
-      await this.#pause(60);
+      await this.#pause(40);
       now = this.#tones();
       const place = turnedPlace(this.sought, before, now, isTurned);
       if (place && last && Object.keys(place).every(key => place[key] === last[key])) return { place, now };
