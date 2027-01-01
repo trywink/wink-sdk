@@ -250,7 +250,13 @@ async function run(pending) {
 }
 
 // Wait for both profiles to be cleaned up even if one browser could not start.
-const results = await Promise.allSettled(queues.filter(queue => queue.length).map(run));
+const profiles = queues.filter(queue => queue.length);
+const results = [];
+if (process.env.WINK_WEB_SERIAL_PROFILES === "1") {
+  for (const profile of profiles) results.push(...(await Promise.allSettled([run(profile)])));
+} else {
+  results.push(...(await Promise.allSettled(profiles.map(run))));
+}
 for (const result of results) {
   if (result.status === "rejected") {
     console.error(result.reason);

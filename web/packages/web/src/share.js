@@ -55,7 +55,7 @@ function releaseTrack(track) {
 // offers. Another browser does not read that option: there it is said while it asks, and again if the screen is chosen.
 export const sayWhich = () => showNotice(L("Choose this window, not the whole screen."));
 
-export async function askToShare() {
+export async function askToShare(ticket) {
   let leavesScreensOut = false;
   const asking = navigator.mediaDevices.getDisplayMedia({
     video: { displaySurface: "browser" },
@@ -71,10 +71,15 @@ export async function askToShare() {
   if (leavesScreensOut) return asking;
   sayWhich();
   clearTimeout(noticeTimer); // for as long as it asks
+  const timer = noticeTimer;
+  ticket.dismissPicker = () => {
+    if (noticeTimer === timer) $(".record-error").hidden = true;
+    delete ticket.dismissPicker;
+  };
   try {
     return await asking;
   } finally {
-    $(".record-error").hidden = true;
+    ticket.dismissPicker?.();
   }
 }
 

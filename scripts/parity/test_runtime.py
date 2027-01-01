@@ -19,6 +19,9 @@ class RuntimeTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.directory = Path(temp.name).resolve()
+        catalog = patch.object(runtime, "check_catalog", side_effect=proof._check_plan)
+        catalog.start()
+        self.addCleanup(catalog.stop)
         self.plan = dict(version=8, source=digest("candidate"), cases=["flow.offline"],
                          targets=["ios-phone", "html-chrome"], native={"ios-phone": "apple-native"})
         self.drivers = self.directory / "drivers"

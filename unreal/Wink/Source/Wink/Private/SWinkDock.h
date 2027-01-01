@@ -567,25 +567,46 @@ private:
     {
         const auto Take = Action(TEXT("Capture viewport"), Camera.Get(), FOnClicked::CreateSP(this, &SWinkDock::Take),
             TAttribute<bool>::CreateLambda([this]{ return !bSubmitting && !MediaKind && Draft->CanCapture(); }));
-        const auto Draw = SNew(SBorder).Padding(0).BorderImage_Lambda([this]() -> const FSlateBrush*
-            { return Is(Mode::Drawing) ? &Active : &Surface; })
-        [
-            Action(TEXT("Draw"), Pencil.Get(), FOnClicked::CreateSP(this, &SWinkDock::ToggleDraw),
-                TAttribute<bool>::CreateLambda([this]{ return !MediaKind && Draft->CanDraw(); }))
-        ];
+        const auto PencilAction = Action(TEXT("Draw"), Pencil.Get(), FOnClicked::CreateSP(this, &SWinkDock::ToggleDraw),
+            TAttribute<bool>::CreateLambda([this]{ return !MediaKind && Draft->CanDraw(); }));
         const auto Erase = Action(TEXT("Erase"), Eraser.Get(), FOnClicked::CreateSP(this, &SWinkDock::EraseInk),
             TAttribute<bool>::CreateLambda([this]{ return Draft->Points > 0; }));
         const auto WriteMessage = Action(Is(Mode::Drawing) ? TEXT("Write a message") : TEXT("Chat"),
             Chat.Get(), FOnClicked::CreateSP(this, &SWinkDock::ChatDrawing));
         if (Is(Mode::Drawing))
         {
-            auto Tools = SNew(SStackBox).Orientation(Form.Flat ? Orient_Horizontal : Orient_Vertical);
-            Tools->AddSlot().AutoSize()[Draw];
-            Tools->AddSlot().AutoSize()[Erase];
-            Tools->AddSlot().AutoSize()[WriteMessage];
+            using D = WinkPlacement::Position::DrawingBar;
+            const float Circle = D::Circle(Form);
+            const auto Axis = Form.Flat ? Orient_Horizontal : Orient_Vertical;
+            auto Tools = SNew(SStackBox).Orientation(Axis);
+            Tools->AddSlot().AutoSize()
+            [
+                SNew(SOverlay)
+                + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+                [SNew(SBox).WidthOverride(Circle).HeightOverride(Circle)
+                    [SNew(SBorder).BorderImage(&Active).Padding(0)]]
+                + SOverlay::Slot()[PencilAction]
+            ];
+            const FMargin Gap(Form.Flat ? D::Gap : 0, Form.Flat ? 0 : D::Gap, 0, 0);
+            Tools->AddSlot().AutoSize().Padding(Gap)[Erase];
+            Tools->AddSlot().AutoSize().Padding(Gap)[WriteMessage];
+            const float Pad = Form.Compact && !Form.Flat ? D::CompactPad : D::Pad;
+            const TSharedRef<SWidget> GroupBox = SNew(SBorder).BorderImage(&Surface).Padding(D::Pad, Pad)[Tools];
+            const TSharedRef<SWidget> Mark = SNew(SBox).WidthOverride(D::Mark).HeightOverride(D::Mark)
+            [
+                SNew(SButton).ButtonStyle(&ButtonStyle).ContentPadding(0)
+                .AccessibleText(FText::FromString(TEXT("Open Wink"))).OnClicked(this, &SWinkDock::ToggleDraw)
+                [SNew(SBox).Padding(-4)
+                    [SNew(SImage).Image((Position.Left ? Left : Right).Get())]]
+            ];
+            auto Row = SNew(SStackBox).Orientation(Axis);
+            Row->AddSlot().AutoSize()[Form.Reverse ? Mark : GroupBox];
+            Row->AddSlot().AutoSize().Padding(Form.Flat ? D::Margin : 0, Form.Flat ? 0 : D::Margin, 0, 0)
+                [Form.Reverse ? GroupBox : Mark];
             return SNew(SBox).WidthOverride(Form.Width).HeightOverride(Form.Height)
-                [SNew(SBorder).BorderImage(&Capsule).Padding(12)[Tools]];
+                [SNew(SBorder).BorderImage(&Capsule).Padding(D::Margin)[Row]];
         }
+        const auto Draw = SNew(SBorder).Padding(0).BorderImage(&Surface)[PencilAction];
         TArray<TSharedRef<SWidget>> Parts{
             Group(Take, Action(TEXT("Record game"), Record.Get(), FOnClicked::CreateSP(this, &SWinkDock::StartVideo),
                 TAttribute<bool>::CreateLambda([this]{ return CanRecord(); }))),
@@ -1271,7 +1292,7 @@ private:
     FSlateRoundedBoxBrush Capsule{FLinearColor::White, 36.f, Color(228,223,215), 1.f};
     FSlateRoundedBoxBrush Outline{FLinearColor::White, 18.f, Color(228,223,215), 1.f};
     FSlateRoundedBoxBrush Card{FLinearColor::White, 22.f, Color(228,223,215), 1.f};
-    FSlateRoundedBoxBrush Surface{SurfaceColor, 28.f}, Active{InkColor, 24.f}, Hover{Color(230,224,215), 24.f};
+    FSlateRoundedBoxBrush Surface{SurfaceColor, 28.f}, Active{InkColor}, Hover{Color(230,224,215), 24.f};
     FButtonStyle ButtonStyle;
     FEditableTextBoxStyle TextStyle, ReplyStyle;
     TSharedPtr<SBox> BarBox, EditorBox, PanelHost;

@@ -9,7 +9,7 @@ public struct WinkConnectionStatus: Equatable, Sendable {
 
     /// How this device is paired.
     public let pair: Pair
-    /// The channel, or nil when this device has none in this Wink Cloud.
+    /// The project ID, or nil when this device has no project on this Wink Cloud.
     public let channel: String?
     let deviceID: String?
     /// Whether Wink Cloud is connected.

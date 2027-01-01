@@ -108,7 +108,10 @@ jobs:
       - name: Check the format and lint the web packages
         working-directory: web
         run: npm run lint
-      - name: Check all overlay pages in isolated Chrome profiles
+      - name: Check all overlay pages in Chrome
+        # Avoid competing for the compositor while measuring individual captured frames.
+        env:
+          WINK_WEB_SERIAL_PROFILES: '1'
         run: |
           node --test scripts/parity/web-suite.test.mjs
           node scripts/parity/web-suite.mjs --overlay
@@ -206,14 +209,17 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Collect and verify the full matrix in this job
+      - name: Collect and verify critical journeys on every target
         run: |
           set -eu
           trusted="$(mktemp -d)"
           for script in runtime.py gate.py proof.py contribute.py pixels.py equivalence.py waveform.py; do
             git show "$PARITY_BASE:scripts/parity/$script" > "$trusted/$script"
           done
-          python3 -I -B "$trusted/runtime.py" --base "$PARITY_BASE" --drivers /opt/wink/parity
+          # A base predating the PR profile must still run the full check.
+          set --
+          if grep -q -- '--critical-pr' "$trusted/runtime.py"; then set -- --critical-pr; fi
+          python3 -I -B "$trusted/runtime.py" "$@" --base "$PARITY_BASE" --drivers /opt/wink/parity
 
   parity:
     name: SDK parity

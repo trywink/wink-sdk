@@ -6,7 +6,7 @@ import { iso, outcome } from "./outcome.mjs";
 import { capability, pack, packetKind, videoNote } from "./packing.mjs";
 import { documentBytes, MAX_DOCUMENT_BYTES, preflight } from "./preflight.mjs";
 import { isAccessRefusal } from "./relay.mjs";
-import { upload } from "./upload.mjs";
+import { readAttachment, upload } from "./upload.mjs";
 
 const MAX_ATTACHMENTS = 32;
 const MAX_PACKED_BYTES = 64 * 1024 * 1024;
@@ -21,7 +21,7 @@ const isSameFile = (file, attachment) => file?.[0] === attachment.name && file[1
 async function filesDigest(files) {
   const digests = [];
   for (const [, blob] of files) {
-    const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+    const digest = await crypto.subtle.digest("SHA-256", await readAttachment(blob));
     digests.push(hex(new Uint8Array(digest)));
   }
   return digests.join(".");

@@ -65,8 +65,20 @@ class LoopbackFlowTest {
         onActivity { activity ->
             LoopbackSession.prepare(activity.application, BuildConfig.WINK_LOOPBACK_PORT)
         }
-        shown("Load aliases")
-        tap("Open local tools")
+        // Restoring the binding keeps Inbox open. Only explicit entry reads the queue.
+        shown("Check Wink Cloud")
+        shown(sample)
+        until { views ->
+            val visible = views.toList()
+            visible.any { it is TextView && it.text.toString() == "Inbox" } &&
+                visible.none { it.contentDescription == "Close Wink" }
+        }
+        tap("Close panel")
+        until { views ->
+            val visible = views.toList()
+            visible.any { it.contentDescription == "Close Wink" } &&
+                visible.none { it.contentDescription == "Close panel" }
+        }
         tap("Inbox")
         shown(sample)
     }

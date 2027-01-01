@@ -33,10 +33,20 @@ async function open() {
         return "accepted";
       },
     });
-    const track = { kind: "audio", stop() {}, addEventListener() {}, removeEventListener() {} };
     Object.defineProperty(navigator, "mediaDevices", {
       value: {
-        getUserMedia: async () => ({ getTracks: () => [track], getAudioTracks: () => [track], getVideoTracks: () => [] }),
+        async getUserMedia() {
+          const track = {
+            kind: "audio",
+            readyState: "live",
+            stop() {
+              this.readyState = "ended";
+            },
+            addEventListener() {},
+            removeEventListener() {},
+          };
+          return { getTracks: () => [track], getAudioTracks: () => [track], getVideoTracks: () => [] };
+        },
       },
     });
     window.AudioContext = window.webkitAudioContext = null;

@@ -36,6 +36,7 @@
     constructor(kind) {
       super();
       this.kind = kind;
+      this.readyState = "live";
       this.stops = 0;
       tracks.push(this);
     }
@@ -566,6 +567,24 @@
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         await wait();
       };
+      limits = false;
+      await giveUp();
+      check(!told(), "dismissed picker removes its notice immediately");
+      const stale = give;
+      answer = new Promise(resolve => {
+        give = resolve;
+      });
+      opt("record").click();
+      opt("zone-whole").click();
+      await wait();
+      check(told() === which, "retry shows its picker notice");
+      stale();
+      await wait();
+      check(told() === which && screens().at(-1).stops === 1, "late permission cannot hide a new picker notice or retain a track");
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      give();
+      await wait();
+      limits = true;
       await giveUp();
       surface = { displaySurface: "monitor" };
       give();
@@ -712,7 +731,8 @@
     check(opt("queue").getAttribute("aria-pressed") === String(opt("queue").classList.contains("on")), "Inbox selection is exposed");
     const over = $(".overpill"),
       sheet = $(".sheet.shown");
-    if (!desktop) {
+    check(!over.hidden && !!sheet, "Inbox replaces the toolbar and keeps Stop available");
+    {
       const at = over.getBoundingClientRect(),
         under = sheet.getBoundingClientRect();
       check(
@@ -726,10 +746,6 @@
       over.click();
       await wait();
       check(card() && !__state().recording && over.hidden, "a tap on it stops, and opens its card");
-    } else {
-      check(over.hidden, "beside the bar, that has it already, there is no other");
-      opt("record").click();
-      await wait();
     }
     opt("discard").click();
     await wait();

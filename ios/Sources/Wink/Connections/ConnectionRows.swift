@@ -96,14 +96,14 @@ struct IdentifierRow: View {
 
     private var title: String {
         switch kind {
-        case .channel: L("Channel")
+        case .channel: L("Project")
         case .device: L("Device ID")
         }
     }
 
     private var copyLabel: String {
         switch kind {
-        case .channel: L("Copy channel ID")
+        case .channel: L("Copy project ID")
         case .device: L("Copy device ID")
         }
     }

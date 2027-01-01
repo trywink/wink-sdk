@@ -447,11 +447,15 @@
     check(!$(".device").hidden && $(".device code").textContent === trialID, "show full paired device ID");
     const copied = [];
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async value => copied.push(value) } });
+    check(
+      $(".linkRows .status-row span").textContent === "Project" && $(".linkRows .copyID").getAttribute("aria-label") === "Copy project ID",
+      "Connections identifies the project and its copy action",
+    );
     $(".linkRows .copyID").click();
     $(".device .copyID").click();
     check(
       copied.join(",") === "ab".repeat(16) + "," + trialID && $(".linkRows small").textContent === "abababab",
-      "copy full identifiers despite the short channel label",
+      "copy full identifiers despite the short project label",
     );
     delete navigator.clipboard;
     await wait();
@@ -471,7 +475,7 @@
     );
     check(
       $(".usage > small").title.includes(String(new Date(Date.now() + 86400000).getFullYear())) &&
-        $(".usageNote").textContent.includes("all channels") &&
+        $(".usageNote").textContent.includes("all projects") &&
         sheet.scrollWidth <= sheet.clientWidth,
       "the short renewal retains the full date and the shared scope fits the sheet",
     );
@@ -488,7 +492,7 @@
         rows = [".linkRows", ".accountAlias", ".deviceAlias", ".device"].map(at);
       check(
         rows.every((box, i) => box.height && (!i || box.top >= rows[i - 1].bottom - 1)),
-        "the account says the channel first, then the names and the device",
+        "the account says the project first, then the names and the device",
       );
       const name = at(".deviceAlias bdi"),
         pencil = at(".deviceAlias svg");
@@ -497,6 +501,7 @@
         "a pencil after the alias says that it can be changed",
       );
       const words = document.createRange();
+      check(/^SDK \d+\.\d+\.\d+$/.test($(".connections .sdkVersion").textContent), "Connections shows the SDK version");
       words.selectNodeContents($(".connections header strong"));
       const title = words.getBoundingClientRect(),
         whole = sheet.getBoundingClientRect();

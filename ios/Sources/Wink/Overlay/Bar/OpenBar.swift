@@ -26,17 +26,30 @@ struct OpenBar: View {
                 case .draw: drawGroup
                 case .chat: chat
                 case .queue: queue
-                case .close: if isMini { CompactMark(model: model, state: state) } else { close }
+                case .close:
+                    if isMini {
+                        // The 64-point mark extends four points past each end of its 56-point slot.
+                        CompactMark(model: model, state: state)
+                            .frame(
+                                width: usesDrawingSlot && isFlat ? BarMetrics.closeSide : nil,
+                                height: usesDrawingSlot && !isFlat ? BarMetrics.closeSide : nil
+                            )
+                    } else {
+                        close
+                    }
                 }
             }
         }
-        .padding(isFlat ? .horizontal : .vertical, isMini ? 4 : 8)
+        .padding(isFlat ? .horizontal : .vertical, isMini && !usesDrawingSlot ? 4 : BarMetrics.margin)
         .frame(width: isFlat ? model.flatBarWidth : BarMetrics.width, height: isFlat ? BarMetrics.width : nil)
         .elevated(Capsule())
     }
 
+    private var usesDrawingSlot: Bool { model.showsDrawingBar && (isFlat || model.isBarCompact) }
+
     private var layout: AnyLayout {
-        isFlat ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(spacing: model.isBarCompact ? 2 : 8))
+        let spacing: CGFloat = usesDrawingSlot ? BarMetrics.drawingMarkGap : (isFlat ? 6 : (model.isBarCompact ? 2 : 8))
+        return isFlat ? AnyLayout(HStackLayout(spacing: spacing)) : AnyLayout(VStackLayout(spacing: spacing))
     }
 
     /// Its parts, from the top or from the left.
@@ -154,10 +167,15 @@ extension OpenBar {
     /// Buttons that go together.
     private func group<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         let isCompact = model.isBarCompact
-        let layout = isFlat ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: isCompact ? 0 : 4))
+        let gap: CGFloat = usesDrawingSlot ? BarMetrics.drawingGap : (isFlat || isCompact ? 0 : 4)
+        let layout = isFlat ? AnyLayout(HStackLayout(spacing: gap)) : AnyLayout(VStackLayout(spacing: gap))
+        let padding: CGFloat =
+            usesDrawingSlot
+            ? (isFlat ? BarMetrics.flatDrawingPadding : BarMetrics.compactDrawingPadding)
+            : (isCompact && !isFlat ? 2 : 4)
         let side = BarMetrics.closeSide
         return layout(content)
-            .padding(isFlat ? .horizontal : .vertical, isCompact && !isFlat ? 2 : 4)
+            .padding(isFlat ? .horizontal : .vertical, padding)
             .background(Capsule().fill(Theme.surface).frame(width: isFlat ? nil : side, height: isFlat ? side : nil))
     }
 

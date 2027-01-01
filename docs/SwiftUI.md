@@ -17,7 +17,7 @@ Choose where to try Wink.
 
 Then [pair your app](INSTALLATION.md#pair-your-device).
 
-1. On your Mac, open your project’s channel in Wink and choose **Add device**.
+1. On your Mac, open your project in Wink and choose **Add device**.
 2. In your app, tap the floating Wink button, choose **Wink Cloud** and enter the six-digit code.
 3. Compare the eight-digit numbers. Confirm on both screens only if they match.
 

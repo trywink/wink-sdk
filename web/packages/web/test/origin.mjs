@@ -360,7 +360,7 @@ test("a refused key says why, and the next code does not repeat it", async t => 
   await p.link(a);
   p.relay.conflict = true;
   await p.open("two");
-  assert.match(await p.link(b), /another channel/);
+  assert.match(await p.link(b), /another project/);
   p.relay.conflict = false;
   assert.equal(await p.link(b), null);
   assert.equal(p.relay.owner.size, 3);

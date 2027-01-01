@@ -43,12 +43,15 @@ ENGINE_BRIDGE = {
     )),
 }
 # C# imports provided by the browser alone. Keep the shared native ABI unchanged.
-WEBGL_ONLY_API = {"canvas_scale": "", "sync_drawings": ""}
+WEBGL_ONLY_API = {"canvas_scale": "", "sync_drawings": "", "display_axis": ""}
 WEBGL_PLAYBACK = {"preview_status": 4, "preview_control": 2, "preview_frame": 3}
 WEBGL_BRIDGE = "unity/Plugins/WebGL/WinkUnityBridge.jslib"
 WEBGL_MODULES = {"scripts/engine-client/webgl/" + name + ".mjs" for name in (
     "build", "package", "entry", "client", "events", "preview", "media", "client.test", "test",
-)}
+)} | {
+    "web/packages/web/transport/mp4-duration.mjs",
+    "web/packages/web/transport/limits.mjs",
+}
 NATIVE_FILES = {
     "android": {
         *(ANDROID + name + ".kt" for name in ("Overlay", "WinkInitProvider", "AppCapture", "WinkStartup")),
@@ -298,13 +301,28 @@ def check_registry(families, paths, previous, base_paths, full):
     return active, absent
 
 
+# Allow only the approved one-way migration. All other published rows remain immutable.
+def published_case_matches(path, previous, current):
+    if current == previous:
+        return True
+    return (path == FLOWS and previous == {
+        "id": "flow.viewport-change",
+        "action": "Draw on a target. Resize or rotate the view, change scale, crop the target and send the capture to the test host.",
+        "expect": "The stroke stays on the target both on screen and in the received pixels. The mark and tools are absent from the capture."
+    } and current == {
+        "id": "flow.viewport-change",
+        "action": "Draw on a target. Resize without rotating, change scale, crop and send. On devices that rotate, draw again and turn between portrait and landscape. Compare with Erase, then draw again.",
+        "expect": "Resizing and scale changes preserve the stroke on screen and in the received crop. A quarter turn clears active ink like Erase on screen and in a new capture. Saved drawings survive and drawing still works. Captures exclude the mark and tools."
+    })
+
+
 def cases(base, base_paths):
     tables = []
     for path, prefix in ((OPTIONS, ""), (CONTROLS, "control."), (FLOWS, "flow.")):
         candidate = rows("", path, prefix)
         if path in base_paths:
             for name, old in rows(base, path, prefix).items():
-                require(candidate.get(name) == old, "removed or changed published case " + name)
+                require(published_case_matches(path, old, candidate.get(name)), "removed or changed published case " + name)
         tables.append(candidate)
     options, controls, flows = tables
     require(list(controls) == ["control." + name for name in options], "controls must follow ui/options.json exactly")
@@ -466,6 +484,8 @@ def check_native_sources(paths, full=False):
         require(adapter_route(family, paths, set()) == "native", "companion cannot qualify as native: " + family)
         found.append(family)
         scan_runtime(paths, roots)
+        if family == "unity":
+            scan_runtime(WEBGL_MODULES, ("web/",))
         if family in ENGINE_FONTS:
             check_engine_fonts(family, paths)
     # Include the in-process Swift bridge and every newly registered native consumer.

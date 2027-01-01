@@ -116,7 +116,7 @@ TSharedRef<SWidget> SWinkDock::ConnectionRows()
     Limits->AddSlot().AutoHeight()[SNew(SBorder).BorderImage(&SheetGroup).Padding(20,20)[Plan]];
     Limits->AddSlot().AutoHeight().Padding(20,8,0,10)
         [SNew(STextBlock).Font(Font(TEXT("Inter-Regular.ttf"),13)).ColorAndOpacity(Muted)
-            .Text(FText::FromString(TEXT("Shared across all channels and devices.")))];
+            .Text(FText::FromString(TEXT("Shared across all projects and devices.")))];
     Rows->AddSlot().AutoHeight()[Limits];
     auto Peers = SNew(SVerticalBox);
     Rows->AddSlot().AutoHeight().Padding(20,6,0,9)
@@ -189,7 +189,7 @@ TSharedRef<SWidget> SWinkDock::ConnectionRows()
             .Visibility_Lambda([this]{ return Visible(bPaired && (!ChannelID.IsEmpty() || !DeviceID.IsEmpty() || DeviceRevision>=0)); })[Identity]];
     for (int32 Index=0; Index<2; ++Index)
     {
-        const TCHAR* Label = Index ? TEXT("Copy device ID") : TEXT("Copy channel ID");
+        const TCHAR* Label = Index ? TEXT("Copy device ID") : TEXT("Copy project ID");
         if (Index)
             Identity->AddSlot().AutoHeight()
                 [SNew(SBox).HeightOverride(1).Visibility_Lambda([this]{ return Visible(bPaired && !ChannelID.IsEmpty() && !DeviceID.IsEmpty()); })
@@ -199,7 +199,7 @@ TSharedRef<SWidget> SWinkDock::ConnectionRows()
             SNew(SHorizontalBox).Visibility_Lambda([this,Index]{ return Visible(bPaired && !(Index ? DeviceID : ChannelID).IsEmpty()); })
             + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
                 [SNew(STextBlock).Font(Body).ColorAndOpacity(InkColor)
-                    .Text(FText::FromString(Index ? TEXT("Device ID") : TEXT("Channel")))]
+                    .Text(FText::FromString(Index ? TEXT("Device ID") : TEXT("Project")))]
             + SHorizontalBox::Slot().FillWidth(1).HAlign(HAlign_Right).VAlign(VAlign_Center)
                 [SNew(STextBlock).Font(Small).ColorAndOpacity(Muted)
                     .Text_Lambda([this,Index]{ return FText::FromString(bPaired && !Index ? ChannelID.Left(8) : FString()); })]

@@ -128,8 +128,10 @@ export const STYLE = `
   .dock.mini .bar>.g2{margin:0}
   .dock.mini .bar>.slot{margin:8px 0 0}
   .dock.mini.down .bar>.slot{margin:0 0 8px}
-  .dock.writing.compact .bar>.slot{margin:2px 0 0}
-  .dock.writing.compact.down .bar>.slot{margin:0 0 2px}
+  .dock.writing.compact:not(.flat) .bar .g2{padding:6px 4px;gap:4px}
+  .dock.writing.flat .bar{gap:8px}
+  .dock.writing.flat .bar .g2{padding:4px;gap:4px}
+  .dock.writing.flat .bar .btn{height:48px}
   .slot{width:56px;height:56px;flex:none}
   .btn{position:relative;width:48px;height:48px;display:grid;place-items:center;color:var(--wk-text);flex:none}
   .btn>.face{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;transition:background .15s,color .15s,transform .1s}
@@ -159,7 +161,7 @@ export const STYLE = `
   .connections header{justify-content:space-between;font-size:calc(19px*var(--wk-size))}
   /* Mirror the close button and any space a classic scrollbar actually took from the header. */
   .connections>header::before{content:"";flex:0 0 calc(36px + var(--wk-dialog-width) - 2*var(--wk-dialog-pad) - 100%)}
-  .connections>header strong{flex:1;min-width:0;text-align:center;overflow-wrap:anywhere}
+  .connections>header .sheetTitle{flex:1;min-width:0;text-align:center;overflow-wrap:anywhere}
   .connections section{background:var(--wk-surface);border-radius:16px;padding:4px 12px;margin:10px 0}
   .connections .network>.status-row+.status-row,.connections .names,.connections .names[hidden]+.device,
   .connections .signals:not([hidden])+.probe,.connections .echo{
@@ -281,6 +283,8 @@ export const STYLE = `
   /* Placed by placePanels(): beside the open bar at its button, growing out of it (the origin there), or centred from the top. */
   .card.shown,.sheet.shown{pointer-events:auto;visibility:visible;opacity:1;transform:none;
     transition:opacity .18s ease-out,transform .18s ease-out}
+  /* When the dock returns, the departing Inbox must already be gone. */
+  .dock:not(.away) ~ .sheet:not(.shown){transition:none}
   .head{display:flex;align-items:center;gap:8px;height:36px;flex:none}
   .head .hic{color:var(--wk-accent);display:grid;flex:none}
   .head h2{margin:0;flex:0 1 auto;min-width:0;font:var(--wk-t-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

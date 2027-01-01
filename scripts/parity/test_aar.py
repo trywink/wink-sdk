@@ -107,6 +107,20 @@ class AndroidPackageTests(unittest.TestCase):
         self.assets["classes.jar"] = self.encoded(self.classes)
         self.publish(native=True)
 
+    def test_development_version_tracks_consumer_without_allowing_other_changes(self):
+        source = self.android / "development/build.gradle.kts"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        template = b'val winkVersion = "VERSION-development"'
+        rules = {"build.gradle.kts": hashlib.sha256(template).hexdigest()}
+        with patch.object(aar, "PAIRED_RULES", rules), patch.object(aar, "dependency", return_value="1.2.3"):
+            valid = template.replace(b"VERSION", b"1.2.3")
+            source.write_bytes(valid)
+            self.assertEqual(aar.check_sources(self.root), "1.2.3")
+            for invalid in (template, valid.replace(b"1.2.3", b"1.2.2"), valid + valid, valid + b" extra"):
+                source.write_bytes(invalid)
+                with self.assertRaisesRegex(ValueError, "Unreviewed Android development build"):
+                    aar.check_sources(self.root)
+
     def test_development_build_cannot_disappear_or_change_permissions(self):
         self.native()
         paired = self.folder.parent / (self.version + "-development")

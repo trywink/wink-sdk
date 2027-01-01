@@ -104,6 +104,40 @@ const shade = (page, selector, x, y) =>
 // In a 390 x 760 window the thumbnail is its middle: from 185 to 575.
 const at = y => (y - 185) / 390;
 
+test("folded drawing tools keep the four-point gap at the compact breakpoint", async t => {
+  const page = await open(t, '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">');
+  await opt(page, "mark").click();
+  await opt(page, "draw").click();
+  const bar = page.locator(".dock.writing .bar");
+  for (const height of [248, 247, 320, 568]) {
+    await page.setViewportSize({ width: 320, height });
+    const flat = height < 248;
+    const compact = !flat && height < 436;
+    await page.locator(flat ? ".dock.writing.flat .bar" : ".dock.writing:not(.flat) .bar").waitFor();
+    await page.waitForTimeout(350);
+    const group = await bar.locator(".g2").boundingBox();
+    const slot = await bar.locator(".slot").boundingBox();
+    const faces = await bar.locator(".g2 .face").evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));
+    assert.equal(faces.length, 3);
+    const start = flat ? "left" : "top";
+    const end = flat ? "right" : "bottom";
+    faces.sort((a, b) => a[start] - b[start]);
+    for (const face of faces) {
+      assert.equal(face.width, compact ? 44 : 48);
+      assert.equal(face.height, face.width);
+    }
+    for (let i = 1; i < faces.length; i++) assert.equal(faces[i][start] - faces[i - 1][end], 4);
+    if (compact) {
+      assert.equal((await bar.boundingBox()).height, 232);
+      assert.equal(faces[0].top - group.y, 6);
+      assert.equal(faces[0].left - group.x, 6);
+    }
+    const axis = flat ? "x" : "y";
+    const side = flat ? "width" : "height";
+    assert.equal(Math.max(slot[axis] - group[axis] - group[side], group[axis] - slot[axis] - slot[side]), 8);
+  }
+});
+
 test("a capture's thumbnail is the page, with the drawing and without what is typed", async t => {
   const page = await open(t, APP.replace("<header></header>", "<header></header><p style='margin:0;height:120px'></p>"));
   await page.locator("body > input").fill("SECRET");
@@ -663,4 +697,76 @@ test("Inbox marks a drawing as saving until the archive transaction commits", as
   await load(page);
   await inbox(page);
   assert.deepEqual(await page.locator(".row.draft b").allTextContents(), ["Wait for disk"]);
+});
+
+test("a quarter turn erases active ink like Erase, while resizing and saved drawings survive", async t => {
+  const page = await open(t, '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><p>App</p>');
+  const session = await page.context().newCDPSession(page);
+  const orient = async (width, height, angle, type) => {
+    await session.send("Emulation.setDeviceMetricsOverride", {
+      width,
+      height,
+      mobile: true,
+      deviceScaleFactor: 2,
+      screenOrientation: { angle, type },
+    });
+    await page.waitForFunction(
+      ([w, h, a]) => innerWidth === w && innerHeight === h && screen.orientation.angle === a,
+      [width, height, angle],
+    );
+  };
+  const press = name => opt(page, name).tap();
+  const draw = async y => {
+    await press("mark");
+    await press("draw");
+    for (const [type, x] of [
+      ["touchStart", 80],
+      ["touchMove", 200],
+      ["touchEnd", null],
+    ]) {
+      await session.send("Input.dispatchTouchEvent", { type, touchPoints: x ? [{ x, y }] : [] });
+    }
+  };
+  const ink = () =>
+    page.locator("canvas.ink").evaluate(canvas =>
+      canvas
+        .getContext("2d")
+        .getImageData(0, 0, canvas.width, canvas.height)
+        .data.some((v, i) => i % 4 === 3 && v),
+    );
+  const state = async () => ({
+    ink: await ink(),
+    active: await opt(page, "draw").getAttribute("aria-pressed"),
+    erased: await opt(page, "erase").isDisabled(),
+    open: await page.evaluate(() => __state().open),
+  });
+  await orient(390, 760, 0, "portraitPrimary");
+  await draw(260);
+  await press("chat");
+  await page.locator(".compose textarea").fill("Keep this");
+  await page.touchscreen.tap(10, 680);
+  await page.waitForFunction(async () => (await __overlay.store.keys()).some(key => key.startsWith("draft:drawing:")));
+  await draw(200);
+  await press("mark");
+  await press("erase");
+  const erased = await state();
+  assert.deepEqual(erased, { ink: false, active: "false", erased: true, open: false });
+  await draw(200);
+  await orient(520, 360, 0, "portraitPrimary");
+  assert.equal(await ink(), true, "an aspect ratio change alone keeps ink");
+  await orient(390, 760, 180, "portraitSecondary");
+  assert.equal(await ink(), true, "a half turn keeps the same layout");
+  await orient(760, 390, 90, "landscapePrimary");
+  await page.waitForFunction(() => !document.querySelector("#wink-root").shadowRoot.querySelector("canvas.ink.on"), null, {
+    timeout: 3000,
+  });
+  assert.deepEqual(await state(), erased);
+  await orient(390, 760, 0, "portraitPrimary");
+  assert.deepEqual(await state(), erased);
+  await press("mark");
+  await press("queue");
+  await page.locator(".row.draft").filter({ hasText: "Keep this" }).click();
+  assert.equal(await page.locator(".compose textarea").inputValue(), "Keep this");
+  await send(page, "Keep this");
+  assert.match(await page.evaluate(() => window.delivered["Keep this"].get("strokes.svg").text()), /M80.0 260.0L/);
 });

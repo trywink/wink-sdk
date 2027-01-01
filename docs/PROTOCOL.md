@@ -22,12 +22,12 @@ For the exact bytes that the SDK signs and encrypts, see the [sealed format](SEA
 |---|---|---|
 | **Wink SDK** in your app or page | Captures, encrypts and sends tasks. Shows the replies | Its own keys and the conversations on this device |
 | **Wink Cloud** | Delivers messages in both directions | Encrypted messages until delivery |
-| **Wink on your computer** | Opens tasks, starts your agent and sends back its replies. Decides which devices can join the channel | The channel's keys |
+| **Wink on your computer** | Opens tasks, starts your agent and sends back its replies. Decides which devices can join the project | The project's keys |
 
 The device and computer both connect out over HTTPS and secure WebSockets (WSS).
 You don't need to open an inbound port. The code calls Wink Cloud the *relay* and the computer the *host*.
 
-A **channel** connects a project on your computer to its paired devices.
+A **project** connects a folder on your computer to its paired devices. The protocol calls this connection a `channel`.
 A **device** is one installation of an app or one web project in a browser.
 Each device has its own keys and sees only its own conversations.
 
@@ -48,10 +48,10 @@ Only your device and computer have the keys to open a message. Wink Cloud can re
 | Messages | Sender, recipient, time, kind and size |
 | Tasks | Which task a message follows and whether a task was received or has finished |
 | Files | Size, type (image, video or audio) and duration |
-| Accounts | GitHub user, plan, usage, computers, channels and devices, including their names |
+| Accounts | GitHub user, plan, usage, computers, projects and devices, including their names |
 | Connections | IP address, connection time and SDK version. On the web, the browser and the site's origin, such as `https://staging.example.com` |
 
-A new channel takes its name from the project's folder. Wink Cloud can read that name.
+A new project takes its name from its folder. Wink Cloud can read that name.
 
 **Wink Cloud cannot see** the text of tasks and replies, screenshots, recordings, voice notes or file names.
 It cannot see the page title, path or query, the app details, or the agent's name, steps or questions.
@@ -62,7 +62,7 @@ Wink Cloud could delay, lose, withhold or reorder messages. It could also delive
 unpair a device or report that an offline computer is connected.
 
 It cannot read, change or invent a message or present an old one as new.
-Only your computer can approve a device for a channel. To impersonate either side during
+Only your computer can approve a device for a project. To impersonate either side during
 [pairing](#pairing), Wink Cloud would have to guess the number on both screens. The odds are one in a hundred million.
 
 The keys stay the same for the life of a pairing. Anyone who obtains a device's or computer's keys
@@ -281,7 +281,7 @@ Wink stops a recording at its limit and checks the other limits before sending.
 Until the first session, the SDK uses its built-in limits.
 
 Each message can carry up to 32 files. Each device can have up to 20 tasks open at once.
-The plan determines how many devices can join a channel.
+The plan determines how many devices can join a project.
 
 ### How many messages
 
@@ -357,7 +357,7 @@ Wink repeats the same request and waits longer after each attempt.
 | `unauthorized`, `bad_challenge` | 401 | The session ended | Opens another session |
 | `not_enrolled` | 403 | The computer hasn't approved the device yet | Waits |
 | `unknown_key` | 403 | Pairing never finished | Asks you to pair again |
-| `revoked` | 403 | The device was unpaired or the channel was removed | Asks you to pair again |
+| `revoked` | 403 | The device was unpaired or the project was removed | Asks you to pair again |
 | `inactive` | 403 | The account is inactive | Keeps pending work. A manual refresh checks whether access has returned |
 | `suspended` | 429 | The account is temporarily blocked | Shows the deadline and pauses automatic attempts until then. A manual refresh can check for earlier access |
 | `outdated` | 400 | The SDK is too old. `oldest` is the first supported version | Keeps unsent work and asks you to update |
@@ -372,10 +372,10 @@ Wink repeats the same request and waits longer after each attempt.
 | `expired`, `used`, `cancelled` | 410 | The code or invitation is no longer valid. Get a new one on the computer |
 | `claimed` | 409 | Another device entered that code first |
 | `other_address` | 409 | The device and computer use different addresses for Wink Cloud |
-| `link_conflict` | 409 | This installation is paired with another computer or channel. Unpair it there first |
+| `link_conflict` | 409 | This installation is paired with another computer or project. Unpair it there first |
 | `link_required` | 403 | The computer hasn't approved this device |
 | `device_exists` | 409 | The device is still paired |
-| `too_many_devices` | 429 | The channel has reached its device limit |
+| `too_many_devices` | 429 | The project has reached its device limit |
 
 ### Other request errors
 

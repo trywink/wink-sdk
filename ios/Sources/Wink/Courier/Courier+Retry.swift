@@ -40,7 +40,8 @@ extension Courier {
     ///
     /// It never goes without a file that is missing.
     func canSendAgain(_ instruction: Instruction) -> Bool {
-        guard WinkProtocol.isValidID(instruction.id), !record.contains(instruction.id, inAnyOf: .expired, .ended, .done),
+        guard WinkProtocol.isValidID(instruction.id), record.instruction(instruction.id)?.id == instruction.id,
+            !record.contains(instruction.id, inAnyOf: .expired, .ended, .done),
             !record.wasRejected(instruction.id), !followsRejected(instruction)
         else { return false }
         return (instruction.attachments ?? []).allSatisfy { attachment in
@@ -82,7 +83,28 @@ extension Courier {
 
     private func retriesInTheOutbox() -> [String: String]? {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: record.folder(of: .outbox).path) else { return nil }
-        return retries(in: names.filter(WinkProtocol.isValidID).compactMap(record.instruction))
+        var outbox: [Instruction] = []
+        for id in names where WinkProtocol.isValidID(id) {
+            // Pending withdrawals move their manifest to .withdrawn, validated by retries(in:).
+            if record.isWithdrawn(id) { continue }
+            guard let instruction = record.instruction(id) else {
+                // A send can stop after copying files but before committing its manifest.
+                guard !record.hasManifest(id), let entries = try? FileManager.default.contentsOfDirectory(atPath: record.box(of: id).path),
+                    !entries.contains(record.manifest(of: id).lastPathComponent)
+                else { return nil }
+                // A rewrite can also leave a gap after handover. Preserve the retry link.
+                if record.wasHanded(id) || record.wasReceived(id) {
+                    guard let saved = record.document(of: id, in: .sent) ?? record.document(of: id, in: .handed),
+                        saved.instruction.id == id
+                    else { return nil }
+                    outbox.append(saved.instruction)
+                }
+                continue
+            }
+            guard instruction.id == id else { return nil }
+            outbox.append(instruction)
+        }
+        return retries(in: outbox)
     }
 
     /// Returns the task whose conversation an instruction belongs to, when that task failed and was sent again.

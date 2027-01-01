@@ -60,9 +60,14 @@ extension Courier {
         let now = retryNow()
         videoPresenceDeadlines = videoPresenceDeadlines.filter { $0.value > now }
 
+        await retryTakenCorrections(transport)
         var pass = beginPass()
         while let id = pass.pending.popFirst() {
-            guard !pass.settled.contains(id), let document = record.document(of: id) else { continue }
+            guard !pass.settled.contains(id), !record.contains(id, in: Self.acceptedEdit),
+                let document = record.document(of: id)
+            else { continue }
+            // Expiry may have been deferred because its recovery write failed.
+            if let expiry = record.date(of: id, in: .expiry), expiry <= now.addingTimeInterval(clockOffset) { continue }
             let draft = Draft(id: id, document: document, sent: record.data(of: id, in: .sent))
             guard !handing.contains(id) else {
                 if draft.opensTask { pass.openTaskCount += 1 }

@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import WinkProtocol
 
@@ -55,7 +56,14 @@ extension CourierRecord {
 
     /// Returns the bytes of the document of an instruction in the outbox.
     func manifestData(of id: String) -> Data? {
-        try? Data(contentsOf: manifest(of: id))
+        // Pin the outbox entry before opening its manifest.
+        let directory = open(box(of: id).path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+        guard directory >= 0 else { return nil }
+        defer { close(directory) }
+        let descriptor = openat(directory, Layout.manifest, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard descriptor >= 0 else { return nil }
+        let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        return try? file.readToEnd()
     }
 
     /// Writes the document of an instruction in the outbox, whole or not at all.

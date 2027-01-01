@@ -22,8 +22,13 @@ struct WinkOverlay: View {
                 $0.size
             } action: { size in
                 model.stage = size
+                model.observeScene()
+            }
+            .onReceive(Wink.sceneCheck) { _ in
+                model.observeScene()
             }
             .onAppear {
+                model.observeScene()
                 state.startWatching()
                 model.restoreDraft()
             }
@@ -41,6 +46,7 @@ struct WinkOverlay: View {
 
     @ViewBuilder private var layers: some View {
         CanvasView(isDrawing: model.isDrawing)
+            .opacity(model.isDrawing || state.hasStrokes ? 1 : 0)
             .allowsHitTesting(model.isDrawing)
             .ignoresSafeArea()
         if model.isRecording, let zone = model.screenRecording.area {

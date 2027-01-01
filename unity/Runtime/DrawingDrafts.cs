@@ -307,6 +307,8 @@ namespace TryWink
                     if (length < 0 || length > 1000000) throw new InvalidDataException();
                     var voice = reader.ReadBytes(length);
                     var data = reader.ReadBytes(checked((int)(reader.BaseStream.Length - reader.BaseStream.Position)));
+                    if (voice.Length != length || (kind == 0 && (size > 0 || length > 0) && data.Length == 0))
+                        throw new InvalidDataException();
                     if (kind != 0)
                     {
                         if (!restored.Attach(data, kind)) throw new InvalidDataException();

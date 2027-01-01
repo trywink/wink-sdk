@@ -5,7 +5,7 @@ import SwiftUI
 extension OverlayModel {
     /// What opens over the app.
     ///
-    /// On an iPad and on a Mac it opens beside the bar. On an iPhone it has the top of the screen, and the bar steps aside.
+    /// Inbox replaces the bar. Other panels can open beside it on iPad and Mac.
     enum Panel: Equatable {
         case card
         case queue
@@ -132,8 +132,10 @@ extension OverlayModel {
         var bottom: CGFloat
     }
 
-    /// Whether the panels open beside the bar: on an iPad and on a Mac, unless there is so little room that the bar lies down.
-    var opensBesideBar: Bool { Platform.isWide && wholeBarRoom >= BarMetrics.compactHeight }
+    /// Inbox always has the screen to itself.
+    ///
+    /// Other panels can share it with a standing bar on iPad and Mac.
+    var opensBesideBar: Bool { panel != .queue && Platform.isWide && wholeBarRoom >= BarMetrics.compactHeight }
 
     /// Returns where the panel of a button goes: towards the middle of the screen, as high as its button is.
     func panelPlace(for anchor: Anchor) -> PanelPlace {

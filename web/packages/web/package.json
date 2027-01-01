@@ -1,6 +1,6 @@
 {
   "name": "@trywink/web",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Wink’s browser runtime: point at your page, say what to change, and your own coding agent does it.",
   "keywords": [
     "wink",

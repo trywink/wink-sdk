@@ -7,7 +7,7 @@ import { closeInbox, showingQueue } from "./inbox.js";
 import { foldBar, open } from "./mark.js";
 import { closeMenu, menuFor } from "./menu.js";
 import { foldAll, talkVoice } from "./panels.js";
-import { cancelScreenRequest, recording, requestingScreen } from "./record.js";
+import { escapeScreenRequest, recording, requestingScreen } from "./record.js";
 import { update } from "./render.js";
 import { keepSay, leaveTalk, replying } from "./talk.js";
 import { step } from "./talk-step.js";
@@ -50,7 +50,7 @@ function stepWith(event) {
 // Closes what is in front, one thing at a time.
 function closeFront() {
   if (menuFor) closeMenu();
-  else if (requestingScreen) cancelScreenRequest();
+  else if (requestingScreen) escapeScreenRequest();
   else if (picking()) cancelZone();
   else if (composing && !leaving) closeCard();
   else if (replying) closeTalk();

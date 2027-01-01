@@ -16,12 +16,11 @@ extension QueueItem {
     }
 
     private static let pictureExtensions: Set = ["png", "jpg", "jpeg", "heic"]
-    private static let voiceExtensions: Set = ["m4a", "ogg"]
 
     var media: Media {
         if firstFile(withExtensionIn: URL.movieExtensions) != nil || instruction.recording != nil { return .video }
         if let picture = firstFile(withExtensionIn: Self.pictureExtensions) { return .capture(picture) }
-        if let note = firstFile(withExtensionIn: Self.voiceExtensions) { return .voice(note) }
+        if let note = voiceNote { return .voice(note.name) }
         return .text
     }
 
@@ -29,7 +28,8 @@ extension QueueItem {
         (instruction.attachments ?? []).map(\.name).first { extensions.contains(($0 as NSString).pathExtension.lowercased()) }
     }
 
-    private var hasVoiceNote: Bool { (instruction.attachments ?? []).contains(where: \.isVoiceNote) }
+    private var voiceNote: Instruction.Attachment? { instruction.attachments?.first(where: \.isVoiceNote) }
+    private var hasVoiceNote: Bool { voiceNote != nil }
 }
 
 extension URL {
@@ -54,7 +54,10 @@ extension QueueItem {
     private var mediaLabel: String {
         switch media {
         case .video:
-            return instruction.recording?.duration.map { L("Video \(clock($0))") } ?? L("Video")
+            guard let duration = instruction.recording?.duration,
+                Int(exactly: duration.rounded(.down)) != nil
+            else { return L("Video") }
+            return L("Video \(clock(duration))")
         case .capture:
             return hasVoiceNote ? L("Capture and voice note") : L("Capture")
         case .voice(let name):
@@ -93,7 +96,7 @@ extension QueueItem {
 /// Returns a duration as a clock: «0:07», «1:12».
 func clock(_ seconds: TimeInterval) -> String {
     let wholeSeconds = max(0, Int(seconds.rounded(.down)))
-    return String(format: "%d:%02d", wholeSeconds / 60, wholeSeconds % 60)
+    return String(format: "%lld:%02lld", wholeSeconds / 60, wholeSeconds % 60)
 }
 
 /// Returns how long ago something was: «just now», «5 min ago», «3 hr ago».

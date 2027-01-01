@@ -23,7 +23,6 @@ final class VoiceRecorder: ObservableObject {
     /// Without it, what is saved is no longer wanted.
     @Published private var savingID: UUID?
     @Published private var recording: NoteRecording?
-    private var meter: Timer?
 
     var onReadyNoteChange: (@MainActor () -> Void)?
     var onSaveFailure: (@MainActor (RecordingFile.Failure) -> Void)?
@@ -79,14 +78,10 @@ extension VoiceRecorder {
         self.recording = recording
         levels = []
         remaining = recording.countdown.remaining()
-        let meter = Timer(timeInterval: Meter.interval, repeats: true) { [weak self, weak recording] _ in
-            Task { @MainActor in
-                guard let self, let recording, self.recording === recording, !self.finishIfDue() else { return }
-                self.addLevel(Meter.level(ofPower: recording.power()))
-            }
+        recording.measure(every: Meter.interval) { [weak self, weak recording] power in
+            guard let self, let recording, self.recording === recording, !self.finishIfDue() else { return }
+            self.addLevel(Meter.level(ofPower: power))
         }
-        RunLoop.main.add(meter, forMode: .common)
-        self.meter = meter
     }
 
     private func addLevel(_ level: CGFloat) {
@@ -156,8 +151,7 @@ extension VoiceRecorder {
 
     private func end() {
         isBusy = true
-        meter?.invalidate()
-        meter = nil
+        levels = []
         recording = nil
     }
 

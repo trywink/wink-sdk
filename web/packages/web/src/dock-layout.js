@@ -18,7 +18,7 @@ const BAR = 420;
 const COMPACT = 352;
 // The pencil, eraser and Chat in a single group, with the mark.
 const DRAWING = 240;
-const COMPACT_DRAWING = 210;
+const COMPACT_DRAWING = 232;
 // What stays free around the bar.
 const MARGIN = 8;
 // More on the right, where the badge hangs over the mark's corner: 8 at least from the edge.

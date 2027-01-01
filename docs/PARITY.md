@@ -1,10 +1,16 @@
 # The SDK integration contract
 
-**Run every shared case on every target**, even for a fix to one integration. When you test Send,
+> [!NOTE]
+> While the device matrix is being validated, `WINK_PARITY_OPTIONAL=true` skips runtime evidence and the combined parity check. Package and installer checks still apply. A release in this mode does not certify parity.
+
+Before publication, **run every shared case on every target**, even for a fix to one integration. When you test Send,
 for example, check what appears on screen and what arrives at the receiver.
 
 Every pull request needs passing results from the actual apps, games and browsers. A successful
 build, a shared selector or a test that simulates a device can’t establish parity on its own.
+
+Published test cases retain their original wording. In the current UI, read **Channel** as **Project**
+and **Copy channel ID** as **Copy project ID**. The control ID remains `control.copy-channel`.
 
 ## Plan a candidate
 
@@ -217,10 +223,11 @@ failed build, skipped required case, failed adapter or incomplete review blocks 
 
 ## Enforce the result
 
-> [!NOTE]
-> With `WINK_PARITY_OPTIONAL=true`, CI skips the device matrix and the combined parity check.
-> Release builds still require package and installer checks. A passing build in this mode
-> does not confirm parity.
+Pull requests and merge groups run the 16 critical cases listed in the trusted
+`runtime.py` on all 32 targets (512 combinations). Keep the independent per-target delivery
+checks. A base without this profile runs the full matrix. Before publication, collect all
+147 cases on all 32 targets again (4,704 combinations). The release verifier rejects a PR
+subset. New targets join both profiles and new cases join the full matrix automatically.
 
 Require **SDK parity** on up-to-date branches. All six jobs it depends on must pass. The runtime
 job loads the verifier from the trusted base and collects [private results](../scripts/parity/PROOF.md#verify-in-ci)

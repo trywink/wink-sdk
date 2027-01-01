@@ -27,9 +27,16 @@ export let requestingScreen = null;
 let ticking = null;
 let deadline = null;
 
+export function escapeScreenRequest() {
+  const origin = requestingScreen?.origin;
+  cancelScreenRequest();
+  if (origin && !recording && c.channel() === origin.channel) backFrom(origin);
+}
+
 export function cancelScreenRequest() {
   const request = requestingScreen;
   requestingScreen = null;
+  request?.dismissPicker?.();
   request?.cleanup?.();
   releaseTracks(request?.screen, request?.mic);
   if (request) update();
@@ -75,7 +82,7 @@ function jobFor(area) {
     area,
     origin,
     allowed,
-    ticket: {},
+    ticket: { origin },
     withMic: offersVoice(origin.channel),
     view: viewNow(),
     max: allowed.videoSeconds * 1000,
@@ -130,6 +137,10 @@ export async function requestMic({ ticket, withMic, origin }) {
     ticket.mic = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (error) {
     if (requestingScreen === ticket && error?.name !== "NotAllowedError") showNotice(L("Microphone unavailable."));
+    return null;
+  }
+  if (requestingScreen !== ticket || c.channel() !== origin.channel) {
+    releaseTracks(ticket.mic);
     return null;
   }
   const mic = (ticket.mic = await speechOf(ticket.mic));

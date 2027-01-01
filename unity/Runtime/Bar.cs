@@ -21,6 +21,9 @@ namespace TryWink
             return shortSide >= 1440 || (fitsPhone && dpi >= 180) ? 2 : 1;
         }
 
+        private const float DrawingGap = 4, DrawingInset = 6, DrawingButton = 44;
+        private const float DrawingEnds = 8 + 8 + 56 + 8; // Edges, gap and mark slot.
+        private const float CompactDrawing = DrawingEnds + 2 * DrawingInset + 3 * DrawingButton + 2 * DrawingGap;
         internal readonly bool Flat, Compact;
         internal readonly float X, Y, Width, Height;
         private readonly bool reverse, mini;
@@ -91,7 +94,7 @@ namespace TryWink
         internal Bar(float width, float height, bool left, float markY, bool mini = false)
         {
             this.mini = mini;
-            Flat = height < 352 + 16;
+            Flat = height < (mini ? CompactDrawing : 352) + 16;
             Compact = !Flat && height < 420 + 16;
             reverse = Flat ? left : markY <= height / 2;
             gap = Flat ? 6 : Compact ? 2 : 8;
@@ -102,9 +105,10 @@ namespace TryWink
             Height = Flat ? 72 : Compact ? 352 : 420;
             if (mini)
             {
-                button = Compact ? 44 : 48;
-                Width = Flat ? 230 : 72;
-                Height = Flat ? 72 : Compact ? 210 : 240;
+                Width = Flat ? Math.Min(240, width - 32) : 72;
+                Height = Flat ? 72 : Compact ? CompactDrawing : 240;
+                pad = Compact ? DrawingInset : 4;
+                button = Flat ? (Width - DrawingEnds - 2 * pad - 2 * DrawingGap) / 3 : Compact ? DrawingButton : 48;
             }
             X = left ? Center - 36 : width - Width - (Center - 36);
             Y = Math.Max(8, Math.Min(height - Height - 8, markY - (reverse ? 36 : Height - 36)));
@@ -116,8 +120,9 @@ namespace TryWink
 
         private float Pair => 2 * (button + pad) + (Compact || Flat ? 0 : 4);
         private float Offset(float start, float length) => reverse ? (Flat ? Width : Height) - start - length : start;
-        private float Tools => Pair + button + (Compact || Flat ? 0 : 4);
-        internal Bounds Group(bool second) => mini ? At(Offset(4, Tools), Tools, 56) :
+        private float Tools => 3 * button + 2 * pad + 2 * DrawingGap;
+        private float DrawingStart => Offset(Compact || Flat ? 8 : 4, Tools);
+        internal Bounds Group(bool second) => mini ? At(DrawingStart, Tools, 56) :
             At(Offset(8 + (second ? Pair + gap : 0), Pair), Pair, 56);
 
         internal Bounds Button(Tool tool)
@@ -126,7 +131,7 @@ namespace TryWink
             if (mini)
             {
                 if (tool == Tool.Close) return At(reverse ? 4 : (Flat ? Width : Height) - 68, 64, 64);
-                return At(Offset(4, Tools) + pad + (index - (int)Tool.Draw) * (button + (Compact || Flat ? 0 : 4)), button, 48);
+                return At(DrawingStart + pad + (index - (int)Tool.Draw) * (button + DrawingGap), button, 48);
             }
             if (tool == Tool.Close) return At(reverse ? 8 : (Flat ? Width : Height) - 64, 56, 56);
             float start = index < 4

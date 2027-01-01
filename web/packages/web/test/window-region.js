@@ -111,6 +111,20 @@
     };
     return (last = stream);
   };
+  // Wait for this capture's first encoded chunk before testing that a stop preserves it.
+  // Leave the native recorder's timeslice and frame production unchanged.
+  const NativeRecorder = window.MediaRecorder;
+  const encoded = new WeakSet();
+  window.MediaRecorder = class extends NativeRecorder {
+    constructor(...args) {
+      super(...args);
+      const capture = how;
+      this.addEventListener("dataavailable", event => {
+        if (capture && event.data.size && this.stream.getVideoTracks().length) encoded.add(capture);
+      });
+    }
+  };
+  const waitForVideo = () => until(() => encoded.has(how), how.name + ": no video data before stopping");
   try {
     window.__testTransport = () => ({
       connect() {},
@@ -306,7 +320,7 @@
           again,
         });
         check(__state().recording && !$(".crop-picker") && asked === before + 1, how.name + ": marked once, and the browser asked");
-        await wait(500);
+        await waitForVideo();
         $(".pill").click();
         await until(() => __state().composing, how.name + ": no card");
         tap("discard");
@@ -362,7 +376,7 @@
         }
         check(once, how.name + ": marked once");
         if (options.grows) check(how.grew, how.name + ": and it did change");
-        await wait(800);
+        await waitForVideo();
         $(".pill").click();
         await until(() => __state().composing, how.name + ": no card");
         if (options.area) {
@@ -584,7 +598,7 @@
     // Were it a screen, which not every browser says, the page can move away from the area: what was recorded so far is kept.
     await begin({ name: "a screen", surface: undefined });
     await until(() => __state().recording, "a screen: it never started");
-    await wait(800);
+    await waitForVideo();
     Object.defineProperty(window, "screenX", { value: window.screenX + 40, configurable: true });
     await until(() => __state().composing, "a screen: it went on after its window moved");
     check(true, "a screen whose window moves: recording stops, and what was recorded is kept");
@@ -630,7 +644,7 @@
     ]) {
       await begin({ name: what });
       await until(() => __state().recording, what + ": it never started");
-      await wait(800);
+      await waitForVideo();
       const own = Object.getOwnPropertyDescriptor(of, key);
       Object.defineProperty(of, key, { value, configurable: true });
       try {
@@ -651,12 +665,12 @@
     await begin({ name: "an area let go past the edge" });
     check(__state().recording && !$(".crop-picker"), how.name + ": marked once");
     area.width = past;
-    await wait(800);
+    await waitForVideo();
     $(".pill").click();
     await until(() => __state().composing, how.name + ": no card");
     tap("discard");
     await begin({ name: "a window" });
-    await wait(800);
+    await waitForVideo();
     Object.defineProperty(window, "screenX", { value: window.screenX + 40, configurable: true });
     await wait(300);
     check(__state().recording, "a window that moves takes its picture with it: recording goes on");
@@ -665,6 +679,7 @@
     out.textContent = lines.join("\n") + "\nFAIL " + e.stack;
   } finally {
     clearInterval(feed);
+    window.MediaRecorder = NativeRecorder;
     clearInterval(ticking);
     document.title = "done";
   }

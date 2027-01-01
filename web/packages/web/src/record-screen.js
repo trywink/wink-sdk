@@ -3,7 +3,7 @@ import { c } from "./config.js";
 import { cropStream } from "./crop-stream.js";
 import { StreamRecording, recordableType } from "./media-recorder.js";
 import { recordingError } from "./notice.js";
-import { begin, cancelScreenRequest, complete, recording, requestMic, requestingScreen } from "./record.js";
+import { begin, cancelScreenRequest, complete, escapeScreenRequest, recording, requestMic, requestingScreen } from "./record.js";
 import {
   askToShare,
   forgetShared,
@@ -33,7 +33,7 @@ export async function recordShared(job) {
     if (!isWanted()) return;
   }
   const wasAsked = !shared;
-  const screen = (ticket.screen = shared ?? (await askToShare()));
+  const screen = (ticket.screen = shared ?? (await askToShare(ticket)));
   const track = screen.getVideoTracks()[0];
   const isUsable = () => isWanted() && c.channel() === origin.channel && !!track && track.readyState !== "ended";
   if (wasAsked && !acceptShared(ticket, track, isUsable)) return;
@@ -55,6 +55,8 @@ export async function recordShared(job) {
     releaseTracks(screen, mic);
     return;
   }
+  // The microphone can end while the sharing controls leave the picture.
+  if (mic && !mic.getAudioTracks().some(track => track.readyState !== "ended")) throw Error("microphone unavailable");
   record(job, new MediaStream([selected, ...(mic ? mic.getAudioTracks() : [])]), { isLive, mic });
 }
 
@@ -83,8 +85,8 @@ function acceptShared(ticket, track, isUsable) {
   ticket.either = isWhole === null;
   const end = () => {
     forgetShared(screen);
-    if (requestingScreen) cancelScreenRequest();
-    else recording?.stop();
+    if (requestingScreen?.screen === screen) escapeScreenRequest();
+    else if (!requestingScreen) recording?.stop();
   };
   track.addEventListener("ended", end, { once: true });
   return true;
@@ -106,8 +108,8 @@ function halt({ active, origin }) {
 // with the picture as it stays. Elsewhere, with nothing asked, what to record was chosen this instant: its bar leaves the
 // picture first.
 function settleTime({ isLive, isChosen }) {
-  if (isLive) return 800;
-  return isChosen ? 0 : 500;
+  // Reused window streams can still carry the selection overlay in delayed frames.
+  return isLive || !isChosen ? 800 : 0;
 }
 
 function record(job, stream, { isLive, mic }) {
@@ -132,6 +134,7 @@ function record(job, stream, { isLive, mic }) {
     },
   });
   job.active.afterStop = release;
+  for (const track of stream.getAudioTracks()) track.addEventListener("ended", () => job.active.stop(), { once: true });
   job.started = job.active.started;
   begin(job);
 }

@@ -117,7 +117,16 @@ async function submitEdit(session, written, staged) {
     sentList().find(row => row.ch === opened.ch && (row.id === opened.id || row.previousIDs?.includes(opened.id))) || opened;
   setSending(true);
   render();
-  const attachment = pending && (await keepingVoice(pending, current()));
+  const replacement = pending;
+  const attachment = replacement && (await keepingVoice(replacement, current()));
+  if (replacement && !attachment) {
+    if (cardSession !== session) return;
+    setSending(false);
+    showRefusal({ code: "invalid_media" });
+    if (stopLeaving()) park();
+    update();
+    return;
+  }
   if (attachment) await submitNewFiles(session, current(), { written, attachment, staged });
   else await submitNewText(session, current, { written, staged });
 }

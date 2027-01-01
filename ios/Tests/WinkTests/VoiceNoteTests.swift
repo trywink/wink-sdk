@@ -25,6 +25,40 @@ import WinkProtocol
         model.stage = window.bounds.size
     }
 
+    /// The main thread cannot paint until three meter readings have already been taken.
+    private final class MeterProbe: AVAudioRecorder, @unchecked Sendable {
+        private let measured = DispatchSemaphore(value: 0)
+        private var count = 0
+
+        override func updateMeters() {}
+
+        override func averagePower(forChannel channelNumber: Int) -> Float {
+            count += 1
+            if count == 3 { measured.signal() }
+            return count == 2 ? -5 : -50
+        }
+
+        func waitForThreeReadings() -> Bool {
+            measured.wait(timeout: .now() + 2) == .success
+        }
+    }
+
+    @Test func aBlockedMainThreadDoesNotDropThePeak() async throws {
+        let url = try VoiceNote.makeFile()
+        let settings: [String: Any] = [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1]
+        let probe = try MeterProbe(url: url, settings: settings)
+        let session = AVAudioSession.sharedInstance()
+        model.voice.begin(NoteRecording(recorder: probe, previousSettings: NoteRecording.SessionSettings(of: session)))
+        let sampled = probe.waitForThreeReadings()
+        let received = await until { model.voice.levels.count >= 3 }
+        let levels = Array(model.voice.levels.prefix(3))
+        model.voice.cancel()
+        try #require(await until { !model.voice.isBusy })
+        #expect(sampled && received)
+        #expect(levels == [0.05, 1, 0.05])
+        #expect(model.voice.levels.isEmpty)
+    }
+
     // MARK: A new instruction
 
     @Test func stoppingGivesTheEditorBackAndOneSendTakesEverything() async throws {

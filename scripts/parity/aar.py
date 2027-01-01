@@ -110,7 +110,7 @@ def metadata(version, aar, data, native=False, paired=False):
 PAIRED_POM = "2c0212e056e282e82d4ea83f9f0bf7c28e15e56b9657aac7b5464f1deac16c34"
 PAIRED_MANIFEST = "3e73165db71153b782f86fdd6e57dac6ed81cf997f8e2c2f34b16a6b1dc05c4c"
 PAIRED_RULES = {
-    "build.gradle.kts": "d770fc2dd75720038f326efd571f3a38c01ff0912333e34672aa41a2f85005e4",
+    "build.gradle.kts": "926b9008fd027d8f4e95feea81c53bb5f6107d9493544bcc4772a1fe12d8e98a",
     "settings.gradle.kts": "304422c6f6007d8a21f2aab22432394d9cd951c86eaf5a268fadf4c174f88c24",
     "gradle.properties": "cbdbe9d2eeb4811596c1e2d80c1c3e228acb930b6a16ccb7155a8ea977eeba7c",
     "src/main/AndroidManifest.xml": "571f2735faf5e857752ee057ac8ef63425576a721616c60b86ee5d4c0a2d682f",
@@ -169,7 +169,12 @@ def check_sources(root):
     if (android / "development").exists():
         for path, digest in PAIRED_RULES.items():
             source = android / "development" / path
-            require(source.is_file() and hashlib.sha256(source.read_bytes()).hexdigest() == digest,
+            data = source.read_bytes() if source.is_file() else b""
+            if path == "build.gradle.kts":
+                declaration = f'val winkVersion = "{version}-development"'.encode()
+                require(data.count(declaration) == 1, "Unreviewed Android development build version")
+                data = data.replace(declaration, b'val winkVersion = "VERSION-development"')
+            require(hashlib.sha256(data).hexdigest() == digest,
                     "Unreviewed Android development build or manifest: " + path)
     return version
 

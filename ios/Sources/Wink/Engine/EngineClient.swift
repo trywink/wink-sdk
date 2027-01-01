@@ -1610,7 +1610,7 @@ private final class EngineClient {
             do {
                 if replacesPending {
                     try await compare(
-                        "Pairing another channel deletes the previous one’s tasks from this app, including what you have not sent.",
+                        "Pairing another project deletes the previous one’s tasks from this app, including what you have not sent.",
                         replacing: true
                     )
                     try Task.checkCancellation()

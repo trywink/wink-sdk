@@ -34,7 +34,7 @@ if (loopback) {
 
 dependencies {
     if (loopback) debugImplementation(project(":wink"))
-    else debugImplementation("dev.trywink:wink:0.1.4")
+    else debugImplementation("dev.trywink:wink:0.1.5")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }

@@ -105,7 +105,7 @@ tokens and personal data out of the report.
 
 In `control.characters-remaining`, exercise all 25 strings from the trusted `inputs.json` in
 both a new message (`new`) and an existing conversation (`reply`). Use a paired, online test
-channel with 280 characters and 5,000 UTF-8 bytes available per message, enough quota, no
+project with 280 characters and 5,000 UTF-8 bytes available per message, enough quota, no
 attachments or other pending work, and a conversation that accepts a reply. Start each entry
 with an empty composer. Inject the exact decoded string without Unicode normalization. Wait for
 marked input to finish. Read each result from the running app and retain the original trace.

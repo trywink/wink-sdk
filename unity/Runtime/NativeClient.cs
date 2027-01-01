@@ -72,6 +72,7 @@ namespace TryWink
             {
                 get
                 {
+                    if (notice == "media_too_long") return "Recording too long. Send a shorter clip.";
                     if (notice == "waiting") return "On hold · goes when another one ends";
                     if (notice == "expired") return "Expired. Delivery unconfirmed.";
                     if (notice == "retrying") return "Not sent yet after several attempts · still trying";
@@ -158,6 +159,12 @@ namespace TryWink
 #if UNITY_WEBGL && !UNITY_EDITOR
         private const string Library = "__Internal";
         [DllImport(Library)] private static extern int wink_canvas_scale();
+        [DllImport(Library)] private static extern int wink_display_axis();
+        internal static bool? DisplayPortrait()
+        {
+            int axis = wink_display_axis();
+            return axis == 0 ? (bool?)null : axis == 1;
+        }
         [DllImport(Library)] private static extern int wink_sync_drawings();
         internal static int SyncPictures() => wink_sync_drawings();
         private static int canvasFrame = -1, canvasScale;

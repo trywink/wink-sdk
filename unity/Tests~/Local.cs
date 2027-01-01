@@ -187,6 +187,37 @@ internal static class Local
             Check((int)tools[i] == i && r.Y - bar.Y == offsets[i] && r.Width == (i == 6 ? 56 : 48) && r.Width == r.Height,
                 "position and size of " + tools[i]);
         }
+        int drawingLayouts = 0;
+        foreach (int width in new[] { 240, 260, 272, 320, 568, 692 })
+        foreach (int height in new[] { 180, 200, 225, 226, 247, 248, 320, 367, 368, 435 })
+        foreach (bool left in new[] { true, false })
+        foreach (float y in new[] { 48f, height - 48f })
+        {
+            var mini = new Bar(width, height, left, y, true);
+            bool flat = height < 248;
+            var group = mini.Group(false);
+            var mark = mini.Button(Bar.Tool.Close);
+            float Start(Bar.Bounds b) => flat ? b.X : b.Y;
+            float Length(Bar.Bounds b) => flat ? b.Width : b.Height;
+            float End(Bar.Bounds b) => Start(b) + Length(b);
+            bool Near(float value, float expected) => Math.Abs(value - expected) < .01f;
+            float slotGap = Math.Max(Start(mark) - End(group), Start(group) - End(mark)) + 4;
+            if (mini.Flat != flat || mini.Width != (flat ? Math.Min(240, width - 32) : 72) ||
+                mini.Height != (flat ? 72 : 232) || !Near(slotGap, 8) ||
+                mini.X < 0 || mini.Y < 8 || mini.X + mini.Width > width || mini.Y + mini.Height > height - 8)
+                throw new Exception("Drawing group or mark lies outside the compact capsule");
+            var draw = mini.Button(Bar.Tool.Draw);
+            var erase = mini.Button(Bar.Tool.Erase);
+            var chat = mini.Button(Bar.Tool.Chat);
+            float inset = flat ? 4 : 6;
+            if (!Near(Start(draw) - Start(group), inset) || !Near(End(group) - End(chat), inset) ||
+                !Near(Start(erase) - End(draw), 4) || !Near(Start(chat) - End(erase), 4) ||
+                !Near(Length(draw), flat ? (mini.Width - 96) / 3 : 44) ||
+                !Near(flat ? draw.Y - group.Y : draw.X - group.X, 4))
+                throw new Exception("Drawing circles must remain centered and four points apart");
+            drawingLayouts++;
+        }
+        Check(drawingLayouts == 240, "240 compact drawing layouts preserve mark and circle spacing");
         int layouts = 0;
         foreach (int width in new[] { 280, 320, 390, 439, 440, 800 })
         foreach (int height in new[] { 196, 320, 367, 368, 435, 436, 600 })
@@ -777,6 +808,23 @@ internal static class Local
         Geometry();
         InputCases.Run(Check);
         Text();
+        var rotating = new Draft { Text = "Keep this", DrawingPath = "saved.wink" };
+        rotating.BeginCapture();
+        rotating.FinishCapture(true, true);
+        rotating.Add(.2f, .3f, true);
+        rotating.ObserveOrientation(true);
+        rotating.ObserveOrientation(null);
+        rotating.ObserveOrientation(true);
+        Check(rotating.Lines.Count == 1, "initial, unknown and same-axis orientations keep ink");
+        rotating.ObserveOrientation(false);
+        Check(rotating.Lines.Count == 0 && !rotating.Add(.3f, .4f, false) && rotating.HasFrame &&
+            rotating.Mode == Draft.View.Drawing && rotating.Text == "Keep this" && rotating.DrawingPath == "saved.wink",
+            "rotation erases active strokes only and ends the current drag");
+        rotating.Add(.2f, .3f, true);
+        rotating.Review();
+        rotating.ObserveOrientation(true);
+        Check(rotating.Annotated && rotating.Lines.Count == 1 && rotating.HasFrame,
+            "a reviewed drawing survives rotation");
         var live = new Draft();
         live.Draw();
         Check(live.Mode == Draft.View.Drawing && !live.HasFrame && !live.NeedsPicture, "pencil opens without taking a frame");

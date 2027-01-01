@@ -93,9 +93,9 @@ export function setUpPairing() {
   pairAction = field(".pairAction");
   invitation = field("input");
   invitation.setAttribute("aria-label", L("Six-digit pairing code"));
-  field("#pairHint").textContent = L("On your computer, open Wink, choose the channel and click “Add device”.");
+  field("#pairHint").textContent = L("On your computer, open Wink, choose the project and click “Add device”.");
   field(".replaces").textContent = L(
-    "Pairing another channel deletes the previous one’s tasks from this app, including what you have not sent.",
+    "Pairing another project deletes the previous one’s tasks from this app, including what you have not sent.",
   );
   field(".pairClose").setAttribute("aria-label", L("Close"));
   showCodeEntry(true);
@@ -321,12 +321,12 @@ function whyNotPaired(error, { aborted: isAborted, reason }) {
   }
   switch (error?.code) {
     case "too_many_devices":
-      return L("This channel cannot take more devices. Unpair one on your Mac.");
+      return L("This project cannot take more devices. Unpair one on your Mac.");
     case "expired":
     case "used":
       return L("Wrong or expired code. Check it, or request a new one on your Mac.");
     case "link_conflict":
-      return L("This link belongs to another channel. Request a new code on your Mac.");
+      return L("This link belongs to another project. Request a new code on your Mac.");
     case "no_https":
       return L("Wink needs HTTPS to pair. Open this page with an https:// address.");
     case "no_storage":

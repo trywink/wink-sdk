@@ -72,6 +72,7 @@ extension Courier {
                 return false
             }
             if pairing == .paired, !testingConnection, !hasDeliveryWork {
+                tidy()
                 await relay.idle()
                 return false
             }
@@ -87,6 +88,35 @@ extension Courier {
     private func tidy() {
         finishRenaming()
         for id in record.ids(in: .outbox) where !handing.contains(id) && !record.isWithdrawn(id) && !record.hasManifest(id) {
+            // Resume settlement if expiry was persisted just before termination.
+            if record.contains(id, in: .failed),
+                !record.contains(id, inAnyOf: .received, .sent, .ended, .done),
+                let saved = record.document(of: id, in: .handed)?.instruction,
+                saved.id == id, saved.retryOf != nil
+            {
+                // A stop between the two writes in fail leaves only the empty failure.
+                // Recheck the unanswered deadline and parent before completing expiry.
+                if !record.contains(id, in: .expired) {
+                    guard record.data(of: id, in: .failed) == Data(),
+                        !record.contains(id, inAnyOf: .tooOld, .rejectedMedia, .rejectedText),
+                        let created = WinkProtocol.time(of: id),
+                        created.addingTimeInterval(Self.maximumIDAge) < retryNow().addingTimeInterval(clockOffset)
+                    else { continue }
+                    if let parent = saved.thread ?? saved.refersTo,
+                        WinkProtocol.isValidID(parent), awaitsResend(parent)
+                    {
+                        continue
+                    }
+                    guard record.add(id, to: .expired) else { continue }
+                }
+                settle(id)
+            }
+            // An interrupted rewrite can leave the retry link only in the handover.
+            if record.wasHanded(id) || record.wasReceived(id) {
+                guard let saved = record.document(of: id, in: .sent) ?? record.document(of: id, in: .handed),
+                    saved.instruction.id == id, saved.instruction.retryOf == nil
+                else { continue }
+            }
             record.remove(id, from: .outbox)
         }
     }

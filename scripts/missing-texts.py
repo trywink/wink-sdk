@@ -8,7 +8,7 @@ catalogue = json.loads((root / "ios/Sources/Wink/Localizable.xcstrings").read_te
 web = "\n".join(p.read_text() for p in sorted((root / "web/packages/web/src").glob("*.js")))
 # What only a browser has to say.
 WEB = {
-    "This link belongs to another channel. Request a new code on your Mac.",
+    "This link belongs to another project. Request a new code on your Mac.",
     "Wink needs HTTPS to pair. Open this page with an https:// address.",
     "Delivery unconfirmed",
     "File unavailable",

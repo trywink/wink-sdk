@@ -48,7 +48,17 @@ export async function speechOf(mic) {
       releaseTracks(mic);
       context.close().catch(() => {});
     });
-    for (const source of mic.getAudioTracks()) source.addEventListener("ended", () => track.stop(), { once: true });
+    const endSpeech = () => {
+      if (track.readyState === "ended") return;
+      track.stop();
+      // stop() is silent. Forward the microphone interruption to listeners on the resampled track.
+      track.dispatchEvent(new Event("ended"));
+    };
+    for (const source of mic.getAudioTracks()) {
+      // The microphone may have ended while the capture clock was starting.
+      if (source.readyState === "ended") endSpeech();
+      else source.addEventListener("ended", endSpeech, { once: true });
+    }
     return output.stream;
   } catch {
     context?.close().catch(() => {});
@@ -92,11 +102,15 @@ export class StreamRecording {
     this.recorder.start(slice);
     this.started = performance.now();
     const canAppend = /\/(?:webm|mp4)(?:;|$)/.test(this.recorder.mimeType || type);
-    const drain = canAppend ? Math.min(span / 2, DRAIN_TIME) : 0;
-    this.#deadline = setTimeout(() => {
-      this.#isAutomatic = true;
-      this.#end();
-    }, span - drain);
+    this.drainTime = canAppend ? Math.min(span / 2, DRAIN_TIME) : 0;
+    this.#deadline = setTimeout(() => this.drain(), span - this.drainTime);
+  }
+
+  // Release the device now but keep the automatic completion time.
+  drain() {
+    if (this.ending || this.#isDone) return;
+    this.#isAutomatic = true;
+    this.#end();
   }
 
   get ending() {
@@ -149,10 +163,13 @@ export class StreamRecording {
       this.complete(null);
       return;
     }
-    const fallback = this.stream.getVideoTracks().length ? "video/webm" : "audio/webm";
+    const video = this.stream.getVideoTracks().length > 0;
+    const fallback = video ? "video/webm" : "audio/webm";
     const [type] = (this.recorder.mimeType || this.type || fallback).split(";");
     const blob = new Blob(this.#chunks, { type });
-    const deliver = () => this.complete(blob, Math.max(1, Math.round(elapsed)) / 1000);
+    // Automatic screen recordings include the encoder drain in the timeline. Uploads measure the file independently.
+    const duration = video && this.#isAutomatic ? this.span : elapsed;
+    const deliver = () => this.complete(blob, Math.max(1, Math.round(duration)) / 1000);
     const left = this.started + this.span - performance.now();
     if (this.#isAutomatic && left > 0) setTimeout(deliver, Math.ceil(left));
     else deliver();

@@ -1,5 +1,5 @@
-// Panels on the open bar: Chat's card beside Chat, the queue beside Queue — and the reply and the edit card that come
-// from it — on the bar's side towards the middle, 8 from it, centred on that button's height and kept on screen,
+// Inbox always replaces the bar. Chat, replies and edits can sit beside their button on the open bar,
+// on the side towards the middle, 8 from it, centred on that button's height and kept on screen,
 // growing out of it (0.9 to 1 and fading in, 180 ms; closing, the other way). The button is selected meanwhile and
 // closes it again; the other one switches. With no room for 340 beside the bar (a phone upright leaves 294), or for a
 // capture or a recording (the bar folded), the panel goes in the middle, from the top.
@@ -42,7 +42,7 @@ function room() {
 // Phones, in any orientation: beside the bar there is too little room.
 const isPhone = () => matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
 export const besideOK = () => !isPhone() && !lying() && room() >= BESIDE;
-export const attached = () => panelOpen() && open && !!anchor && besideOK();
+export const attached = () => panelOpen() && (!showingQueue || !!replying) && open && !!anchor && besideOK();
 
 export function hangFrom(button) {
   anchor = button;

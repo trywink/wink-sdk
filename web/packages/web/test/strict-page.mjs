@@ -185,14 +185,13 @@ for (const [name, [engine, options]] of Object.entries(engines)) {
         await page.evaluate(() => window.packIt?.());
         await opt(page, "capture").dispatchEvent("click");
         await opt(page, "zone-whole").dispatchEvent("click");
+      } else if (csp.includes("require-trusted-types-for")) {
+        // This policy prevents Wink from drawing the mark in the first place.
+        await page.waitForFunction(() => window.refused.some(line => line.startsWith("require-trusted-types-for ")));
+        assert.equal(await opt(page, "mark").count(), 0);
       } else {
-        await opt(page, "mark")
-          .click({ timeout: 3000 })
-          .catch(() => {});
-        await page
-          .locator("#wink-root .probe")
-          .click({ timeout: 1500 })
-          .catch(() => {});
+        await opt(page, "mark").click({ timeout: 20_000 });
+        await page.locator("#wink-root .probe").click({ timeout: 10_000 });
       }
       await page.evaluate(() => document.fonts.load('16px "Wink Inter"').catch(() => {}));
       await new Promise(resolve => setTimeout(resolve, 1500));

@@ -15,13 +15,13 @@
 
 ## Try Wink in your app
 
-1. [Pair your device](INSTALLATION.md#pair-your-device) with your project’s channel.
+1. [Pair your device](INSTALLATION.md#pair-your-device) with your project.
 2. [Send your first task](INSTALLATION.md#your-first-task) and check **Inbox** for the reply.
 
 ## Adapt Wink to your project
 
 - For **Apple apps**, [share the current SwiftUI screen](SwiftUI.md#share-screen-context) or [enable Wink for TestFlight](TESTFLIGHT.md).
-- On the **web**, [use separate channels on the same port](WEB.md#several-projects-at-one-address), [configure a content security policy](WEB.md#pages-with-a-content-security-policy) or [record a tab](WEB.md#recording-on-a-computer).
+- On the **web**, [use separate projects on the same port](WEB.md#several-projects-at-one-address), [configure a content security policy](WEB.md#pages-with-a-content-security-policy) or [record a tab](WEB.md#recording-on-a-computer).
 - For **games**, [install Unity](INSTALLATION.md#unity), [install Unreal Engine](INSTALLATION.md#unreal-engine) or [connect a Unity WebGL build](INSTALLATION.md#unity-webgl).
 
 ## Work on the SDK

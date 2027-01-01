@@ -141,10 +141,13 @@ extension OverlayModel {
 extension OverlayModel {
     /// The card shows the files it is about to send, or those of the instruction it changes.
     var shownAttachments: [URL] {
-        guard cardMedia.files.isEmpty, let editedItem else { return cardMedia.files }
+        guard let editedItem else { return cardMedia.files }
         let currentID = Wink.courier.currentID(of: editedItem.id)
         let current = state.items.first(where: { $0.id == currentID }) ?? editedItem
-        return AttachmentViewer.files(of: current)
+        let existing = AttachmentViewer.files(of: current)
+        guard !cardMedia.files.isEmpty else { return existing }
+        // A replacement keeps the queued voice notes alongside the new capture.
+        return cardMedia.files + existing.filter { AttachmentViewer.Kind($0) == .audio }
     }
 
     var shownAttachment: URL? { shownAttachments.first }

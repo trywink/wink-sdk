@@ -664,7 +664,7 @@ namespace TryWink
                 previousSection = -1;
             }
             bool Manage(NativeClient.Item item) => item.type == "task" &&
-                (item.editable == "true" || item.cancelable == "true" || item.state == "failed");
+                (item.editable == "true" || item.cancelable == "true" || (item.state == "failed" && item.notice != "media_too_long"));
             bool InlineCancel(NativeClient.Item item) => (shortThread || item.Main) && item.type == "task" && item.cancelable == "true" &&
                 item.editable != "true" && item.state != "failed" && width >= 320;
             bool Choices(NativeClient.Item item) => item.state == "question" && item.Options > 0;

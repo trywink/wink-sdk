@@ -37,6 +37,24 @@ final class OverlayModel: ObservableObject {
             self.position = snapped(CGPoint(x: wasOnRight ? stage.width : 0, y: position.y))
         }
     }
+
+    private var stageScene: String?
+    private var stageIsLandscape = false
+
+    /// A window can resize without rotating, or keep its size when its scene rotates.
+    func observeScene() {
+        guard let scene = Wink.window?.windowScene else { return }
+        updateOrientation(scene: scene.session.persistentIdentifier, orientation: scene.effectiveGeometry.interfaceOrientation)
+    }
+
+    func updateOrientation(scene: String, orientation: UIInterfaceOrientation) {
+        guard orientation.isPortrait || orientation.isLandscape else { return }
+        let rotated = stageScene == scene && stageIsLandscape != orientation.isLandscape
+        stageScene = scene
+        stageIsLandscape = orientation.isLandscape
+        if rotated, state.hasStrokes || state.isStroking { eraseStrokes() }
+    }
+
     /// The top of the keyboard while it is up, in points of the overlay.
     @Published var keyboardTop: CGFloat?
     /// The overlay is being dragged.

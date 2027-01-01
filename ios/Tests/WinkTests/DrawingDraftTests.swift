@@ -17,6 +17,44 @@ import Testing
         return file
     }
 
+    @Test func onlySceneRotationErasesLiveInkAndLeavesSavedDrawingsAlone() throws {
+        let file = try capture()
+        defer {
+            StoredDrawing.clear()
+            Canvas.erase()
+            RecordingFile.discardDraft(file, in: Wink.folder)
+        }
+        let saved = StoredDrawing(card: SavedCard(text: "Keep", media: CardMedia(files: [file])))
+        try StoredDrawing.save([saved])
+        let model = OverlayModel(state: Wink.state)
+        let portrait = CGSize(width: 402, height: 874)
+        let wide = CGSize(width: 874, height: 402)
+        model.toggleDrawing()
+        Wink.state.hasStrokes = true
+        model.stage = portrait
+        model.updateOrientation(scene: "one", orientation: .portrait)
+        model.keyboardTop = 320
+        model.updateOrientation(scene: "one", orientation: .portraitUpsideDown)
+        model.stage = wide
+        model.updateOrientation(scene: "one", orientation: .portraitUpsideDown)
+        model.updateOrientation(scene: "one", orientation: .unknown)
+        #expect(Wink.state.hasStrokes && model.isDrawing)
+        model.updateOrientation(scene: "two", orientation: .landscapeLeft)
+        model.updateOrientation(scene: "two", orientation: .landscapeRight)
+        model.stage = portrait
+        model.updateOrientation(scene: "two", orientation: .landscapeRight)
+        #expect(Wink.state.hasStrokes && model.isDrawing)
+        model.updateOrientation(scene: "two", orientation: .portrait)
+        #expect(!Wink.state.hasStrokes && !model.isDrawing && !model.isOpen)
+        model.toggleDrawing()
+        Wink.state.hasStrokes = true
+        model.updateOrientation(scene: "two", orientation: .landscapeLeft)
+        #expect(!Wink.state.hasStrokes && !model.isDrawing && !model.isOpen)
+        #expect(model.savedDrawings.map(\.id) == [saved.id])
+        #expect(StoredDrawing.loadAll().map(\.id) == [saved.id])
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
     @Test func closeDoesNotSaveSendOrErase() throws {
         let file = try capture()
         defer { Canvas.erase() }

@@ -45,6 +45,7 @@ export let voiceRequest = null;
 export function cancelVoiceRequest() {
   const request = voiceRequest;
   voiceRequest = null;
+  releaseTracks(request?.mic);
   request?.audio?.close().catch(() => {});
 }
 
@@ -62,9 +63,15 @@ export async function startVoice(target = "card") {
 
   const audio = newAudioContext();
   const ticket = (voiceRequest = { audio, context: captureContext(), thread });
-  let stream;
+  let mic, stream;
   try {
-    stream = await speechOf(await navigator.mediaDevices.getUserMedia({ audio: true }));
+    mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (voiceRequest !== ticket) {
+      releaseTracks(mic);
+      return;
+    }
+    ticket.mic = mic;
+    stream = await speechOf(mic);
   } catch {
     if (voiceRequest === ticket) {
       cancelVoiceRequest();
@@ -84,6 +91,9 @@ export async function startVoice(target = "card") {
   take.analyser = analyserOf(audio, stream);
   if (!capture(take, stream)) return;
   voice = take;
+  // Either the microphone or its resampled output can end without a recorder stop event.
+  const tracks = new Set([...mic.getAudioTracks(), ...stream.getAudioTracks()]);
+  for (const track of tracks) track.addEventListener("ended", () => take.capture.stop(), { once: true });
   take.timer = setInterval(listener(take), 120);
   take.time.textContent = clock(0);
   update();
@@ -140,6 +150,7 @@ function takeFor({ session, channel, target, thread, audio, context }) {
 function capture(take, stream) {
   const { channel, maxDuration } = take;
   try {
+    if (!stream.getAudioTracks().some(track => track.readyState === "live")) throw Error("Microphone unavailable");
     take.time.parentElement.querySelector(".maximum").textContent = L("Maximum %@", clock(maxDuration / 1000));
     take.capture = new StreamRecording(stream, {
       type: recordableType(VOICE_TYPES),
@@ -274,7 +285,7 @@ function leaveInTalk(take, note) {
   const key = draftOf(thread);
   sayNotes.set(key, { file: note.file, seconds: note.seconds, context: note.context });
   update();
-  if (!take.review && canGo(take, note)) say({ root: thread });
+  if (take.ended != null && !take.review && canGo(take, note)) say({ root: thread });
   else if (replying && draftOf(replying) === key && !hiddenNow) readyToWrite();
 }
 

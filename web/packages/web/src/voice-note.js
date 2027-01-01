@@ -25,6 +25,13 @@ export function noteOf(attachment) {
 export async function keepingVoice(attachment, item) {
   const spoken = item.voiceDur ?? (item.media === "voice" ? item.dur : null);
   if (spoken == null || voiceFileOf(attachment)) return attachment;
-  const file = voiceFileOf(await store.get(item.id));
-  return file ? withVoice(attachment, { file, seconds: spoken }) : attachment;
+  // Another tab can renew the task while this edit still has its previous ID.
+  let kept = await store.get(item.id);
+  const seen = new Set([item.id]);
+  while (kept?.moved && !seen.has(kept.moved)) {
+    seen.add(kept.moved);
+    kept = await store.get(kept.moved);
+  }
+  const file = voiceFileOf(kept);
+  return file ? withVoice(attachment, { file, seconds: spoken }) : null;
 }

@@ -1,5 +1,6 @@
 import { accept, canRewrite, task, entry, panel } from "./events.mjs";
 import { viewer } from "./preview.mjs";
+import { isMP4 } from "../../../web/packages/web/transport/mp4-duration.mjs";
 
 function validate(text, policy = { textCharacters: 280, textBytes: 5000 }) {
   if (new TextEncoder().encode(text).length > policy.textBytes) throw Error();
@@ -7,10 +8,18 @@ function validate(text, policy = { textCharacters: 280, textBytes: 5000 }) {
   for (const _ of new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)) if (--left < 0) throw Error();
 }
 
+function matchesAttachments({ manifest, files }) {
+  const expected = manifest.attachments ?? [];
+  return Array.isArray(files) && files.length === expected.length && expected.every((item, index) => {
+    const [name, blob] = files[index] ?? [];
+    return name === item.name && blob?.size === item.size && blob?.type === item.contentType;
+  });
+}
+
 function file(bytes, kind) {
   const prefix = String.fromCharCode(...bytes.slice(0, 8));
   const webm = prefix.startsWith("\x1aE\xdf\xa3");
-  if (kind === 0 ? !prefix.startsWith("\x89PNG\r\n\x1a\n") : !webm && prefix.slice(4) !== "ftyp") throw Error();
+  if (kind === 0 ? !prefix.startsWith("\x89PNG\r\n\x1a\n") : !webm && !isMP4(new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength))) throw Error();
   const ext = kind === 0 ? "png" : webm ? "webm" : kind === 1 ? "m4a" : "mp4";
   const type = kind === 0 ? "image/png" : (kind === 1 ? "audio/" : "video/") + (webm ? "webm" : "mp4");
   return [["capture", "voice", "recording"][kind] + "." + ext, new Blob([bytes], { type })];
@@ -20,6 +29,7 @@ const iso = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
 
 export function client({ sealedTransport, referenceChannel, unlinkedTransport, channelStore, newID, setClockOffset, outcomeOf, media }) {
   let current;
+  const locks = new Map();
   function session(directory, origin) {
     const events = [];
     const store = channelStore(JSON.stringify(["unity", origin, directory]));
@@ -53,7 +63,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
       emit,
       (id, kind) => find(id)?.files.find(([, b]) => b.type.startsWith(["image/", "audio/", "video/"][kind]))?.[1],
     );
-    function save(newRow) {
+    function save(newRow, edit) {
       if (!s.live) throw Error();
       // A receipt can arrive during an enqueue. Snapshot only after the previous
       // write settles and expose the outgoing row only after its own commit.
@@ -61,8 +71,10 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
         const copy = structuredClone(s.data);
         const cancel = newRow?.manifest.kind === "cancellation" ? newRow.manifest.refersTo : null;
         if (cancel) copy.rows.find(row => row.manifest.id === cancel).cancelled = true;
+        if (edit) copy.rows.find(row => row.manifest.id === edit.id).manifest.text = edit.text;
         if (newRow) copy.rows.push(newRow);
         await store.put("journal", copy);
+        if (edit) find(edit.id).manifest.text = edit.text;
         if (cancel) find(cancel).cancelled = true;
         if (newRow) s.data.rows.push(newRow);
       });
@@ -224,14 +236,39 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
       clearTimeout(s.timer);
       if (s.enabled && s.live) s.timer = setTimeout(() => run("send", flush), delay);
     }
+    let unsavedAcceptance;
+    s.saveOnClose = () => {
+      if (unsavedAcceptance && s.data.rows.includes(unsavedAcceptance)) save();
+    };
     async function flush() {
       if (!s.enabled || s.facts?.status !== "paired" || s.facts.blocked) return;
+      if (unsavedAcceptance && s.data.rows.includes(unsavedAcceptance)) {
+        await save();
+        task(emit, unsavedAcceptance);
+      }
+      unsavedAcceptance = null;
       for (const row of s.data.rows.slice()) {
         if (!s.live || !s.enabled || s.facts.status !== "paired" || s.facts.blocked) return;
         if (!row.pending || row.retryAt > Date.now()) continue;
+        if (!matchesAttachments(row)) {
+          row.pending = false;
+          row.failure = "attachments";
+          row.notice = "";
+          await save();
+          task(emit, row);
+          continue;
+        }
+        const attempted = row.attempted;
         row.attempted = true;
         await save();
         if (!s.live || !row.pending || s.facts.status !== "paired") continue;
+        if (!s.enabled || s.facts.blocked) {
+          if (!attempted) {
+            row.attempted = false;
+            await save();
+          }
+          return;
+        }
         task(emit, row, true);
         const result = outcomeOf(await s.transport.send(row.manifest, row.files, row.before).catch(() => "unreachable"));
         if (!s.live) return;
@@ -244,6 +281,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
           row.renewals = (row.renewals || 0) + 1;
           row.before = row.manifest.id;
           row.manifest.id = newID();
+          row.attempted = false;
           emit("task", "removed", row.before);
         } else if (result.is === "unreachable" || result.retryAt || result.reason === "tooManyOpen") {
           row.retryAt = result.retryAt || Date.now() + 5000;
@@ -252,9 +290,22 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
         } else {
           row.pending = false;
           row.failure = result.reason || result.is;
-          row.notice = result.is === "gone" ? "expired" : "";
+          row.notice = result.is === "gone" ? "expired" :
+            result.reason === "tooLarge" && result.code === "media_too_long" ? result.code : "";
         }
-        await save();
+        // Once accepted, retry only the journal write.
+        for (let attempt = 0; ; attempt++) {
+          try {
+            await save();
+            unsavedAcceptance = null;
+            break;
+          } catch (error) {
+            if (result.is !== "accepted" || !s.live) throw error;
+            unsavedAcceptance = row;
+            if (attempt >= 2) throw error;
+            await new Promise(resolve => setTimeout(resolve, 50 * (attempt + 1)));
+          }
+        }
         task(emit, row);
       }
       if (s.data.rows.some(row => row.pending)) schedule(5000);
@@ -327,26 +378,33 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
         const m = row.manifest;
         if (name === "retry") {
           if ((!row.failure && row.receipt?.state !== "failed") || row.receipt?.code === "cancelled") throw Error();
+          if (row.notice === "media_too_long") throw Error();
           if (row.notice === "expired" || row.failure === "uncertain" || s.data.rows.some(r => r.manifest.retryOf === id)) throw Error();
           if (m.thread && (!find(m.thread) || find(m.thread).pending || row.receipt?.state !== "failed")) throw Error();
+          if (!matchesAttachments(row)) throw Error();
           const extra = { retryOf: id };
           for (const key of ["kind", "refersTo", "thread", "answers", "option", "inReplyTo"]) if (m[key] != null) extra[key] = m[key];
           return queue(m.text, row.files, extra, name, metadata);
         }
         if (row.failure || ["done", "failed"].includes(row.receipt?.state)) throw Error();
+        let edit;
+        let actionQueued = false;
         if (name === "rewrite" && canRewrite(row) && text.trim()) {
           validate(text, s.policy);
           if (row.receipt) {
             await queue(text, [], { kind: "correction", refersTo: id }, "rewrite", metadata);
+            actionQueued = true;
           } else if (row.pending && row.attempted) throw Error();
           else if (!row.pending) {
             const result = outcomeOf(await s.transport.edit({ ...(row.sent || m), text }, row.files));
-            if (result.is === "taken") await queue(text, [], { kind: "correction", refersTo: id }, "rewrite", metadata);
-            else if (result.is === "accepted") {
+            if (result.is === "taken") {
+              await queue(text, [], { kind: "correction", refersTo: id }, "rewrite", metadata);
+              actionQueued = true;
+            } else if (result.is === "accepted") {
               row.sent = result.went;
               m.text = text;
             } else throw Error();
-          } else m.text = text;
+          } else edit = { id, text };
         } else if (name === "cancel" && !row.cancelled && m.kind !== "cancellation") {
           const result = row.receipt || row.outside ? { is: "taken" } :
             row.attempted ? outcomeOf(await s.transport.withdraw(id)) : { is: "accepted" };
@@ -354,12 +412,13 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
           if (result.is === "taken") {
             const summary = [...m.text.trim()].slice(0, 80).join("") || "Cancel";
             await queue(summary, [], { kind: "cancellation", refersTo: id }, "cancel", metadata);
+            actionQueued = true;
           } else if (result.is === "accepted") {
             s.data.rows.splice(s.data.rows.indexOf(row), 1);
             emit("task", "removed", id);
           } else throw Error();
         } else throw Error();
-        await save();
+        if (!actionQueued) await save(null, edit);
         if (find(id)) task(emit, row);
         emit("action", name, id);
       });
@@ -369,24 +428,37 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
   }
   return {
     open(directory, origin) {
-      if (current || !directory || new URL(origin).origin !== origin || !origin.startsWith("https://") || !navigator.locks) return 0;
+      if ((current && !current.openFailed) || !directory || new URL(origin).origin !== origin || !origin.startsWith("https://") || !navigator.locks) return 0;
       const s = (current = session(directory, origin));
-      navigator.locks
-        .request("wink:unity:" + JSON.stringify([directory, origin]), { ifAvailable: true }, async lock => {
-          if (!lock) throw Error();
+      const key = "wink:unity:" + JSON.stringify([directory, origin]);
+      // Wait for this client's last close, even if its writes are still pending.
+      const request = (locks.get(key) ?? Promise.resolve())
+        .then(() => {
           if (!s.live) return;
-          const released = new Promise(resolve => (s.release = resolve));
-          s.run("open", s.start);
-          await released;
-          await Promise.all([s.saved, s.savingPath]);
+          return navigator.locks.request(key, { ifAvailable: true }, async lock => {
+            if (!lock) throw Error();
+            if (!s.live) return;
+            const released = new Promise(resolve => (s.release = resolve));
+            s.run("open", s.start);
+            await released;
+            await Promise.all([s.saved, s.savingPath]);
+          });
         })
-        .catch(() => s.emit("error", "open"));
+        .catch(() => {
+          s.openFailed = true;
+          s.emit("error", "open");
+        })
+        .finally(() => {
+          if (locks.get(key) === request) locks.delete(key);
+        });
+      locks.set(key, request);
       return 1;
     },
     close() {
       if (!current) return 0;
       const s = current;
       current = null;
+      s.saveOnClose();
       s.live = false;
       clearTimeout(s.echoTimer);
       clearTimeout(s.timer);
@@ -472,12 +544,14 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
       return current?.send(text, bytes, kind) ?? 0;
     },
     capture_voice(text, bytes, kind, audio) {
+      if (!bytes?.length || !audio?.length || (kind !== 0 && kind !== 2)) return 0;
       return current?.send(text, bytes, kind, audio) ?? 0;
     },
     reply_media(target, text, question, bytes, kind) {
       return current?.send(text, bytes, kind, null, target, question) ?? 0;
     },
     reply_capture_voice(target, text, question, bytes, kind, audio) {
+      if (!target || !bytes?.length || !audio?.length || (kind !== 0 && kind !== 2)) return 0;
       return current?.send(text, bytes, kind, audio, target, question) ?? 0;
     },
     action(...args) {
