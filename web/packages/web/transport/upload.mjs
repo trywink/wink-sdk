@@ -32,7 +32,7 @@ export async function readAttachment(blob) {
 }
 
 // `job`: what is kept of this upload, which `save` writes after each step.
-export async function upload(ctx, blob, media, job, save) {
+export async function upload(ctx, blob, media, job, save, bounded = false) {
   if ((job.ciphertext?.length ?? sealedSize(blob.size)) > ctx.maxFileBytes) throw tooLarge();
   if (!job.ciphertext) {
     Object.assign(job, await sealFile(new Uint8Array(await readAttachment(blob))), { etags: [] });
@@ -42,8 +42,9 @@ export async function upload(ctx, blob, media, job, save) {
   for (let attempt = 0; ; attempt++) {
     const isLast = attempt === 1;
     try {
-      return await uploadParts(ctx, media, job, save);
+      return await uploadParts(ctx, media, job, save, bounded);
     } catch (error) {
+      if (error instanceof RepeatedBadCompletion) throw error;
       // An upload that goes on can be refused under limits that changed meanwhile.
       const isOutdated = isResumed && !isLast && error.status === 400 && error.code === "invalid_media";
       const isLost = isOutdated || error.code === "unknown" || error.code === "bad_file";
@@ -59,7 +60,9 @@ export async function upload(ctx, blob, media, job, save) {
   }
 }
 
-async function uploadParts(ctx, media, job, save) {
+export class RepeatedBadCompletion extends Error {}
+
+async function uploadParts(ctx, media, job, save, bounded) {
   const { request } = ctx;
   const size = job.ciphertext.length;
   let grant = null;
@@ -83,7 +86,16 @@ async function uploadParts(ctx, media, job, save) {
       await save();
     }
   }
-  await request(path + "/complete", "POST", { etags: job.etags });
+  try {
+    await request(path + "/complete", "POST", { etags: job.etags });
+  } catch (error) {
+    // Limit renewal per persisted attachment, even when another send resumes the replacement.
+    if (error.status === 400 && error.code === "bad_file" && error.data?.error === error.code) {
+      if (job.renewedAfterCompletion) throw new RepeatedBadCompletion();
+      if (bounded) job.renewedAfterCompletion = true;
+    }
+    throw error;
+  }
   return { id, size, key: hex(job.key), sha256: hex(job.hash) };
 }
 

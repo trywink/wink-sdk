@@ -176,14 +176,18 @@ extension Courier {
     func scheduleWake(at deadline: Date) {
         guard automaticDelivery, transport != nil else { return }
         let delay = deadline.timeIntervalSince(retryNow().addingTimeInterval(clockOffset))
-        let isSooner = wakeDeadline.map { $0 > deadline } ?? true
+        // Compare timers on the device clock even when a relay correction changed the offset.
+        let localDeadline = deadline.addingTimeInterval(-clockOffset)
+        let isSooner = localWakeDeadline.map { $0 > localDeadline } ?? true
         guard delay > 0, isSooner else { return }
 
         cancelWake()
+        localWakeDeadline = localDeadline
         wakeDeadline = deadline
         wake = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(delay)) } catch { return }
             guard !Task.isCancelled, let self else { return }
+            self.localWakeDeadline = nil
             self.wakeDeadline = nil
             self.wake = nil
             await self.resumeDelivery()
@@ -193,6 +197,7 @@ extension Courier {
     func cancelWake() {
         wake?.cancel()
         wake = nil
+        localWakeDeadline = nil
         wakeDeadline = nil
     }
 }
