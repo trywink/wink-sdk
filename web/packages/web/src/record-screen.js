@@ -108,8 +108,8 @@ function halt({ active, origin }) {
 // with the picture as it stays. Elsewhere, with nothing asked, what to record was chosen this instant: its bar leaves the
 // picture first.
 function settleTime({ isLive, isChosen }) {
-  if (isLive) return 800;
-  return isChosen ? 0 : 500;
+  // Reused window streams can still carry the selection overlay in delayed frames.
+  return isLive || !isChosen ? 800 : 0;
 }
 
 function record(job, stream, { isLive, mic }) {
