@@ -59,6 +59,10 @@ jobs:
         run: xcrun swift-format lint --parallel --recursive --strict Package.swift ios/Sources ios/Tests scripts
       - name: Test the package on macOS
         run: swift test --no-parallel
+      - name: Check resumed Courier uploads after bad_file
+        run: node --test scripts/parity/critical/macos/mediaBadComplete.mjs
+      - name: Check Courier retry timers across clock corrections
+        run: node --test scripts/parity/critical/macos/clockCorrection.mjs
       - name: Compile it for a device
         run: xcodebuild build -quiet -scheme Wink-Package -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO
       # The tests that draw need an app, and a package has none on a Mac.

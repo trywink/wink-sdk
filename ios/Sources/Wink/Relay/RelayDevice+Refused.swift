@@ -17,6 +17,25 @@ extension RelayDevice {
                 return await submitPreparingAgain(index, of: &submission)
             }
         }
+        // A resumed file can fail completion before the first envelope ever leaves.
+        // Allow one new reservation for this attachment, retaining the original source hash.
+        if failure.status == 400, failure.code == "bad_file", !submission.isEdit,
+            !submission.wasHanded, !submission.isEnvelopeOut, !submission.mayHaveArrived
+        {
+            guard let index = submission.resumedAttachment, canPrepareAgain(index, of: submission) else {
+                // A fresh or already renewed upload failed. Let the user retry from the outbox.
+                try? FileManager.default.removeItem(at: submission.folder)
+                return .refused(Refusal(.other, code: failure.code))
+            }
+            do {
+                try removeUpload(index, of: submission)
+                submission.flight.renewedMedia = (submission.flight.renewedMedia ?? []).union([index])
+                try submission.save()
+            } catch {
+                return backoff.holdBack(submission.id)
+            }
+            return backoff.holdBack(submission.id)
+        }
         if let outcome = outcomeOfIdentifier(after: failure, for: &submission) { return outcome }
         if submission.isFirstPost, failure.status == 400, failure.code == "bad_file" { return uploadAgain(submission) }
         if submission.isFirstPost, failure.deniedBeforeAdmission {
