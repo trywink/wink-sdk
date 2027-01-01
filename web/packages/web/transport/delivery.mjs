@@ -219,7 +219,14 @@ export class Delivery {
       job.parts[index] ??= {};
       // A refused envelope already consumed the replacement for every attachment.
       if (job.renewedFrom && !this.edit && !this.repeated) job.parts[index].renewedAfterCompletion = true;
-      attachment.file = await upload(this.ctx, this.files[index][1], job.media[index], job.parts[index], () => this.save(), !this.edit && !this.repeated);
+      attachment.file = await upload(
+        this.ctx,
+        this.files[index][1],
+        job.media[index],
+        job.parts[index],
+        () => this.save(),
+        !this.edit && !this.repeated,
+      );
       Object.assign(attachment.file, isPacked ? { transfer: "wnkt1", sourceSize: attachment.size } : videoNote(attachment));
       // Keep the budget after discarding the completed multipart state.
       if (job.parts[index].renewedAfterCompletion) job.renewedUpload = true;
