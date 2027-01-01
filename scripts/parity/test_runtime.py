@@ -80,3 +80,26 @@ class RuntimeTests(unittest.TestCase):
             (self.directory / (stem + ".reference.rgba")).write_bytes(frame)
             with self.assertRaises(FileExistsError):
                 runtime.run("HEAD", self.drivers)
+
+    def test_pr_concurrency_and_failure(self):
+        import threading
+        for name in self.plan["targets"]:
+            driver = self.drivers / name
+            driver.touch()
+            driver.chmod(0o700)
+        slots = self.drivers / "pr-parallelism"
+        barrier = threading.Barrier(2, timeout=5)
+
+        def collect(cmd, **kwargs):
+            barrier.wait()
+            raise subprocess.CalledProcessError(1, cmd)
+
+        with patch.object(runtime, "critical_plan", return_value=self.plan), patch.object(subprocess, "run", side_effect=collect) as run:
+            slots.write_text("33")
+            with self.assertRaisesRegex(ValueError, "Invalid runner capacity"):
+                runtime.run("HEAD", self.drivers, critical=True)
+            run.assert_not_called()
+            slots.write_text("2")
+            with self.assertRaises(subprocess.CalledProcessError):
+                runtime.run("HEAD", self.drivers, critical=True)
+            self.assertEqual(run.call_count, 2)

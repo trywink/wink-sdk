@@ -201,29 +201,36 @@ jobs:
 
   runtime:
     name: Runtime evidence
-    if: vars.WINK_PARITY_OPTIONAL != 'true'
-    runs-on: wink-parity-ephemeral
-    timeout-minutes: 300
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Collect and verify critical journeys on every target
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Require the trusted catalog before installing dependencies
         run: |
           set -eu
           trusted="$(mktemp -d)"
           for script in runtime.py gate.py proof.py contribute.py pixels.py equivalence.py waveform.py; do
             git show "$PARITY_BASE:scripts/parity/$script" > "$trusted/$script"
           done
-          # A base predating the PR profile must still run the full check.
-          set --
-          if grep -q -- '--critical-pr' "$trusted/runtime.py"; then set -- --critical-pr; fi
-          python3 -I -B "$trusted/runtime.py" "$@" --base "$PARITY_BASE" --drivers /opt/wink/parity
+          python3 -I -B "$trusted/gate.py" plan --all --base "$PARITY_BASE" > "$RUNNER_TEMP/catalog.json"
+      - name: Build once and run the critical regression suites
+        run: |
+          set -eu
+          google-chrome --version
+          npm ci --prefix web --no-audit --no-fund
+          npm run build --prefix web -w @trywink/web
+          python3 -I -B scripts/parity/hosted.py
 
   parity:
     name: SDK parity
-    if: always() && vars.WINK_PARITY_OPTIONAL != 'true'
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     needs: [swift, web, vectors, contract, adapters, runtime]

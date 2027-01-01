@@ -36,3 +36,21 @@ Use the iOS overlay in `ios/Sources/Wink` as the visual reference. See [design s
 Reproduce the regression with an existing test or add a failing case. Keep all targets in the plan.
 [Runtime and visual evidence](scripts/parity/PROOF.md) must come from the same CI run as the tested tree.
 Report vulnerabilities through [SECURITY.md](SECURITY.md).
+
+## Prevent critical regressions
+
+When the independent reviewer confirms a severe defect as critical, include both
+of these changes with the fix before closing it.
+
+- Add or extend a required CI test. Record how it fails before the fix and passes
+  afterwards. Keep a native reproduction when the failure depends on a device.
+- Update the affected repository's AGENTS.md with the trigger, the behavior to
+  preserve and the test that checks it. Link the test instead of copying its code.
+
+### Attachment delivery
+
+An attachment can become unreadable after the first successful read. If a later
+read fails, keep the original attachment in the draft, report invalid media and
+stop automatic retries. Never send a partial task or silently omit the file.
+Run `node --test scripts/parity/critical/unreadable-attachment.test.mjs` when
+changing delivery, attachment reads or retry handling.

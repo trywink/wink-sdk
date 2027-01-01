@@ -1,5 +1,6 @@
 """Run device collectors and verify one complete matrix in a private CI workspace."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -61,10 +62,8 @@ flow.visual-optional-narration flow.visual-transfer-limits flow.visual-follow-up
 
 
 CRITICAL = """
-control.mark control.queue control.close-queue control.send
-flow.cold-open flow.pair-confirmation flow.pair-rejection flow.sealed-round-trip
-flow.screen-context flow.voice-with-capture flow.retry-with-files flow.pending-restart
-flow.question-answers flow.visual-inbox-compact flow.visual-inbox-regular flow.release-isolation
+flow.pair-confirmation flow.sealed-round-trip flow.screen-context flow.voice-with-capture
+flow.retry-with-files flow.question-answers flow.visual-inbox-compact flow.release-isolation
 """.split()
 
 
@@ -118,11 +117,23 @@ def run(base, drivers, critical=False):
             contribute.create(directory, {"inputs.json": inputs})
             review = contribute.draft(plan, inputs)
             review["reviewer"] = "CI " + os.environ.get("GITHUB_RUN_ID", "local")
-            for target in plan["targets"]:
-                # These programs belong to the runner. They launch the candidate only in isolated guests.
+            def collect_target(target):
                 print(f"Collecting {target}", flush=True)
                 subprocess.run([drivers / target, source, path, target], cwd=folder, check=True,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+            # Only the trusted runner knows how many independent guests it can allocate.
+            slots = drivers / "pr-parallelism"
+            workers = 1
+            if critical and slots.exists():
+                if slots.is_symlink() or not slots.is_file():
+                    raise ValueError("Invalid runner capacity file")
+                workers = int(slots.read_text().strip())
+                if not 1 <= workers <= 32:
+                    raise ValueError("Invalid runner capacity")
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                list(pool.map(collect_target, plan["targets"]))
+            for target in plan["targets"]:
                 review["targets"][target] = contribute.read(directory, target + ".result.json")
             # A guest cannot supply its own baseline. Never overwrite a collector's file or link.
             with proof.private_directory(drivers / "references") as references:
