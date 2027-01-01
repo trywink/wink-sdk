@@ -14,20 +14,24 @@ const VOICE_TYPES = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio
 const MAX_FRAMES = 30;
 // How long the page rests, in milliseconds, before a change of it is copied.
 const REST = 350;
-// How often a scroll is noted, in seconds.
-const SCROLL_STEP = 0.08;
+// Minimum interval between sampled scroll events, in milliseconds.
+const SCROLL_STEP = 80;
 
 export class PageRecording {
   ending = false;
 
   #frames = [];
   #scroll = [{ t: 0, x: Math.round(scrollX), y: Math.round(scrollY) }];
+  #nextScrollMs = SCROLL_STEP;
+  #pendingScroll = null;
   #taps = [];
   #near = nearThings();
   #voice = null;
   #voiceReady = null;
   #pendingSnap = null;
   #observer;
+  #sample;
+  #stoppedAt;
 
   // `at` gives the moment, in seconds, and `recordingOf` describes a recording of a kind. `complete` gets the
   // attachment, or null when its voice was lost.
@@ -50,17 +54,35 @@ export class PageRecording {
 
   async stop() {
     if (this.ending) return;
+    this.#stoppedAt = performance.now();
     this.ending = true;
+    // Stop the microphone before the final page copy can take it past its deadline.
+    this.#voice?.stop();
     renderBar();
+    this.#cancelScroll();
     clearTimeout(this.#pendingSnap);
     this.#observer.disconnect();
+    const sampledEnd = this.#sample?.end >= this.started + this.max;
     // How the page was at the end, unless the tab slept past it or shows another channel by now.
-    if (this.channel === c.channel() && performance.now() - this.started <= this.max + 1000) this.#snap();
+    if (this.channel === c.channel() && performance.now() - this.started <= this.max + 1000) {
+      // The final scroll event may still be queued or inside the sampling interval.
+      const last = this.#scroll.at(-1);
+      const x = Math.round(scrollX);
+      const y = Math.round(scrollY);
+      // A slow sample may already have filled the last frame. Do not copy the same page twice at the deadline.
+      const filled = this.#frames.at(-1).t === this.max / 1000 || sampledEnd;
+      const t = filled ? this.at() : this.#snap();
+      // A copy spanning the deadline can leave us looking at a later viewport.
+      if (!sampledEnd || performance.now() <= this.started + this.max) {
+        if (x !== last.x || y !== last.y) this.#scroll.push({ t, x, y });
+      }
+    }
     removeEventListener("scroll", this.#noteScroll);
+    // Another handler can keep input queued past the deadline even when the sample finished on time.
+    if (this.#sample && performance.now() >= this.started + this.max) await new Promise(resolve => setTimeout(resolve, 0));
     document.removeEventListener("pointerdown", this.#noteTap, true);
     const recording = this.recordingOf("page");
     const ink = inkUntil(recording.duration);
-    this.#voice?.stop();
     const voice = await this.#voiceReady;
     if (this.#voice && !voice) {
       this.complete(null);
@@ -77,19 +99,43 @@ export class PageRecording {
     });
     // Out of the promise: one that cannot start is thrown, and the microphone let go.
     this.#voice = new StreamRecording(mic, { type: recordableType(VOICE_TYPES), span: this.max, slice: 500, complete });
+    // A recorder can stop with usable audio without firing a track's ended event.
+    this.#voiceReady.then(() => this.stop());
+    // The audio track can end without a recorder stop event. Close the page and start the recorder watchdog.
+    for (const track of mic.getAudioTracks()) track.addEventListener("ended", () => this.stop(), { once: true });
   }
 
   // Scroll, taps and strokes have their own timeline. A mutation can leave the serialized page unchanged (e.g. a change
   // inside Wink).
-  #snap() {
+  #snap(at) {
     const html = pageCopy(this.#near);
     const height = document.documentElement.scrollHeight;
+    const t = at ?? this.at();
     const frames = this.#frames;
     const previous = frames.at(-1);
-    if (previous?.html === html && previous.height === height) return;
+    if (previous?.html === html && previous.height === height) return t;
     // Keep the first view and thin older snapshots as new ones arrive.
-    if (frames.length >= MAX_FRAMES) for (let index = MAX_FRAMES - 1; index > 0; index -= 2) frames.splice(index, 1);
-    frames.push({ t: this.at(), html, height });
+    if (frames.length >= MAX_FRAMES) {
+      // Thin alternating views first. Keep tap targets across reductions while there is room.
+      const remove = new Set();
+      for (const start of [MAX_FRAMES - 1, MAX_FRAMES - 2]) {
+        for (let i = start; i > 0 && remove.size < MAX_FRAMES / 2; i -= 2) {
+          if (!frames[i].tapped) remove.add(frames[i]);
+        }
+      }
+      // If every view was tapped, make just one slot and keep the opening view.
+      if (!remove.size) remove.add(frames[1]);
+      for (let i = frames.length - 1; i > 0; i--) {
+        if (remove.has(frames[i])) frames.splice(i, 1);
+      }
+    }
+    frames.push({ t, html, height });
+    return t;
+  }
+
+  // Allow for a slow copy spanning three sampling intervals before the encoder closes.
+  #nearVoiceDeadline() {
+    return this.#voice && this.started + this.max - performance.now() <= 3 * REST + this.#voice.drainTime;
   }
 
   #noteChanges(changes) {
@@ -97,21 +143,98 @@ export class PageRecording {
     // Not put off by the next change: a page may never rest.
     this.#pendingSnap ||= setTimeout(() => {
       this.#pendingSnap = null;
-      if (!this.expired()) this.#snap();
+      if (this.expired()) return;
+      if (!this.#nearVoiceDeadline()) return this.#samplePage();
+      // Keep one sample before the final view. A tap can take this sample sooner.
+      const wait = this.started + this.max - REST - performance.now();
+      if (wait > 0) this.#pendingSnap = setTimeout(this.#lastSample, wait);
+      else this.#lastSample();
     }, REST);
+  }
+
+  #lastSample = () => {
+    this.#pendingSnap = null;
+    if (this.expired()) return;
+    this.#voice.drain();
+    this.#samplePage();
+  };
+
+  #samplePage(at) {
+    const start = performance.now();
+    // Capture the viewport before the copy blocks a pending scroll sample.
+    if (at == null) this.#appendPosition(this.at());
+    this.#snap(at);
+    this.#sample = { start, end: performance.now(), frame: this.#frames.at(-1) };
+  }
+
+  // A copy and subsequent handlers can keep input queued until after recording stops.
+  #queuedTap(stamp) {
+    const sample = this.#sample;
+    const deadline = this.started + this.max;
+    const cutoff = Math.min(this.#stoppedAt ?? deadline, deadline);
+    if (!sample || !(stamp >= sample.start && stamp <= cutoff)) return;
+    // While still recording, handle events after the copy normally so they can capture a new target.
+    if (stamp > sample.end && !this.expired()) return;
+    const t = Math.round(stamp - this.started) / 1000;
+    // Scroll and taps are separate tracks. The final viewport may already be recorded.
+    if (t < this.#taps.at(-1)?.t) return;
+    // The closing snapshot may already show a different target.
+    const { frame } = sample;
+    frame.t = Math.min(frame.t, t);
+    return t;
+  }
+
+  #appendPosition(t) {
+    const last = this.#scroll.at(-1);
+    const x = Math.round(scrollX);
+    const y = Math.round(scrollY);
+    if (x === last.x && y === last.y) return false;
+    this.#scroll.push({ t, x, y });
+    return true;
+  }
+
+  #cancelScroll() {
+    clearTimeout(this.#pendingScroll);
+    this.#pendingScroll = null;
   }
 
   #noteScroll = () => {
     if (this.expired()) return;
     const t = this.at();
-    const last = this.#scroll.at(-1).t;
-    if (t - last < SCROLL_STEP) return;
-    this.#scroll.push({ t, x: Math.round(scrollX), y: Math.round(scrollY) });
+    // Positions captured at tap time do not postpone the next scroll sample.
+    const ms = Math.round(t * 1000);
+    if (ms < this.#nextScrollMs) {
+      // The last event of a gesture may arrive between samples. Read the viewport when the interval ends.
+      this.#pendingScroll ??= setTimeout(() => {
+        this.#pendingScroll = null;
+        this.#noteScroll();
+      }, this.#nextScrollMs - ms);
+      return;
+    }
+    this.#cancelScroll();
+    if (this.#appendPosition(t)) this.#nextScrollMs = ms + SCROLL_STEP;
   };
 
   #noteTap = event => {
-    if (this.expired() || event.composedPath().includes(host)) return;
-    this.#taps.push({ t: this.at(), x: Math.round(event.clientX), y: Math.round(event.clientY) });
+    if (this.channel !== c.channel() || event.composedPath().includes(host)) return;
+    const queued = this.#queuedTap(event.timeStamp);
+    if (queued == null && this.expired()) return;
+    const t = queued ?? this.at();
+    // A scroll event may still be queued or skipped by the sampler when the user taps.
+    if (!this.ending && queued == null) {
+      this.#cancelScroll();
+      this.#appendPosition(t);
+    }
+    this.#taps.push({ t, x: Math.round(event.clientX), y: Math.round(event.clientY) });
+    if (queued == null && this.#pendingSnap !== null) {
+      // The target may disappear before the scheduled copy, even after an earlier tap.
+      clearTimeout(this.#pendingSnap);
+      this.#pendingSnap = null;
+      if (this.#nearVoiceDeadline()) this.#voice.drain();
+      this.#samplePage(t);
+    }
+    const target = queued == null ? this.#frames.at(-1) : this.#sample.frame;
+    target.tapped = true;
   };
 
   // The timeline, each frame, and the voice.

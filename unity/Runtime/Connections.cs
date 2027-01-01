@@ -228,6 +228,7 @@ namespace TryWink
 
         private void Update()
         {
+            draft.ObserveOrientation(displayPortrait());
             PollPictures();
             if (pendingRemovals.Count > 0 && Time.realtimeSinceStartupAsDouble >= retryRemovalAt) RetryRemovals();
             if (activityPending) SyncActivity();
@@ -439,7 +440,7 @@ namespace TryWink
         {
             bool beforeCode = sheet == Sheet.Replace;
             string message = beforeCode
-                ? "Linking another channel removes the previous channel’s tasks, unsent messages, drafts and attachments from this app. Cancel to keep them."
+                ? "Linking another project removes the previous project’s tasks, unsent messages, drafts and attachments from this app. Cancel to keep them."
                 : comparison.text;
             float w = Mathf.Min(440, area.width - 24);
             float width = w - 40;
@@ -503,7 +504,7 @@ namespace TryWink
             CardLabel(new Rect(20, y, width - 40, 26), "Account", groupHeader);
             if (deviceAlias.Length > 0) CardLabel(new Rect(112, y, width - 132, 26), deviceAlias, sectionTime, Grouped);
             Box(new Rect(0, y + 32, width, 171), Color.white, 26);
-            CardLabel(new Rect(20, y + 32, 102, 74), "Channel", rowTitle);
+            CardLabel(new Rect(20, y + 32, 102, 74), "Project", rowTitle);
             CardLabel(new Rect(118, y + 32, width - 184, 74), info.ChannelPrefix, sectionTime);
             Box(new Rect(20, y + 105, width - 40, 1), Divider);
             CardLabel(new Rect(20, y + 106, width - 74, 72), "Device ID", rowTitle);
@@ -702,7 +703,7 @@ namespace TryWink
                         Quota(105, "Text only", info.Messages);
                         var reset = info.Messages.End.ToLocalTime();
                         CardLabel(new Rect(20, 158, column - 40, 26), "Resets " + reset.ToString("ddd") + " " + reset.ToString("t"), groupHint);
-                        CardLabel(new Rect(20, 201, column - 40, 30), "Shared across all channels and devices.", groupHint);
+                        CardLabel(new Rect(20, 201, column - 40, 30), "Shared across all projects and devices.", groupHint);
                         if (split) GUI.EndGroup();
                     }
                     void Quota(float top, string name, ConnectionInfo.Balance balance)
@@ -775,7 +776,7 @@ namespace TryWink
             }
             else if (sheet == Sheet.Pair)
             {
-                CardLabel(new Rect(0, 4, inner, 86), "On your computer, open Wink, choose the channel and click “Add device”.", field);
+                CardLabel(new Rect(0, 4, inner, 86), "On your computer, open Wink, choose the project and click “Add device”.", field);
                 if (CanPair)
                 {
                     Box(new Rect(0, 94, inner, 54), Pink, 10);

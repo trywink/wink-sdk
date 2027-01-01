@@ -111,6 +111,9 @@ function fit({ crop, stage }, { x, y, width, height }, { margin, signal }) {
 function painter({ iframe, ink }, { data, pages, paths, view, size, isStrict }) {
   const { frames, duration, scroll = [] } = data;
   const clamp = value => (Number.isFinite(value) ? Math.min(MAX_SCROLL, Math.max(0, value)) : 0);
+  // Stopping can append a later viewport at the same timestamp as the final tap.
+  const tappedEnd = duration > 0 && data.taps?.at(-1)?.t === duration;
+  const tapView = tappedEnd && scroll.at(-2)?.t === duration && scroll.at(-1)?.t === duration ? scroll.at(-2) : null;
   let current = -1;
   return time => {
     const position = Math.min(duration, Math.max(0, time));
@@ -121,7 +124,7 @@ function painter({ iframe, ink }, { data, pages, paths, view, size, isStrict }) 
       if (isStrict) iframe.style.visibility = "hidden";
       iframe.srcdoc = trusted(pages[index]);
     }
-    const offset = scroll.findLast(moment => moment.t <= position) || scroll[0];
+    const offset = position === duration && tapView ? tapView : scroll.findLast(moment => moment.t <= position) || scroll[0];
     const x = clamp(offset?.x ?? view?.scrollX);
     const y = clamp(offset?.y ?? view?.scrollY);
     iframe.style.height = Math.max(size.height + y, clamp(frames[index].height)) + "px";

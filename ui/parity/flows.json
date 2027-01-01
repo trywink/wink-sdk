@@ -186,8 +186,8 @@
   },
   {
     "id": "flow.viewport-change",
-    "action": "Draw on a target. Resize or rotate the view, change scale, crop the target and send the capture to the test host.",
-    "expect": "The stroke stays on the target both on screen and in the received pixels. The mark and tools are absent from the capture."
+    "action": "Draw on a target. Resize without rotating, change scale, crop and send. On devices that rotate, draw again and turn between portrait and landscape. Compare with Erase, then draw again.",
+    "expect": "Resizing and scale changes preserve the stroke on screen and in the received crop. A quarter turn clears active ink like Erase on screen and in a new capture. Saved drawings survive and drawing still works. Captures exclude the mark and tools."
   },
   {
     "id": "flow.lifecycle",

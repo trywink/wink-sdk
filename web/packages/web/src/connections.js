@@ -1,4 +1,5 @@
 // Connections: the sheet with the state of each part between this page and the agent.
+import { CLIENT } from "../transport/relay.mjs";
 import { resetAliases, takeAliases } from "./aliases.js";
 import { c } from "./config.js";
 import { setUpRows, showChecked, showStatus } from "./connection-status.js";
@@ -152,7 +153,8 @@ const pencil = svg(
   '<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="m4 20 1.1-4.4L16.6 4.1a1.6 1.6 0 0 1 2.3 0l1 1a1.6 1.6 0 0 1 0 2.3L8.4 18.9Z"/><path d="m14.4 6.3 3.3 3.3"/></g>',
 );
-const sheetMarkup = () => `<header><strong></strong><button class="x dismiss">${icon("close", 20)}</button></header>
+const sheetMarkup =
+  () => `<header><div class="sheetTitle"><strong></strong><small class="sdkVersion"></small></div><button class="x dismiss">${icon("close", 20)}</button></header>
     <div class="usageBlock" hidden><div class="usageHeading"><h3 class="usageTitle"></h3></div>
     <section class="group usage"></section><small class="usageNote"></small></div>
     <h3><span></span><time></time></h3><section class="network"><button class="pairAction" aria-haspopup="dialog"></button></section>
@@ -182,6 +184,7 @@ function nameParts() {
   field(".dismiss").setAttribute("aria-label", L("Close"));
   field("time").title = L("Last connection");
   field("strong").textContent = L("Wink · Connections");
+  field(".sdkVersion").textContent = `SDK ${CLIENT.split("/").pop()}`;
   field("h3 span").textContent = L("Connection");
   field(".accountTitle").textContent = L("Account");
   field(".testTitle").textContent = L("Test");

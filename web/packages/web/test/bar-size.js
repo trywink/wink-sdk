@@ -341,6 +341,13 @@
             b = $(".bar").getBoundingClientRect();
           return $(".bar").getClientRects().length > 0 && p.left < b.right && p.right > b.left && p.top < b.bottom && p.bottom > b.top;
         };
+      const checkWide = () => {
+        if (id === "queue") {
+          check($(panel) && !$(".bar").getClientRects().length && !$(".mark").getClientRects().length, "Inbox replaces the dock");
+        } else {
+          check($(panel) && $(".dock.panel") && $(".bar").getClientRects().length > 0 && !covered(), "Chat sits beside the bar");
+        }
+      };
       await size(1280, 720);
       if (!$(".dock.open")) {
         opt("mark").click();
@@ -348,17 +355,14 @@
       }
       opt(id).click();
       await wait(300);
-      check($(panel) && $(".dock").classList.contains("panel") && !covered(), id + ": in a tall window it is beside the bar");
+      checkWide();
       await size(480, 270);
       check(
         $(panel) && $(".dock").classList.contains("away") && !covered(),
         id + ": in a low one it does not cover the bar's buttons: they are away",
       );
       await size(1280, 720);
-      check(
-        $(panel) && $(".dock").classList.contains("panel") && $(".bar").getClientRects().length > 0 && !covered(),
-        id + ": and beside it again",
-      );
+      checkWide();
       opt(id === "queue" ? "close-queue" : "close-card").click();
       await wait(300);
     }

@@ -2,7 +2,7 @@
 
 This experimental plugin adds a Slate overlay to one desktop game viewport. The open card and live strokes
 belong to that viewport. Losing the viewport or unloading the plugin drops them. With a compatible paired
-client, saved capture drafts survive a restart and stay private to the channel. The exclamation mark indicates that the
+client, saved capture drafts survive a restart and stay private to the project. The exclamation mark indicates that the
 client is not paired. The optional macOS client can encode movies of the game viewport. Sound is off by default for each recording. Wink does not
 request microphone, webcam or desktop permissions. Only use the lab library with a synthetic
 voice source for the isolated tests below.
@@ -123,9 +123,9 @@ Build the app after placing the library. Keep the module and its resources out o
 The separate `loopback-test` library accepts only the configured loopback origin. The normal client
 rejects loopback. A malformed port disables the client. Never distribute a test library or its configuration.
 Use Inbox to enter the six digits from the test computer. Confirm only when the comparison numbers match.
-After revocation, the panel warns that changing channels will lose drafts and unsent work. Back leaves the
+After revocation, the panel warns that changing projects will lose drafts and unsent work. Back leaves the
 local draft intact. Selecting Continue reveals the code field. The client can require separate approval
-to replace a pending queue and a separate number check. A channel reset clears drafts and attachments.
+to replace a pending queue and a separate number check. A project reset clears drafts and attachments.
 Sending saves text and an optional PNG up to 5 MB to the client queue. The internal media fixture may instead
 supply one encoded M4A or MP4, subject to client validation. A local queue acknowledgement clears
 the composer. It does not confirm delivery. Inbox shows up to 20 recent tasks with their latest replies. Filter by delivery status, open a row to read
@@ -145,7 +145,7 @@ and multiple selections. For a multiple-choice prompt, toggle options and confir
 in the order displayed. The previous and next buttons move between conversations. Left and Right do
 the same in an empty follow-up field. Use the copy button beside a response to copy its text.
 On a settled follow-up, select the circle to mark it resolved. In a conversation this opens the next
-follow-up or returns to the queue. Ticks stay local to this game and channel. New messages reopen the task.
+follow-up or returns to the queue. Ticks stay local to this game and project. New messages reopen the task.
 An editable pending task has a separate save control. Command+Enter or Control+Enter sends a valid draft.
 Open a pending task and confirm Cancel to request cancellation. A previously delivered instruction may
 have already run. Retry is explicit and creates a new task if the client approves. Acknowledgement

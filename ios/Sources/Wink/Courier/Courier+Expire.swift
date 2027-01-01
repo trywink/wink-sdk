@@ -31,12 +31,22 @@ extension Courier {
     private func expireUnanswered(at now: Date) {
         let known = [CourierRecord.Section.received, .done, .failed].reduce(into: Set<String>()) { $0.formUnion(record.ids(in: $1)) }
         for id in record.ids(in: .outbox) where !known.contains(id) && !record.contains(id, in: .ended) && !handing.contains(id) {
-            if let instruction = record.instruction(id), let parent = instruction.thread ?? instruction.refersTo,
+            let instruction: Instruction?
+            if record.hasManifest(id) {
+                instruction = record.instruction(id)
+            } else {
+                // A rewrite interrupted after handover can leave only the saved retry.
+                guard !record.isWithdrawn(id), let saved = record.document(of: id, in: .handed)?.instruction,
+                    saved.id == id, saved.retryOf != nil
+                else { continue }
+                instruction = saved
+            }
+            if let instruction, let parent = instruction.thread ?? instruction.refersTo,
                 WinkProtocol.isValidID(parent), awaitsResend(parent)
             {
                 continue
             }
-            guard !record.contains(id, in: .sent), record.hasManifest(id), let time = WinkProtocol.time(of: id),
+            guard !record.contains(id, in: .sent), let time = WinkProtocol.time(of: id),
                 time.addingTimeInterval(Self.maximumIDAge) < now, expireTask(id)
             else { continue }
             forgetDelivery(of: id)
@@ -47,7 +57,29 @@ extension Courier {
     private func expireSent(at now: Date) {
         for id in record.ids(in: .expiry) {
             guard let expiry = record.date(of: id, in: .expiry), expiry <= now else { continue }
+            // A received handover may still need its accepted bytes to reserve
+            // a local correction. Until .sent is durable, .handed holds the original.
+            if record.wasReceived(id), record.contains(id, in: .handed),
+                record.contains(id, in: .outbox),
+                !record.isWithdrawn(id), !record.contains(id, inAnyOf: .ended, .expired, .failed, .done, .renamed)
+            {
+                record.remove(id, from: .expiry)
+                continue
+            }
             let isOnTheComputer = record.contains(id, inAnyOf: .received, .done, .failed)
+            // A late receipt can undo a local expiry. Save the accepted bytes
+            // outside .sent so manual retry still sees a locally failed item.
+            if !isOnTheComputer, record.contains(id, in: .outbox), !record.isWithdrawn(id),
+                !record.contains(id, inAnyOf: .ended, .renamed), !record.contains(id, in: Self.acceptedEdit),
+                record.contains(id, in: .sent)
+            {
+                guard let sent = record.data(of: id, in: .sent) else { continue }
+                if record.manifestData(of: id) != sent,
+                    !record.write(sent, of: id, in: Self.acceptedEdit)
+                {
+                    continue
+                }
+            }
             guard isOnTheComputer || expireTask(id) else { continue }
             forgetDelivery(of: id)
             if isOnTheComputer { changed() }

@@ -32,7 +32,7 @@ export async function start(config) {
     } catch {
       // The local queue may still contain rows already delivered. Don't reconnect it until a reload can repair it.
       unrecovered.add(ch);
-      tell("A saved delivery could not be restored. Check browser storage and reload to reconnect that channel.");
+      tell("A saved delivery could not be restored. Check browser storage and reload to reconnect that project.");
     }
   }
   await restoreSent();

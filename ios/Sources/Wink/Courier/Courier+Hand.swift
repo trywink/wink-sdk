@@ -32,13 +32,17 @@ extension Courier {
         }
 
         let queuedReply = !handover.isEdit && isQueuedReply(handover.instruction)
-        let outcome = await submit(&handover, to: transport)
+        guard let outcome = await submit(&handover, to: transport) else { return nil }
         if queuedReply {
             // One send per second. A different device may have taken the account's turn.
             nextQueuedReply = retryNow().addingTimeInterval(1)
         }
-        // Answered, so the next send of this one may be another instruction.
-        if !outcome.mustGoAgainAsItWent { record.add(id, to: .handed) }
+        // Keep the accepted original recoverable across wasCounted until sent is durable.
+        switch outcome {
+        case .accepted: break
+        default:
+            if !outcome.mustGoAgainAsItWent { record.add(id, to: .handed) }
+        }
         // The withdrawal goes after it.
         if record.isWithdrawn(id) { return nil }
         if case .refused(let refusal) = outcome, refusal.code == Refusal.Code.retryingAlone {
@@ -49,24 +53,55 @@ extension Courier {
 
         guard await write(outcome, of: handover, by: transport) else { return outcome }
         if record.contains(id, inAnyOf: .received, .failed) {
-            settle(id)
-            await transport.forgetFinalAnswer(to: id)
+            if settle(id) { await transport.forgetFinalAnswer(to: id) }
         }
         record.removeUnnamedFiles(of: id)
         return outcome
     }
 
     /// Lets go of what is kept of one that no edit can follow any more, because the computer has it or it is over.
-    func settle(_ id: String) {
+    @discardableResult
+    func settle(_ id: String) -> Bool {
+        // If both reservation writes failed, keep the existing handed marker
+        // until a later round can reserve the difference against sent.
+        if record.wasReceived(id), record.contains(id, in: .handed),
+            record.contains(id, in: .outbox),
+            !record.isWithdrawn(id), !record.contains(id, in: Self.acceptedEdit),
+            !record.contains(id, inAnyOf: .ended, .expired, .failed, .done, .renamed)
+        {
+            // The receipt can be the first answer after a lost response.
+            // Persist the original before releasing the only copy of its bytes.
+            if !record.contains(id, in: .sent) {
+                guard let original = record.document(of: id, in: .handed),
+                    original.instruction.id == id,
+                    record.write(original.bytes, of: id, in: .sent)
+                else { return false }
+            }
+            guard let current = record.manifestData(of: id),
+                let sent = record.data(of: id, in: .sent)
+            else { return false }
+            if current != sent, !record.contains(id, in: Self.pendingTaken),
+                !record.add(id, to: Self.pendingTaken)
+            {
+                return false
+            }
+        }
         transport?.release(id)
-        record.remove(id, from: .travelled, .handed, .expiry, .notBefore, .cap, .waiting)
+        // After an interrupted rewrite a late receipt can leave the handover
+        // as the only surviving link from this retry to its original.
+        let keepLink = record.wasReceived(id) && !record.hasManifest(id)
+            && !record.isWithdrawn(id) && record.document(of: id, in: .sent) == nil
+            && record.document(of: id, in: .handed)?.instruction.retryOf != nil
+        if !keepLink { record.remove(id, from: .handed) }
+        record.remove(id, from: .travelled, .expiry, .notBefore, .cap, .waiting)
+        return true
     }
 }
 
 // MARK: - Handing it over
 
 extension Courier {
-    private func submit(_ handover: inout Handover, to transport: any WinkTransport) async -> Outcome {
+    private func submit(_ handover: inout Handover, to transport: any WinkTransport) async -> Outcome? {
         if let previous = handover.previous {
             record.add(handover.id, to: .handed)
             return await submitEdit(of: handover, from: previous, to: transport)
@@ -76,7 +111,7 @@ extension Courier {
         if let handed = record.data(of: handover.id, in: .handed), !handed.isEmpty {
             handover.going = handed
         } else {
-            record.write(handover.going, of: handover.id, in: .handed)
+            guard record.write(handover.going, of: handover.id, in: .handed) else { return nil }
         }
         let instruction = CourierRecord.Document(handover.going)?.instruction ?? handover.instruction
         return await submit(instruction, files: record.files(of: instruction), isEdit: false, to: transport)
@@ -178,20 +213,137 @@ extension Courier {
             record.remove(id, from: .travelled)
         }
         // The transport keeps the sealed bytes until this is written, and repeats them if it is not.
-        if record.write(handover.going, of: id, in: .sent) { transport.release(id) }
+        guard record.write(handover.going, of: id, in: .sent) else {
+            // A first send can also be rewritten while awaiting acceptance.
+            if record.write(handover.going, of: id, in: Self.acceptedEdit) {
+                transport.release(id)
+            }
+            return
+        }
+        record.add(id, to: .handed)
+        // A receipt can settle the original before the next edit gets a turn.
+        // Compare against the accepted bytes so its files are never sent again.
+        if record.manifestData(of: id) != handover.going {
+            if !record.contains(id, in: Self.pendingTaken), !record.add(id, to: Self.pendingTaken) {
+                // Keep the accepted baseline until retryTakenCorrections can reserve the correction.
+                guard record.write(handover.going, of: id, in: Self.acceptedEdit) else { return }
+            }
+        } else {
+            record.remove(id, from: Self.pendingTaken)
+        }
+        transport.release(id)
+    }
+
+    static let acceptedEdit = CourierRecord.Section(name: ".accepted-edit")
+    private static let pendingTaken = CourierRecord.Section(name: ".pending-taken")
+
+    // A receipt may settle a previously accepted instruction before the next pass.
+    func reserveCorrectionIfNeeded(_ id: String, document: Data) -> Bool {
+        guard let sent = record.data(of: id, in: .sent), sent != document else { return true }
+        return record.contains(id, in: Self.pendingTaken)
+            || record.add(id, to: Self.pendingTaken)
+    }
+
+    // A receipt settles the original, but a failed correction still needs a local retry.
+    func retryTakenCorrections(_ transport: any WinkTransport) async {
+        for id in record.ids(in: .handed) where !handing.contains(id) && record.wasReceived(id) {
+            guard settle(id) else { continue }
+            await transport.forgetFinalAnswer(to: id)
+        }
+        // Restore the accepted bytes before either a regular edit or a receipt can use stale sent data.
+        for id in record.ids(in: Self.acceptedEdit) where !handing.contains(id) {
+            // Only a receipt can undo local expiry. Do not send while waiting.
+            if record.contains(id, in: .expired), record.contains(id, in: .outbox),
+                !record.isWithdrawn(id), !record.contains(id, inAnyOf: .ended, .done, .renamed)
+            {
+                continue
+            }
+            // A deferred expiry still needs the backup on its next attempt.
+            if !record.wasReceived(id), record.contains(id, in: .outbox),
+                !record.isWithdrawn(id), !record.contains(id, inAnyOf: .ended, .done, .failed, .renamed),
+                let expiry = record.date(of: id, in: .expiry),
+                expiry <= retryNow().addingTimeInterval(clockOffset)
+            {
+                continue
+            }
+            guard record.contains(id, in: .outbox), !record.isWithdrawn(id),
+                !record.contains(id, inAnyOf: .ended, .expired, .failed, .done, .renamed)
+            else {
+                record.remove(id, from: Self.acceptedEdit)
+                continue
+            }
+            guard let accepted = record.document(of: id, in: Self.acceptedEdit),
+                accepted.instruction.id == id, record.write(accepted.bytes, of: id, in: .sent)
+            else { continue }
+            if record.manifestData(of: id) != accepted.bytes {
+                guard record.contains(id, in: Self.pendingTaken) || record.add(id, to: Self.pendingTaken) else { continue }
+            } else {
+                record.remove(id, from: Self.pendingTaken)
+            }
+            record.remove(id, from: Self.acceptedEdit)
+        }
+        for id in record.ids(in: Self.pendingTaken) where !handing.contains(id) {
+            if record.isWithdrawn(id) || record.contains(id, inAnyOf: .ended, .expired, .failed, .done, .renamed)
+                || !record.contains(id, in: .outbox)
+            {
+                record.remove(id, from: Self.pendingTaken)
+                continue
+            }
+            guard !record.contains(id, in: Self.acceptedEdit), record.wasReceived(id), let current = record.document(of: id),
+                let previous = record.document(of: id, in: .sent)
+            else { continue }
+            // A rewrite can supersede the failed edit before the receipt arrives.
+            guard current.bytes != previous.bytes else {
+                record.remove(id, from: Self.pendingTaken)
+                continue
+            }
+            if saveCorrection(Handover(id: id, current: current, previous: previous, going: current.bytes)) {
+                record.remove(id, from: Self.pendingTaken)
+                record.removeUnnamedFiles(of: id)
+            }
+        }
     }
 
     /// The computer took it before the change arrived: the change goes as a correction, with the capture or the recording if that is new.
     ///
     /// The correction is written before noting that this went. Cut short between the two, it goes twice and never none.
     private func writeTaken(_ handover: Handover) -> Bool {
+        // An edit may have been rewritten while the transport was answering.
+        // Once taken, only the correction can carry the latest outbox version.
+        let saved: Bool
+        if let previous = handover.previous {
+            if let latest = record.document(of: handover.id) {
+                saved =
+                    latest.bytes == previous.bytes
+                    || saveCorrection(
+                        Handover(id: handover.id, current: latest, previous: previous, going: latest.bytes)
+                    )
+            } else {
+                saved = false
+            }
+        } else {
+            saved = saveCorrection(handover)
+        }
+        if saved {
+            record.remove(handover.id, from: Self.pendingTaken)
+        } else {
+            record.add(handover.id, to: Self.pendingTaken)
+        }
+        return saved
+    }
+
+    private func saveCorrection(_ handover: Handover) -> Bool {
         if let previous = handover.previous {
             let current = handover.instruction
-            let names = (current.attachments ?? []).map(\.name)
-            let hasNewFiles = names != (previous.instruction.attachments ?? []).map(\.name)
+            // A replacement retains voice notes in the outbox. The recipient already has those files.
+            let sentNames = Set((previous.instruction.attachments ?? []).map(\.name))
+            let added = (current.attachments ?? []).filter { !sentNames.contains($0.name) }
+            let files = record.files(of: current).filter { !sentNames.contains($0.lastPathComponent) }
+            guard files.count == added.count else { return false }
+            let hasNewFiles = !files.isEmpty
             let correction = send(
                 text: current.text,
-                attachments: hasNewFiles ? record.files(of: current) : [],
+                attachments: files,
                 kind: .correction,
                 refersTo: handover.id,
                 view: hasNewFiles ? current.view : nil,

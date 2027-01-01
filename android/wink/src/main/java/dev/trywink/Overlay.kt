@@ -29,6 +29,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import java.lang.ref.WeakReference
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -51,6 +52,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
     private val ui = NativeStyle(activity)
     private fun dp(value: Int) = ui.dp(value)
     private val capture = AppCapture(content, this)
+    private var hostFocus: WeakReference<View>? = null
     private var mode = Mode.MARK
     private var inboxFilter = InboxFilter.ALL
     private var reading: Pair<Delivery, InboxEntry>? = null
@@ -192,6 +194,11 @@ internal class Overlay(private val activity: Activity, private val content: Fram
         recorder?.cancel()
         recorder = null
         if (isDraftTool(next) && !canEditDraft()) return show(Mode.INBOX)
+        // Remember the host only when opening Wink, not when switching between panels.
+        if (mode == Mode.MARK && next != Mode.MARK) {
+            hostFocus = if (hasFocus()) null else content.findFocus()?.let { WeakReference(it) }
+        }
+        val restore = if (next == Mode.MARK && hasFocus()) hostFocus?.get() else null
         pairing?.close()
         pairing = null
         editor?.let {
@@ -254,7 +261,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
             delivery?.connectionInfo?.liveRemaining()?.let { postDelayed(expireConnection, it) }
         }
         updateBack()
-        if (next != Mode.MARK) requestFocus() else clearFocus()
+        if (next != Mode.MARK) requestFocus()
         when (next) {
             Mode.MARK -> mark()
             Mode.BAR, Mode.DRAW -> tools()
@@ -272,6 +279,14 @@ internal class Overlay(private val activity: Activity, private val content: Fram
             else -> panel()
         }
         invalidate()
+        // Focus callbacks can synchronously ask Wink to redraw. Finish mounting first.
+        if (next == Mode.MARK) {
+            hostFocus = null
+            clearFocus()
+            if (restore != null && activity.currentFocus == null && restore.isAttachedToWindow &&
+                restore.rootView === rootView && restore.hasWindowFocus() && restore.isShown &&
+                restore.isEnabled && restore.isFocusable) restore.requestFocus()
+        }
     }
 
     // Only explicit navigation reads the queue. Repainting after a reply must never poll.
@@ -354,7 +369,29 @@ internal class Overlay(private val activity: Activity, private val content: Fram
         resizeEditor(h)
     }
 
+    private var displayAxis: Int? = null
+
+    // A host handling orientation itself keeps this view alive. Window and IME resizes
+    // alone must not erase the active strokes or touch any saved attachment.
+    private fun updateDisplayAxis() {
+        val axis = display?.rotation?.and(1) ?: return
+        val previous = displayAxis
+        displayAxis = axis
+        if (previous == null || axis == previous || closed) return
+        paths.clear()
+        pending = null
+        invalidate()
+        if (mode == Mode.DRAW || mode == Mode.BAR) {
+            val current = dock
+            post {
+                if (!closed && isAttachedToWindow && dock === current &&
+                    (mode == Mode.DRAW || mode == Mode.BAR)) show(mode)
+            }
+        }
+    }
+
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        updateDisplayAxis()
         super.onLayout(changed, left, top, right, bottom)
         dock?.let { view ->
             val w = view.measuredWidth
@@ -567,7 +604,9 @@ internal class Overlay(private val activity: Activity, private val content: Fram
     private fun tools() {
         val mini = mode == Mode.DRAW
         val room = height - paddingTop - paddingBottom
-        val horizontal = if (mini) room < dp(260) else room < 4 * dp(8) + 6 * dp(44) + 2 * dp(4) + 4 * dp(2) + dp(56)
+        val drawingGroup = 3 * dp(44) + 2 * dp(4) + 2 * dp(6)
+        val drawingFrame = 3 * dp(8) + dp(56)
+        val horizontal = if (mini) room < drawingGroup + drawingFrame + 2 * dp(8) else room < 4 * dp(8) + 6 * dp(44) + 2 * dp(4) + 4 * dp(2) + dp(56)
         val tight = !horizontal && room < dp(436)
         val reverse = if (horizontal) onLeft else markCenterY(height * anchor) <= height / 2f
         val compact = !mini && horizontal && width - paddingLeft - paddingRight < dp(452)
@@ -592,7 +631,7 @@ internal class Overlay(private val activity: Activity, private val content: Fram
         fun slot(child: View, size: Int = buttonSize, gap: Int = 8, cross: Int = dp(56)) {
             val lp = LinearLayout.LayoutParams(if (horizontal) size else cross, if (horizontal) cross else size)
             if (bar.childCount > 0) {
-                val padding = dp(if (compact || tight) 2 else gap)
+                val padding = dp(if (!mini && (compact || tight)) 2 else gap)
                 if (horizontal) {
                     if (reverse) lp.marginEnd = padding else lp.marginStart = padding
                 } else {
@@ -639,8 +678,40 @@ internal class Overlay(private val activity: Activity, private val content: Fram
         }
         if (mini) {
             miniErase = erase
-            group(draw, erase)
-            slot(write, cross = dp(48))
+            if (horizontal || tight) {
+                val available = width - paddingLeft - paddingRight - dp(32) - drawingFrame
+                val extent = if (horizontal) available.coerceIn(dp(72), dp(160)) else drawingGroup
+                val inset = dp(if (horizontal) 4 else 6)
+                val gap = dp(4)
+                val face = (extent - 2 * inset - 2 * gap) / 3
+                val actions = LinearLayout(context).apply {
+                    orientation = axis
+                    gravity = Gravity.CENTER
+                    background = ui.shape(ui.surface, 28)
+                }
+                draw.setColorFilter(ui.bg)
+                listOf(draw, erase, write).forEachIndexed { index, action ->
+                    val cross = dp(48)
+                    val w = if (horizontal) face else cross
+                    val h = if (horizontal) cross else face
+                    val dx = (w - face) / 2
+                    val dy = (h - face) / 2
+                    fun circle(color: Int) = android.graphics.drawable.InsetDrawable(
+                        ui.shape(color, 24), dx, dy, w - face - dx, h - face - dy)
+                    if (action === draw) action.background = circle(ui.ink)
+                    action.foreground = android.graphics.drawable.RippleDrawable(
+                        android.content.res.ColorStateList.valueOf(0x33777777), null, circle(Color.WHITE))
+                    actions.addView(action, LinearLayout.LayoutParams(w, h).apply {
+                        if (index > 0) {
+                            if (horizontal) marginStart = gap else topMargin = gap
+                        }
+                    })
+                }
+                slot(actions, extent)
+            } else {
+                group(draw, erase)
+                slot(write, cross = dp(48))
+            }
             val icon = if (onLeft && ui.dark) R.drawable.wink_mark_dark_left else if (onLeft) R.drawable.wink_mark_left
                 else if (ui.dark) R.drawable.wink_mark_dark else R.drawable.wink_mark
             slot(ui.action("Wink", icon, null) { show(Mode.BAR) }, dp(56))

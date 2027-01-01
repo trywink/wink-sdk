@@ -17,6 +17,7 @@ struct WinkConnectionSheet: View {
         NavigationStack {
             TimelineView(.periodic(from: .now, by: 1)) { timeline in form(at: timeline.date) }
                 .navigationTitle(L("Wink · Connections"))
+                .navigationSubtitle(Text(verbatim: "SDK \(RelayDevice.client.split(separator: "/").last ?? "")"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {

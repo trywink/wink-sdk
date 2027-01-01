@@ -14,11 +14,28 @@ const isPartSize = size => Number.isSafeInteger(size) && size >= SMALLEST_PART &
 // A minute, and what the bytes take at 320 kbit/s. The address of a file sent whole lives five minutes.
 const partDeadline = bytes => Math.min(270_000, 60_000 + Math.ceil(bytes / 40));
 
+export async function readAttachment(blob) {
+  let timer;
+  try {
+    return await Promise.race([
+      blob.arrayBuffer(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject({ status: 400, code: "invalid_media" }), 10_000);
+      }),
+    ]);
+  } catch (error) {
+    if (error?.name === "NotReadableError") throw { status: 400, code: "invalid_media" };
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // `job`: what is kept of this upload, which `save` writes after each step.
 export async function upload(ctx, blob, media, job, save) {
   if ((job.ciphertext?.length ?? sealedSize(blob.size)) > ctx.maxFileBytes) throw tooLarge();
   if (!job.ciphertext) {
-    Object.assign(job, await sealFile(new Uint8Array(await blob.arrayBuffer())), { etags: [] });
+    Object.assign(job, await sealFile(new Uint8Array(await readAttachment(blob))), { etags: [] });
     await save();
   }
   const isResumed = Boolean(job.id);

@@ -114,7 +114,7 @@ Extract the [`wink-unreal-vX.Y.Z.zip`](https://github.com/trywink/wink-sdk/relea
 
 <img src="docs/assets/step-3.svg" alt="3." align="absmiddle"> &nbsp;**Pair your device**
 
-- **On your Mac**, open your project’s channel in Wink and choose **Add device**.
+- **On your Mac**, open your project in Wink and choose **Add device**.
 - **On your device**, open Wink in your development build, choose **Wink Cloud** and enter the six-digit code.
 - **On both screens**, compare the eight-digit numbers. Confirm only if they match.
 

@@ -144,7 +144,10 @@ extension Courier {
                 return false
             }
         }
-        guard let document = try? WinkProtocol.encoder().encode(instruction), record.writeManifest(document, of: id) else {
+        guard let document = try? WinkProtocol.encoder().encode(instruction),
+            reserveCorrectionIfNeeded(id, document: document),
+            record.writeManifest(document, of: id)
+        else {
             if !record.hasManifest(id) { record.writeManifest(previous.bytes, of: id) }
             return false
         }

@@ -28,7 +28,7 @@ struct UsageSection: View {
             }
             .textCase(nil)
         } footer: {
-            Text(L("Shared across all channels and devices."))
+            Text(L("Shared across all projects and devices."))
         }
     }
 

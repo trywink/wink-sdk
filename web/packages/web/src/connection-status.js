@@ -82,8 +82,8 @@ function copyButton(row, label, value) {
 }
 
 export function setUpRows() {
-  channelRow = statusLine(L("Channel"), { hasDot: false, group: ".linkRows" });
-  channelButton = copyButton(field(".linkRows .status-row"), L("Copy channel ID"), () => c.channelID(c.channel()));
+  channelRow = statusLine(L("Project"), { hasDot: false, group: ".linkRows" });
+  channelButton = copyButton(field(".linkRows .status-row"), L("Copy project ID"), () => c.channelID(c.channel()));
   deviceButton = copyButton(field(".device"), L("Copy device ID"), () => field(".device code").textContent);
   signedRow = statusLine(L("Last signed signal"), { hasDot: false, group: ".signals" });
   cloudRow = statusLine("Wink Cloud", { row: field(".pairAction") });

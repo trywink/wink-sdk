@@ -17,6 +17,7 @@ struct QueueReader {
     private let outsideIDs: Set<String>
     /// The instructions, the oldest first, each in the conversation where it shows.
     private let instructions: [Instruction]
+    private let pendingOriginals: Set<String>
     /// What each retry repeats, or nil when it cannot be read.
     private let retries: [String: String]?
     /// The tasks that have a conversation.
@@ -31,7 +32,9 @@ struct QueueReader {
         done = Set(record.ids(in: .done))
         failed = Set(record.ids(in: .failed))
 
-        let sentHere = Self.sentHere(from: courier, taken: received.union(done))
+        var pending = Set<String>()
+        let sentHere = Self.sentHere(from: courier, taken: received.union(done), pending: &pending)
+        pendingOriginals = pending
         let outside = Self.sentFromOutside(courier, besides: sentHere)
         outsideIDs = Set(outside.map(\.id))
 
@@ -53,13 +56,29 @@ extension QueueReader {
     private static var known: [String: Instruction] = [:]
 
     /// Returns the instructions of the outbox that are not over for good, but for the tests of the connection.
-    private static func sentHere(from courier: Courier, taken: Set<String>) -> [Instruction] {
+    private static func sentHere(from courier: Courier, taken: Set<String>, pending: inout Set<String>) -> [Instruction] {
         let roundTripIDs = courier.roundTripIDs
         let ids = courier.record.ids(in: .outbox).filter { !roundTripIDs.contains($0) && courier.history[$0] == nil }
         return ids.sorted().compactMap { id in
             // One that the computer does not have can still be edited.
             if taken.contains(id), let instruction = known[id] { return instruction }
-            guard var instruction = Wink.instruction(id) else { return nil }
+            var instruction: Instruction
+            if let current = Wink.instruction(id) {
+                instruction = current
+            } else {
+                // A late receipt can confirm a retry after rewrite removed its manifest.
+                let record = courier.record
+                guard !record.hasManifest(id), !record.isWithdrawn(id),
+                    let saved = record.document(of: id, in: .sent) ?? record.document(of: id, in: .handed),
+                    saved.instruction.id == id, let original = saved.instruction.retryOf
+                else { return nil }
+                // Before acknowledgement, block another retry without offering a manifestless row for editing.
+                guard taken.contains(id) else {
+                    if record.wasHanded(id), !record.contains(id, in: .ended) { pending.insert(original) }
+                    return nil
+                }
+                instruction = saved.instruction
+            }
             // The wire date is precise to a second. Show local replies in their original order, also after a restart.
             if instruction.thread != nil, let date = courier.record.queuedAt(id) {
                 instruction.createdAt = date
@@ -154,7 +173,7 @@ extension QueueReader {
 
     private func wasRetried(_ id: String) -> Bool { retries?[id] != nil }
 
-    private func isRetryBlocked(_ id: String) -> Bool { retries == nil || wasRetried(id) }
+    private func isRetryBlocked(_ id: String) -> Bool { retries == nil || wasRetried(id) || pendingOriginals.contains(id) }
 }
 
 // MARK: - How it ended

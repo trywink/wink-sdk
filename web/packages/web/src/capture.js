@@ -91,9 +91,11 @@ function placeCapture(shot, into) {
     compose(shot, { item: editing, words: text.value });
   } else if (into) {
     const draft = draftOf(into);
-    const words = composing && inThread === into ? text.value : sayDrafts[draft] || "";
+    const sameCard = composing && inThread === into;
+    const words = sameCard ? text.value : sayDrafts[draft] || "";
+    const note = sameCard && noteOf(pending);
     sayDrafts[draft] = "";
-    compose(shot, { thread: into, words, from: shot.annotated ? "chat" : null });
+    compose(note ? withVoice(shot, note) : shot, { thread: into, words, from: shot.annotated ? "chat" : null });
   } else {
     const isCarried = (composing || parked) && !editing && !inThread && cardSession.channel === c.channel();
     const note = isCarried && noteOf(pending);

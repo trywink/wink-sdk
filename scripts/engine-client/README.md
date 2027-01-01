@@ -15,7 +15,7 @@ This produces a dynamic library and the C interfaces in [WinkClient.h](WinkClien
 - Open one client with its own private, stable directory for this project and origin. Keep the library loaded until process exit. Do not unload while callbacks or AVFoundation work can run.
 - Poll the local event queue from one consumer. A negative count is the required buffer size including the terminator. Keep the event and retry with that size. The queue applies backpressure while replaying history.
 - A successful command return acknowledges scheduling only. Preserve drafts until the matching queued event. Track task receipts independently of conversation entries. Key entries by their own identifier and group messages by thread. A response alone does not complete the task.
-- On a channel reset, discard all view state, media previews, aliases, comparison numbers and drafts from the old channel before drawing the new one. Do not infer consent to delete or transfer an unsent instruction.
+- On a project reset, discard all view state, media previews, aliases, comparison numbers and drafts from the old project before drawing the new one. Do not infer consent to delete or transfer an unsent instruction.
 - Display the local timestamp and activity. An idle client reads the cache. Refresh explicitly when requested by the person. A disconnected or suspended account is not a new account.
 - Only a person comparing both numbers can approve a normal pairing. Decline when leaving the confirmation UI. Do not persist the digits, invitations or raw event payloads in logs.
 - Video encoding takes only frames handed over by the development game. The default path is silent. Only an explicit per-movie opt-in starts the authorized microphone. No device camera is used. Cancel when abandoning the recording or losing focus.
@@ -26,13 +26,13 @@ A loopback pass is not approval for distribution. Check the actual signed app wi
 
 Voice notes use [WinkVoice.h](WinkVoice.h). The host must already have microphone permission and a usage description. The client never requests permission by itself. Only the test build includes the in-memory fixture API and it cannot record the microphone. The movie API records only frames supplied by the game. Exclude all Wink controls before handing off a frame.
 
-A pending pairing has its own recovery journal. A plain cold start reads the last known state locally. A pairing interrupted while changing the channel can finish after a restart. Missing ownership information on a nonempty queue prevents opening the profile.
+A pending pairing has its own recovery journal. A plain cold start reads the last known state locally. A pairing interrupted while changing the project can finish after a restart. Missing ownership information on a nonempty queue prevents opening the profile.
 
 ## Local playback
 
 After an explicit click, use `wink_client_preview` with a retained task ID or with draft M4A or MP4 bytes. AVKit reads local byte ranges from memory. It does not need a playback file or a web view. Opening a panel and starting playback produce separate events. The regular client requires an active application and dismisses playback on deactivation. Loopback playback starts muted for unattended checks. Use only synthetic media in that build.
 
-For a retained screenshot, wait for the matching image event and consume it immediately with `wink_client_image`. A negative return value gives the required capacity. A successful read consumes the image. Call `wink_client_preview_close` on dismissal or navigation, including during loading. Discard local textures and pending UI state on channel replacement. Never replay a previous channel's pending attachments after replacing it.
+For a retained screenshot, wait for the matching image event and consume it immediately with `wink_client_image`. A negative return value gives the required capacity. A successful read consumes the image. Call `wink_client_preview_close` on dismissal or navigation, including during loading. Discard local textures and pending UI state on project replacement. Never replay a previous project's pending attachments after replacing it.
 
 A task may carry a zero-based `selected` index when the protocol records a single explicit option. Otherwise it is empty. The `matched` field contains comma-separated indices inferred from the answer text using the same display convention as iOS, including during local replay. These hints can be ambiguous. They are for display only and never establish intent or authorize an action.
 
@@ -49,7 +49,7 @@ gesture, call `wink_client_echo()` once. The bridge rechecks the signed
 presence and sends a text-only control message, excluded from the history
 and waiting count. Confirmation requires the exact reply for this test.
 Use the confirmed event's id as a localizable UTC time. Keep the last
-confirmation when availability returns and discard it on channel change.
+confirmation when availability returns and discard it on project change.
 
 Only a paired session exposes the iOS diagnostic IDs through `identifier`
 events, state `channel` or `device`, in the text field. Keep them in memory
@@ -105,7 +105,7 @@ Use `wink_client_thumbnail` only for visible PNG rows. Request 56 logical
 points at the screen scale, from 56 to 224 physical pixels. Read each
 thumbnail event once with `wink_client_thumbnail_read`. Use the separate
 thumbnail serial starting at 1 on each open, discarding stale pixels.
-Keep the cache in memory and clear it on loss of focus, channel reset and
+Keep the cache in memory and clear it on loss of focus, project reset and
 close. Video and voice rows use icons. Opening full-size previews still
 requires a user gesture.
 

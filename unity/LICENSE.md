@@ -2,7 +2,7 @@
 
 Version 1.0
 
-Copyright (c) 2026 Miguel Ángel Díaz López. All rights reserved.
+Copyright (c) 2027 Miguel Ángel Díaz López. All rights reserved.
 
 This License governs use of the software that it accompanies. By using, copying, modifying or distributing the Software you accept its terms. If you do so on behalf of an organization, you accept them for that organization and confirm that you have authority to do so.
 

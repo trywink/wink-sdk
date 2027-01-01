@@ -69,6 +69,10 @@ extension OverlayModel {
         let mark = snapped(markPosition).x
         let isOnRight = mark > stage.width / 2
         let room = isOnRight ? mark - insets.left : stage.width - insets.right - mark
+        if showsDrawingBar {
+            let available = stage.width - insets.left - insets.right - 2 * BarMetrics.markMargin
+            return min(BarMetrics.buttonSide, max(0, available - flatRest) / flatButtonCount)
+        }
         let roomForButtons = room + BarMetrics.markInset - BarMetrics.margin - flatRest
         return min(BarMetrics.buttonSide, roomForButtons / flatButtonCount)
     }

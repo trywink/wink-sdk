@@ -61,14 +61,38 @@ namespace WinkPlacement
             double ButtonWidth, Width, Height;
         };
 
+        struct DrawingBar
+        {
+            static constexpr double Gap = 4;
+            static constexpr double Margin = 8;
+            static constexpr double Mark = 56;
+            static constexpr double CompactFace = 44;
+            static constexpr double Face = 48;
+            static constexpr double CompactPad = 6;
+            static constexpr double Pad = 4;
+            static constexpr double Fixed = 3 * Margin + Mark + 2 * Gap;
+            static constexpr double CompactLength = Fixed + 2 * CompactPad + 3 * CompactFace;
+            static constexpr double Length = Fixed + 2 * Pad + 3 * Face;
+
+            static double Circle(const Layout& Form)
+            {
+                return std::min(Form.ButtonWidth, Form.Compact && !Form.Flat ? CompactFace : Face);
+            }
+        };
+
         Layout Shape(double Width, double Height, Insets Safe, bool Drawing = false) const
         {
             const double Room = Height - Safe.Top - Safe.Bottom - 16;
             if (Drawing)
             {
-                const bool Flat = Room < 168;
-                return {Flat, false, Flat ? Left : Center(Width, Height, Safe).Y <= Height / 2,
-                        48, Flat ? 168. : 72., Flat ? 72. : 168.};
+                using D = DrawingBar;
+                const bool Flat = Room < D::CompactLength;
+                const bool Compact = Room < 420;
+                const double Available = Width - Safe.Left - Safe.Right - 32;
+                const double Button = Flat ? std::clamp((Available - D::Fixed - 2 * D::Pad) / 3, 24., D::Face) : D::Face;
+                return {Flat, Compact, Flat ? Left : Center(Width, Height, Safe).Y <= Height / 2,
+                        Button, Flat ? D::Fixed + 2 * D::Pad + 3 * Button : 72.,
+                        Flat ? 72. : Compact ? D::CompactLength : D::Length};
             }
             const bool Flat = Room < 352;
             const double Button = Flat ? std::clamp((Width - Safe.Left - Safe.Right - 132) / 6, 24., 48.) : 48;

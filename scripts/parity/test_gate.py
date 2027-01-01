@@ -48,6 +48,10 @@ ENGINE_BRIDGE = {
         "build.sh", "check-abi.sh", "glyph-test.c", "Package.template", "WinkClient.h", "WinkVideo.h", "WinkVoice.h", "Loopback.swift.inc", "exports.txt",
     )),
 }
+UNITY_TRANSPORT = (
+    "web/packages/web/transport/limits.mjs",
+    "web/packages/web/transport/mp4-duration.mjs",
+)
 NATIVE = {
     "android": (
         *("android/wink/src/main/java/dev/trywink/" + name + ".kt" for name in
@@ -71,7 +75,7 @@ NATIVE = {
         "android/package-maven.py",
     ),
     "unity": (
-        "unity/Runtime/AttachmentViewer.cs", "unity/Runtime/WinkWebAssets.cs", "unity/Tests~/WebGL.mjs",
+        *UNITY_TRANSPORT, "unity/Runtime/AttachmentViewer.cs", "unity/Runtime/WinkWebAssets.cs", "unity/Tests~/WebGL.mjs",
         "scripts/engine-client/webgl/WinkUnityClient.jspre.meta",
         *("scripts/engine-client/webgl/" + name + ".mjs" for name in
           ("build", "package", "entry", "client", "events", "preview", "media", "client.test", "test")),
@@ -550,7 +554,7 @@ class GateTests(unittest.TestCase):
             self.git("add", "ios/Sources/Wink/Fonts", folder)
             self.git("add", *sorted(ENGINE_BRIDGE))
             if family == "unity":
-                self.git("add", "scripts/engine-client/webgl")
+                self.git("add", "scripts/engine-client/webgl", *UNITY_TRANSPORT)
 
     def test_native_scan_includes_swift_bridge_and_new_family(self):
         self.native_fixture("unity")
@@ -562,6 +566,7 @@ class GateTests(unittest.TestCase):
         self.base = self.commit()
         self.assertEqual(self.gate("native", "--base", self.base).returncode, 0)
         for path, contents in (("fixture/View.kt", b"import android.webkit.WebView"),
+                               *((path, b"new WebView()") for path in UNITY_TRANSPORT),
                                ("ios/Sources/Wink/Engine/EngineClient.swift", b"import WebKit\nlet view = WKWebView()")):
             with self.subTest(path=path):
                 self.write(path, contents)

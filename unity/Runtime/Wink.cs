@@ -55,6 +55,23 @@ namespace TryWink
         private System.Func<float> displayDpi = () => UnityEngine.Screen.dpi;
         private int artworkDensity;
 
+        // A window resize can change its aspect ratio without rotating the display.
+        private System.Func<bool?> displayPortrait = () =>
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return NativeClient.DisplayPortrait();
+#else
+            switch (UnityEngine.Screen.orientation)
+            {
+                case ScreenOrientation.Portrait:
+                case ScreenOrientation.PortraitUpsideDown: return true;
+                case ScreenOrientation.LandscapeLeft:
+                case ScreenOrientation.LandscapeRight: return false;
+                default: return null;
+            }
+#endif
+        };
+
         private Art Icon(string path, uint tint = Art.Ink, double stroke = 2, int size = 48) =>
             Art.Icon(path, tint, stroke, size * artworkDensity / 2);
 
@@ -278,7 +295,9 @@ namespace TryWink
 #endif
             float density = Bar.Density(safe.width, safe.height, displayDpi(), canvasScale);
             EnsureArtwork(density >= 3 ? 3 : 2);
-            float scale = Mathf.Min(density, safe.width / minimumWidth, safe.height / 196);
+            bool drawingBar = draft.Mode == View.Drawing && movie == MoviePhase.Idle && sheet == Sheet.None && safe.height < 368;
+            float scale = drawingBar ? Mathf.Min(density, safe.width / 240, safe.height / 180)
+                : Mathf.Min(density, safe.width / minimumWidth, safe.height / 196);
             var prior = GUI.matrix;
             var tint = GUI.color;
             try

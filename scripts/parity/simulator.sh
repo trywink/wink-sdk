@@ -6,8 +6,39 @@ device=${1:?simulator name}
 shift
 # Hosted images sometimes have no pre-created devices. Use the same model
 # and Xcode's default runtime for both phases, even on a fresh machine.
+# Bound the phase itself: -destination-timeout only covers device selection.
+bounded() {
+  python3 -I - "$@" <<'PYTHON'
+import subprocess
+import sys
+import time
+
+phase, seconds, *command = sys.argv[1:]
+start = time.monotonic()
+print(f"Starting {phase} (limit {seconds}s)", flush=True)
+try:
+    result = subprocess.run(command, timeout=int(seconds))
+except subprocess.TimeoutExpired:
+    print(f"::error::{phase} timed out after {seconds}s", flush=True)
+    sys.exit(124)
+print(f"{phase} finished in {time.monotonic() - start:.1f}s", flush=True)
+sys.exit(result.returncode)
+PYTHON
+}
+
+workers=(-parallel-testing-enabled YES -parallel-testing-worker-count 1)
 udid=$(xcrun simctl create "Wink $device" "$device")
 trap 'xcrun simctl delete "$udid"' EXIT
+if [[ $device == "iPad (A16)" ]]; then
+  # Run on the booted tablet directly. A parallel worker can launch a second simulator.
+  workers=(-parallel-testing-enabled NO)
+  if ! bounded "iPad boot" 180 xcrun simctl bootstatus "$udid" -b; then
+    echo "::warning::Retrying iPad startup on a fresh device"
+    xcrun simctl delete "$udid"
+    udid=$(xcrun simctl create "Wink $device" "$device")
+    bounded "iPad boot retry" 180 xcrun simctl bootstatus "$udid" -b
+  fi
+fi
 common=(-scheme Wink-Package -destination "platform=iOS Simulator,id=$udid" -destination-timeout 120 -collect-test-diagnostics never)
 timed=(CaptureTransferTests PairingLinkTests)
 exclude=()
@@ -18,9 +49,14 @@ for suite in "${timed[@]}"; do
 done
 
 results=$(mktemp -d)
-xcodebuild test "${common[@]}" "$@" -parallel-testing-enabled YES -parallel-testing-worker-count 1 \
+run_phase() {
+  local phase=$1 seconds=$2
+  shift 2
+  if [[ $device == "iPad (A16)" ]]; then bounded "$phase" "$seconds" "$@"; else "$@"; fi
+}
+run_phase "iPad build and test" 1500 xcodebuild test "${common[@]}" "$@" "${workers[@]}" \
   "${exclude[@]}" -resultBundlePath "$results/parallel.xcresult"
-xcodebuild test-without-building "${common[@]}" -parallel-testing-enabled NO \
+run_phase "iPad timing tests" 420 xcodebuild test-without-building "${common[@]}" -parallel-testing-enabled NO \
   "${include[@]}" -resultBundlePath "$results/serial.xcresult"
 
 # An unmatched Xcode filter can succeed without running any tests.

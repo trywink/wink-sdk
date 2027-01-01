@@ -35,7 +35,7 @@ If your page reloads automatically, check `window.Wink.busy()` first. It returns
 
 ## Several projects at one address
 
-Two projects can take turns at the same address, such as `localhost:5173`. Each can pair with its own channel. By default, Wink identifies the project by its folder.
+Two projects can take turns at the same address, such as `localhost:5173`. Each keeps its own pairing. By default, Wink identifies the project by its folder.
 
 - **Vite** uses the project’s `root`.
 - **Next.js** uses the folder where you run the command.

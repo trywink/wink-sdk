@@ -91,7 +91,7 @@ private struct PairingPanel: View {
             }
             .onChange(of: attempt.digits) { attempt.startWriting() }
             .task(id: attempt.digits) { await sendWhenWritten() }
-        Text(L("On your computer, open Wink, choose the channel and click “Add device”."))
+        Text(L("On your computer, open Wink, choose the project and click “Add device”."))
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)

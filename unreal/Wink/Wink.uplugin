@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
   "Version": 3,
-  "VersionName": "0.1.4",
+  "VersionName": "0.1.5",
   "FriendlyName": "Wink",
   "Description": "Annotate a viewport and keep a local draft during development.",
   "Category": "Development",

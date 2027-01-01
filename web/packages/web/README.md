@@ -8,8 +8,8 @@ Wink is free for people without employees and for nonprofit organizations. A com
 
 ## Paired devices
 
-Pairing pins the computer's keys. A new origin, including a new port, has a different identity. So does each channel
-at one origin, and `project` in `Wink.start()` says which channel the page uses. The Vite and Next.js adapters set it.
+Pairing pins the computer's keys. A new origin, including a new port, has a different identity. So does each project
+at one origin, and `project` in `Wink.start()` says which project the page uses. The Vite and Next.js adapters set it.
 The browser keeps
 a non-extractable Ed25519 key and encrypts the other seeds under a non-extractable AES key. Same-origin scripts can
 still use the keys and read the overlay's captures and saved conversations. Treat a HAR or NetLog as a password.
@@ -57,14 +57,14 @@ those stops it. A phone's browser records the page, and the computer cuts it.
 
 ## Recording and upload limits
 
-Only Wink Cloud sets the limits. Each session brings the ones in force for the channel, as `policy`, and the browser uses
+Only Wink Cloud sets the limits. Each session brings the ones in force for the project, as `policy`, and the browser uses
 those for the text counter, the recording timer and the checks before an upload. See [what a message may measure](https://github.com/trywink/wink-sdk/blob/main/docs/PROTOCOL.md#what-a-message-may-measure) for every field. Until a browser has had its first session, it uses the values of `bootstrap` in `transport/limits.mjs`.
 
 Instruction text has a limit in grapheme clusters and another in UTF-8 bytes. Both apply to edits too.
 
 Screen and page recordings stop at the limit for video, with or without a microphone. Voice notes stop at the limit for
 audio. There, the recording stays in the composer for review. Send or discard it there. A recording made
-from a conversation stays in that conversation, on its original channel. WebM and MP4 may need up to the last
+from a conversation stays in that conversation, on its original project. WebM and MP4 may need up to the last
 150 ms to finish encoding. The overlay displays “Saving recording…” as the microphone and screen are released.
 If the browser suspends the timer past the limit, Wink reports the failure and leaves out the overlong recording.
 

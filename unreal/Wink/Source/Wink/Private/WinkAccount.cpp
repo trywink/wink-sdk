@@ -59,7 +59,7 @@ TSharedRef<SWidget> SWinkDock::Account()
                 SNew(STextBlock).ColorAndOpacity(InkColor).Font(Font(TEXT("Inter-Regular.ttf"),14))
                 .Visibility_Lambda([this]{ return Visible(!bBlocked && (!bPaired || (!Notice.IsEmpty() && Notice != TEXT("Connected.")))); })
                 .AutoWrapText(true).Text_Lambda([this]{
-                    if (NeedsReview()) return FText::FromString(TEXT("This connection was revoked. Linking another channel will remove this channel’s tasks, unsent drafts and attachments from this app."));
+                    if (NeedsReview()) return FText::FromString(TEXT("This connection was revoked. Linking another project will remove this project’s tasks, unsent drafts and attachments from this app."));
                     if (!Attempt.IsEmpty() && bReplace) return FText::FromString(Comparison);
                     if (!Attempt.IsEmpty()) return FText::FromString(TEXT("Do both devices show ") + Comparison + TEXT("?"));
                     return FText::FromString(Notice.IsEmpty() ? TEXT("Enter the six digits on your computer.") : Notice);

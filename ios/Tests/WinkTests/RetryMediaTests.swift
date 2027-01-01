@@ -33,6 +33,22 @@ import WinkProtocol
         #expect(try Data(contentsOf: copy) == Data([1, 2, 3, 4]))
     }
 
+    @Test func retryRejectsLinkedInstructionFolder() throws {
+        let (path, c, id) = try setup()
+        let files = FileManager.default
+        defer { try? files.removeItem(at: path) }
+        c.take(.receipts([Receipt(id: id, state: .failed)]))
+        let item = try #require(c.record.instruction(id))
+        #expect(c.canSendAgain(item))
+        let box = c.record.box(of: id)
+        let moved = path.appendingPathComponent("moved")
+        try files.moveItem(at: box, to: moved)
+        try files.createSymbolicLink(at: box, withDestinationURL: moved)
+        #expect(c.record.instruction(id) == nil)
+        #expect(!c.canSendAgain(item))
+        #expect(c.retry(id) == nil)
+    }
+
     @Test func partialAndMissingAttachmentsNeverBecomeTextOnly() throws {
         let (path, c, id) = try setup()
         defer { try? FileManager.default.removeItem(at: path) }

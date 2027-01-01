@@ -535,7 +535,7 @@ internal class LabDevice(private val port: Int, private val storage: (String) ->
     }
 
     private fun session(): Boolean {
-        val endpoint = "session?client=android/0.1.4"
+        val endpoint = "session?client=android/0.1.5"
         val challenge = request(endpoint).json()["challenge"].asString.decode()
         val address = origin.toByteArray()
         require(challenge.size in 16..255 && address.size in 1..255)

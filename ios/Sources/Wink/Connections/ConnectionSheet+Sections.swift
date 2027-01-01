@@ -65,7 +65,7 @@ extension WinkConnectionSheet {
         }
         let replacesChannel = pair == .otherRelay || pair == .revoked
         if replacesChannel, Wink.courier.hasUnsent {
-            warnings.append(L("Pairing another channel deletes the previous one’s tasks from this app, including what you have not sent."))
+            warnings.append(L("Pairing another project deletes the previous one’s tasks from this app, including what you have not sent."))
         }
         return warnings
     }
@@ -107,7 +107,7 @@ extension WinkConnectionSheet {
             if let channel = status.channel {
                 IdentifierRow(kind: .channel, value: channel).id(channel)
             } else {
-                LabeledContent(L("Channel")) { Text(verbatim: "—") }
+                LabeledContent(L("Project")) { Text(verbatim: "—") }
             }
             if status.outdated {
                 note(L("This app has an older version of Wink that Wink Cloud no longer takes. Update the app."))

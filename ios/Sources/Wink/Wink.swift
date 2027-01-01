@@ -42,7 +42,7 @@ public enum Wink {
 // MARK: - Its settings
 
 extension Wink {
-    /// What was set for this app: the name of the agent until it says its own, the channel, and the metadata of every task.
+    /// What was set for this app: the name of the agent until it says its own, the project, and the metadata of every task.
     public static var config: DeviceConfig {
         decoded(DeviceConfig.self, from: Layout.config) ?? DeviceConfig()
     }

@@ -35,6 +35,11 @@ enum VoiceNote {
 }
 
 extension Instruction.Attachment {
-    /// Whether it is a voice note, by the name that they travel with.
-    var isVoiceNote: Bool { name.hasPrefix("voice.") }
+    /// Use the final extension for both display and replacement of queued media.
+    var isVoiceNote: Bool {
+        switch (name as NSString).pathExtension.lowercased() {
+        case "m4a", "ogg", "wav", "aac": true
+        default: false
+        }
+    }
 }

@@ -132,8 +132,8 @@ extension PairingFailure {
         case .wrongCode: L("Check the six-digit code on your Mac.")
         case .expired: L("Wrong or expired code. Check it, or request a new one on your Mac.")
         case .refused: L("Pairing was not approved.")
-        case .stillPaired: L("This app is still paired. Unpair it on your Mac before pairing it with another channel.")
-        case .full: L("This channel cannot take more devices. Unpair one on your Mac.")
+        case .stillPaired: L("This app is still paired. Unpair it on your Mac before pairing it with another project.")
+        case .full: L("This project cannot take more devices. Unpair one on your Mac.")
         case .rejected: L("Wink Cloud refused the pairing. Request a new code on your Mac.")
         case .cannotSave where Platform.isMac:
             L("Could not save the pairing on this Mac. Sign the app with your team in Xcode and try again.")

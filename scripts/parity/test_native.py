@@ -16,12 +16,12 @@ class NativeTests(unittest.TestCase):
         self.root = Path(temp.name)
 
     def test_webgl_needs_bridge_and_delivery_results(self):
-        bridge = ["PASS Unity WebGL bridge 41 imports"]
+        bridge = ["PASS Unity WebGL bridge 42 imports"]
         passed = ["# pass 10", "# fail 0", "# cancelled 0", "# skipped 0", "# todo 0"]
         with patch.object(native.shutil, "which", return_value="/tools/node"):
             with patch.object(native, "isolated", side_effect=[bridge, passed]):
                 native.webgl(self.root)
-            for results in ([[], passed], [["PASS Unity WebGL bridge 40 imports"], passed],
+            for results in ([[], passed], [["PASS Unity WebGL bridge 41 imports"], passed],
                             [bridge, passed[1:]], [bridge, passed[:-1]], [bridge, ["# pass 9", *passed[1:]]]):
                 with self.subTest(results=results), patch.object(native, "isolated", side_effect=results), self.assertRaises(ValueError):
                     native.webgl(self.root)
@@ -119,6 +119,7 @@ class EngineBindingTests(unittest.TestCase):
             gate.engine_bindings(family, self.files.__getitem__)
         for family, path, old, new in (
             ("unity", gate.WEBGL_BRIDGE, "wink_canvas_scale: function () {}", ""),
+            ("unity", gate.WEBGL_BRIDGE, "wink_display_axis: function () {}", ""),
             ("unity", gate.WEBGL_BRIDGE, "wink_canvas_scale: function ()", "wink_canvas_scale: function (x)"),
             ("unity", "unity/Runtime/NativeClient.cs", "int wink_canvas_scale();", ""),
             ("unity", "unity/Runtime/NativeClient.cs", "int wink_canvas_scale()", "void wink_canvas_scale()"),

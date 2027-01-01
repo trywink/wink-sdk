@@ -296,20 +296,37 @@
         [window, "outerHeight", how.high],
       ])
         Object.defineProperty(of, key, { value, configurable: true });
-      for (const again of [false, true]) {
-        const before = asked;
-        await begin({
-          name: "an area of this window, or of the whole screen" + (again ? ", again" : ""),
-          surface: undefined,
-          whole: false,
-          late: 0,
-          again,
-        });
-        check(__state().recording && !$(".crop-picker") && asked === before + 1, how.name + ": marked once, and the browser asked");
-        await wait(500);
-        $(".pill").click();
-        await until(() => __state().composing, how.name + ": no card");
-        tap("discard");
+      // Chrome can take longer than 500 ms to encode the first frame on a busy runner.
+      // Observe the real recorder without requesting data or changing its timeslice.
+      const NativeRecorder = window.MediaRecorder;
+      let hasVideoData = false;
+      window.MediaRecorder = class extends NativeRecorder {
+        constructor(...args) {
+          super(...args);
+          this.addEventListener("dataavailable", event => {
+            if (event.data.size) hasVideoData = true;
+          });
+        }
+      };
+      try {
+        for (const again of [false, true]) {
+          hasVideoData = false;
+          const before = asked;
+          await begin({
+            name: "an area of this window, or of the whole screen" + (again ? ", again" : ""),
+            surface: undefined,
+            whole: false,
+            late: 0,
+            again,
+          });
+          check(__state().recording && !$(".crop-picker") && asked === before + 1, how.name + ": marked once, and the browser asked");
+          await until(() => hasVideoData, how.name + ": no video data before stopping");
+          $(".pill").click();
+          await until(() => __state().composing, how.name + ": no card");
+          tap("discard");
+        }
+      } finally {
+        window.MediaRecorder = NativeRecorder;
       }
       delete screen.width;
       delete screen.height;

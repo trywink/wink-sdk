@@ -48,6 +48,17 @@ var WinkUnityBridge = {
     }
   },
 
+  wink_display_axis: function () {
+    var orientation = typeof screen !== "undefined" && screen.orientation;
+    var type = orientation && orientation.type;
+    if (type === "portrait-primary" || type === "portrait-secondary") return 1;
+    if (type === "landscape-primary" || type === "landscape-secondary") return 2;
+    var angle = typeof window !== "undefined" && window.orientation;
+    if (angle === 0 || angle === 180) return 1;
+    if (angle === 90 || angle === -90) return 2;
+    return 0;
+  },
+
   // The host may choose a backing resolution different from devicePixelRatio.
   wink_canvas_scale: function () {
     var canvas = typeof Module !== "undefined" && Module.canvas;

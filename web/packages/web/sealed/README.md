@@ -4,7 +4,7 @@ The browser encrypts tasks and attachments before sending them through Wink Clou
 
 ## Device identity
 
-The browser stores device keys in IndexedDB. Pairing pins the computer’s public keys to the channel. The SDK keeps device secrets off the wire. Scripts running on the same origin can still use the keys while the page is open.
+The browser stores device keys in IndexedDB. Pairing pins the computer’s public keys to the project. The SDK keeps device secrets off the wire. Scripts running on the same origin can still use the keys while the page is open.
 
 The bytes are those of the [sealed format](../../../../docs/SEALED-FORMAT.md). The cryptographic helpers in `sealed/index.mjs` make no network calls. The three pinned noble packages are MIT licensed. The post-quantum package has no independent audit at this version.
 

@@ -25,10 +25,21 @@ export async function kindOf({ contentType, name }, blob) {
   throw invalidMedia();
 }
 
+const HEADER_TIMEOUT_MS = 20_000;
+
 async function startOf(blob) {
+  let timer;
   try {
-    return String.fromCharCode(...new Uint8Array(await blob.slice(0, 16).arrayBuffer()));
+    const header = await Promise.race([
+      blob.slice(0, 16).arrayBuffer(),
+      new Promise((_, reject) => {
+        timer = setTimeout(reject, HEADER_TIMEOUT_MS);
+      }),
+    ]);
+    return String.fromCharCode(...new Uint8Array(header));
   } catch {
     throw invalidMedia();
+  } finally {
+    clearTimeout(timer);
   }
 }

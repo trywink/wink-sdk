@@ -31,5 +31,7 @@ export const tooLarge = () => ({ status: 413, code: "file_too_large" });
 export function milliseconds(seconds, mostSeconds) {
   if (!Number.isFinite(seconds) || seconds <= 0) throw invalidMedia();
   if (seconds > mostSeconds) throw { status: 413, code: "media_too_long" };
-  return Math.ceil(seconds * 1000);
+  const ms = seconds * 1000;
+  const whole = Math.floor(ms);
+  return whole / 1000 === seconds ? whole : Math.ceil(ms);
 }

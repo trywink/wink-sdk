@@ -9,6 +9,52 @@ import UIKit
 ///
 /// Run on a simulator.
 @Suite(.serialized, .sharesWink) @MainActor struct BarFitTests {
+    @Test func inboxReplacesTheBarEvenAfterResizingOrReturningFromAConversation() {
+        let model = OverlayModel(state: OverlayState())
+        model.stage = CGSize(width: 320, height: 568)
+        model.isOpen = true
+        model.panel = .queue
+        for size in [CGSize(width: 320, height: 568), CGSize(width: 568, height: 320), CGSize(width: 1194, height: 834)] {
+            model.stage = size
+            #expect(model.panel == .queue)
+            #expect(!model.opensBesideBar && !model.isOpen)
+            #expect(model.closesOnTapOutside)
+        }
+        model.panel = .conversation("task")
+        #expect(model.opensBesideBar == Platform.isWide)
+        model.panel = .queue
+        #expect(!model.opensBesideBar && !model.isOpen)
+        model.closePanel()
+        #expect(model.panel == nil && !model.isOpen)
+        model.toggleOpen()
+        #expect(model.isOpen)
+        model.panel = .card
+        #expect(model.opensBesideBar == Platform.isWide)
+        model.closePanel()
+    }
+
+    @Test(arguments: [
+        (390.0, 844.0, 72.0, 240.0), (568, 320, 72, 232), (692, 248, 72, 232),
+        (692, 247, 240, 72), (320, 200, 240, 72), (240, 180, 208, 72),
+    ])
+    func foldedDrawingToolsFitAtEitherEnd(width: CGFloat, height: CGFloat, barWidth: CGFloat, barHeight: CGFloat) {
+        let model = OverlayModel(state: OverlayState())
+        model.stage = CGSize(width: width, height: height)
+        model.isOpen = true
+        model.toggleDrawing()
+        #expect(model.showsDrawingBar)
+        for corner in [CGPoint.zero, CGPoint(x: width, y: height)] {
+            model.position = model.snapped(corner)
+            #expect(model.shownBarHeight == barHeight)
+            #expect(model.isBarFlat == (barHeight == 72))
+            if model.isBarFlat {
+                #expect(abs(model.flatBarWidth - barWidth) < 0.01)
+                #expect(abs(model.flatButtonWidth * 3 + 2 * 4 + 2 * 4 + 8 + 56 + 2 * 8 - barWidth) < 0.01)
+            }
+        }
+        model.stopDrawing()
+    }
+
     @Test(arguments: [
         (390.0, 844.0, "standing"), (375, 667, "standing"), (852, 393, "compact"), (667, 375, "compact"),
         (700, 360, "lying"), (568, 320, "lying"), (693, 320, "lying"), (375, 300, "lying"),
@@ -96,7 +142,7 @@ import UIKit
             #expect(!model.isBarUnderKeyboard && HitAreas.bar.height == tall, "\(name): \(HitAreas.bar)")
             #expect(CGRect(x: 0, y: 0, width: width, height: keyboard).contains(HitAreas.bar), "\(name): \(HitAreas.bar)")
             // A panel beside the bar changes nothing of it: it waits under the keyboard where it is not whole.
-            model.panel = .queue
+            model.panel = .card
             model.isOpen = true
             #expect(model.openBarHeight == (height < 420 + 16 ? 352 : 420), "\(name), with a panel: \(model.openBarHeight)")
             #expect(model.isBarUnderKeyboard == (keyboard - 16 < model.openBarHeight), "\(name), with a panel")
@@ -132,8 +178,12 @@ import UIKit
             model.stage = CGSize(width: width, height: height)
             model.drag(by: CGSize(width: width - 60 - model.shownMark.x, height: y - model.shownMark.y))
             model.endDrag()
-            for (panel, anchor) in [(OverlayModel.Panel.card, OverlayModel.Anchor.chat), (.queue, .queue), (.conversation("task"), .queue)]
-            {
+            model.panel = .queue
+            model.keyboardTop = keyboard
+            #expect(model.panelInsets.bottom == height - keyboard + OverlayModel.PanelMetrics.gap)
+            model.keyboardTop = nil
+            #expect(model.panelInsets.bottom == model.insets.bottom + OverlayModel.PanelMetrics.bottomMargin)
+            for (panel, anchor) in [(OverlayModel.Panel.card, OverlayModel.Anchor.chat), (.conversation("task"), .queue)] {
                 model.keyboardTop = nil
                 model.panel = panel
                 let whole = model.panelPlace(for: anchor)

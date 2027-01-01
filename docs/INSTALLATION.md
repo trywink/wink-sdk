@@ -2,7 +2,7 @@
 
 ## Quick start
 
-1. [Set up your Mac](#set-up-your-mac) and choose a channel for your project.
+1. [Set up your Mac](#set-up-your-mac) and choose your project.
 2. Add Wink to your **development build**. Choose [iOS](#ios), [Mac Catalyst](#mac-catalyst),
    [Web](#web), [Android](#android), [Unity](#unity) or [Unreal Engine](#unreal-engine).
 3. In a build with Wink Cloud enabled, tap the floating button to [pair your device](#pair-your-device) and [send your first task](#your-first-task).
@@ -20,7 +20,7 @@ Download the matching files under **Assets** and check them against `SHA256SUMS`
 1. On macOS 26 or later, go to [Wink for Mac](https://trywink.dev/#download) and choose **Download Wink**
    for the latest installer. For a specific version, see [releases](https://github.com/trywink/wink-sdk/releases).
 2. Open [`wink-installer.dmg`](https://github.com/trywink/wink-sdk/releases/latest/download/wink-installer.dmg), drag **Wink** to **Applications** and open it.
-3. Follow the setup assistant. Sign in, choose your project folder and coding agent, then create or select a channel.
+3. Follow the setup assistant. Sign in, choose your project folder and coding agent, then create or select a project.
 
 Wink Cloud is the default. You only need to set a server address if you use [a server of your own](#a-server-of-your-own).
 
@@ -179,8 +179,8 @@ for the data types. You’re responsible for your answers and for keeping them u
 Use [Vite](#vite), [Next.js](#nextjs) with either router, or [one script tag](#any-other-site)
 for plain HTML, Rails, Django, WordPress and other sites.
 
-Serve your development page on `localhost` or over HTTPS. You choose the channel when you [pair the page](#pair-your-device),
-so leave channel names, keys and server addresses out of your code.
+Serve your development page on `localhost` or over HTTPS. You choose the project when you [pair the page](#pair-your-device),
+so leave project names, keys and server addresses out of your code.
 Before you connect, check [which pages to pair](#which-pages-to-pair).
 
 The commands below install the latest npm packages. To match a specific [GitHub release](https://github.com/trywink/wink-sdk/releases/latest), download
@@ -487,7 +487,7 @@ Your server must follow the [protocol](PROTOCOL.md). Use its public HTTPS origin
 ## Pair your device
 
 1. **On your Mac**, choose **Add Device…** on the setup assistant’s **Connect your device** screen.
-   If you’ve finished setup, open Wink in the menu bar, select your project’s channel and choose **Add device**.
+   If you’ve finished setup, open Wink in the menu bar, select your project and choose **Add device**.
 2. **In your app**, open **!** or **Connections**, choose **Wink Cloud** and enter the six-digit code.
 3. **On both screens**, compare the eight-digit numbers. Confirm on both only if they match.
 
@@ -502,16 +502,16 @@ Open **Inbox** to follow the task and reply to your agent.
 Wink leaves out password and hidden field values, comments, templates and most `<meta>` tags.
 
 **Where does the task go?** Wink keeps drafts and pending messages locally.
-The SDK encrypts task content before sending it. Wink Cloud uses channel and device identifiers to route messages
+The SDK encrypts task content before sending it. Wink Cloud uses project and device identifiers to route messages
 and apply your plan limits.
 
-### Switch channels
+### Switch projects
 
-**Pairing again clears data from the previous channel, including unsent work.**
+**Pairing again clears data from the previous project, including unsent work.**
 If anything is unsent, Wink warns you before you enter the new code.
 
-To move an iOS app or website to another channel or computer, first unpair it on your Mac.
-Then [pair it again](#pair-your-device) with the new channel.
+To move an iOS app or website to another project or computer, first unpair it on your Mac.
+Then [pair it again](#pair-your-device) with the new project.
 
 ## Hide Wink
 

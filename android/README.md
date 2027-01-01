@@ -64,7 +64,7 @@ or send it. Only **Send** submits a message on a connected build.
 
 The draft counter uses 280 graphemes and 5000 UTF-8 bytes. Pausing the Activity clears the active editor and strokes.
 Cards put away in Inbox survive app restarts in private, backup-excluded app storage. They are scoped to their
-channel and reply destination. The unpaired preview keeps a separate local collection. The optional screen map is
+project and reply destination. The unpaired preview keeps a separate local collection. The optional screen map is
 process-local and stays set until replaced or cleared by the host. A capture draws only the Activity's content and
 the strokes into a bounded bitmap. Wink controls are excluded. Protected windows refuse capture. Separate surfaces
 and views requiring hardware rendering may be absent or prevent capture. Review the image before discarding it.
@@ -151,7 +151,7 @@ Choose **Write** to reply to a question with text, a PNG or both. The reply reta
 identifiers. The general draft stays separate from the reply, including its capture and strokes. Remove a reply
 image with **Remove capture**. A new question discards the previous reply draft. Open the inbox or return to it
 to check for updates, including while a question is open. Reply tools are unavailable while a question is being refreshed or a reply is in flight.
-Pausing the activity clears the editor. Saved Inbox drafts remain available on their channel until discarded, sent or revoked.
+Pausing the activity clears the editor. Saved Inbox drafts remain available on their project until discarded, sent or revoked.
 
 Open **Wink · Connections** from Inbox and choose **Load aliases**. The account name is read-only. Tap the device
 name or **Add alias** to edit it. A device alias can contain up to 48 Unicode scalar values after normalization.
@@ -181,7 +181,7 @@ Starting the app only restores local state. Retry a saved upload after the block
 renews the session before continuing. The laboratory fixture verifies two parts for a synthetic recording,
 including a restart before the retry deadline. It does not record real audio or video.
 
-Connections displays the channel and device diagnostic ID. A copy action only accesses the clipboard
+Connections displays the project and device IDs. A copy action only accesses the clipboard
 when tapped. **Check Wink Cloud** performs an explicit refresh, including recovery after an inactive
 account becomes available. A suspended or inactive device keeps the pending operation and its last policy
 in the protected journal. The client can renew an expired authenticated request once.
@@ -190,7 +190,7 @@ connection and no outstanding operation. It sends a single test instruction with
 attachments. It compares the authenticated answer with the exact request before reporting success.
 Diagnostic checks are separate from regular messages. The journal remembers only recent diagnostic
 IDs so that late replies can be identified after a restart. The previous thread and pending retry remain
-intact. Connections shows a channel prefix and copies the full channel only on request.
+intact. Connections shows a shortened project ID and copies the full ID only on request.
 
 A session refusal with `outdated` shows **Update needed** in Inbox and Connections. The protected
 journal keeps the queued instruction and pairing. A deliberate **Check Wink Cloud** action checks

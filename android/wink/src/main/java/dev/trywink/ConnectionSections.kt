@@ -131,7 +131,7 @@ internal class ConnectionSections(
                 gravity = Gravity.CENTER_VERTICAL
                 addView(ui.label(name, 16), LayoutParams(0, -2, 1f))
                 if (!below) addView(code, -2, -2)
-                addView(ui.action("Copy " + name, R.drawable.wink_copy, accent) {
+                addView(ui.action(if (device) "Copy device ID" else "Copy project ID", R.drawable.wink_copy, accent) {
                     val clip = ClipData.newPlainText(name, value)
                     if (Build.VERSION.SDK_INT >= 33) clip.description.extras = android.os.PersistableBundle().apply {
                         putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
@@ -170,7 +170,7 @@ internal class ConnectionSections(
             })
         }
         section("Account").apply {
-            identity("Channel", info.channel, false)
+            identity("Project", info.channel, false)
             identity("Device ID", info.device, true)
         }
         section("Test").apply {

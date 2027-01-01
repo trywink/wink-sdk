@@ -157,7 +157,23 @@ function erase() {
   update();
 }
 
+// A quarter turn changes the screen layout. Resizing a window, showing the keyboard
+// or turning the device upside down must leave the strokes in place.
+function watchRotation() {
+  const angle = () => screen.orientation?.angle ?? window.orientation;
+  let previous = angle();
+  const turned = () => {
+    const next = angle();
+    const quarterTurn = Math.abs(next - previous) % 180 === 90;
+    previous = next;
+    if (quarterTurn && strokes.length) erase();
+  };
+  if (screen.orientation?.addEventListener) screen.orientation.addEventListener("change", turned);
+  else window.addEventListener("orientationchange", turned);
+}
+
 export function setUpDraw() {
+  watchRotation();
   canvas.addEventListener("pointerdown", startStroke);
   canvas.addEventListener("pointermove", continueStroke);
   canvas.addEventListener("pointerup", endStroke);

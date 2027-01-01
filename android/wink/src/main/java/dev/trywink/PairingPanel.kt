@@ -74,7 +74,7 @@ internal class PairingPanel(
         if (previous == null) code() else {
             check(previous.state == Delivery.State.REVOKED)
             header("Replace connection?")
-            row(ui.label("Pairing another channel deletes the previous channel’s tasks from this app, including unsent messages, drafts and attachments. Cancel to keep them.", 15, ui.secondary))
+            row(ui.label("Pairing another project deletes the previous project’s tasks from this app, including unsent messages, drafts and attachments. Cancel to keep them.", 15, ui.secondary))
             row(ui.button("Continue") {
                 if (!closed && Wink.delivery === previous && previous.state == Delivery.State.REVOKED) {
                     removeAllViews()
@@ -130,7 +130,7 @@ internal class PairingPanel(
             addView(field, -1, -1)
             addView(digits, -1, -1)
         }, ui.dp(49))
-        row(ui.label("On your computer, open Wink, choose the channel and click “Add device”.", 15, ui.secondary)
+        row(ui.label("On your computer, open Wink, choose the project and click “Add device”.", 15, ui.secondary)
             .apply { gravity = Gravity.CENTER })
         row(notice)
         paintBoxes()

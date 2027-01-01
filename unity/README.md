@@ -33,7 +33,9 @@ assembly definition, add a reference to `TryWink.Unity`.
   Draw starts directly on a still. Wink hides itself for a full render before requesting the frame.
   Preview reopens the existing frame until you discard it.
 - Drag on the image to draw. Toggle Draw to stop. Erase is enabled only with ink and clears all strokes,
-  preserving the note and frame. Ink follows the image across resizes. Erase to free space after 8,192 samples.
+  preserving the note and frame. Ink follows the image across window resizes. Rotating the display
+  between portrait and landscape erases editable strokes and keeps saved drawings. Erase to free
+  space after 8,192 samples.
 - Choose Chat to write a local draft. Use the card close button or the attached thumbnail to return to
   the preview or actions. Close the bar with its pink cross, or press Escape, to keep the draft and fold
   Wink. Choose Discard and confirm to clear it. With an open macOS client and no attachment, the
@@ -82,7 +84,7 @@ Call `TryWink.Wink.Open()` on the main thread after scene load in a development 
 A true result means startup was requested. Check Connections for the state. The client stores its data
 under Application Support/TryWink/Unity, separately for each project path and origin.
 
-On a paired connection the account section shows the first eight characters of the channel and the device ID.
+On a paired connection the account section shows the first eight characters of the project ID and the device ID.
 Use the copy button beside either identifier to copy its complete value. A temporary block prevents pairing.
 Use Check Wink Cloud to refresh the connection. When Echo is available, Test round trip sends a control message
 to the computer without a screenshot or files. It does not submit the draft or create an Inbox task.
@@ -98,7 +100,7 @@ drawing to review the reply. A media reply has a separate draft from the new ins
 reply editor keeps its text and any standalone voice note in that conversation. Switch threads and
 return to find it under the play icon. Choose the icon to review or discard the note. Send includes it
 with the reply. The draft stays local until the reply is queued. Discarding, unlinking or changing
-channels clears the saved note. Close a capture or movie reply to keep only its text.
+projects clears the saved note. Close a capture or movie reply to keep only its text.
 Use Play on a voice or video draft to open the local macOS player. In a conversation, select the
 attachment icon to view a retained image or play a recording. Close the preview to return to the
 draft or conversation. A missing attachment or incompatible player leaves the draft unchanged.
@@ -110,7 +112,7 @@ device alias editor. Save an empty name to remove the alias. If a newer revision
 editor and refresh before trying again. The overlay reads local events between checks.
 
 If a connection is revoked, choosing Pair shows a warning before code entry. Cancelling leaves the
-existing drafts in place. Replacing the channel removes the previous tasks, unsent drafts and attachments
+existing drafts in place. Replacing the project removes the previous tasks, unsent drafts and attachments
 from this client. The client may also require explicit confirmation for pending deliveries.
 
 ## Pointer ownership
@@ -132,7 +134,7 @@ System or independent UI raycasters. Games using those paths must handle input r
 ## Text limits
 
 The startup policy allows 280 graphemes and 5,000 UTF-8 bytes. New messages and replies use the current
-channel’s limits as soon as the client reports them. The ring shows the tighter remaining budget,
+project’s limits as soon as the client reports them. The ring shows the tighter remaining budget,
 with a number for the last 20 units and a B suffix when bytes are limiting. A negative balance leaves the
 whole note editable. There is no truncation on paste. The 10,000-byte sealed-message limit cannot be evaluated
 without sealing. The native client handles sealing when enabled.
@@ -141,7 +143,7 @@ The counter uses the runtime's Unicode text elements. On older profiles it joins
 including skin tones, regional flag pairs and family sequences. Unicode tables can vary by Unity runtime.
 The Editor and development player use the same Inter and Space Grotesk subsets as the iOS SDK.
 On macOS the native bridge can draw missing emoji in the space reserved by Unity.
-The overlay caches up to 128 glyphs in memory and clears them on channel reset or disable.
+The overlay caches up to 128 glyphs in memory and clears them on project reset or disable.
 A build step includes font references in development scenes. Both SIL Open Font License files are in Fonts/. Test glyph coverage,
 input methods and editing on the intended device.
 
@@ -174,7 +176,7 @@ These tests render the mark and action pixels in memory, check 252 safe-area lay
 state transitions. They cover combining accents, emoji, flags, the 280-character threshold and an exact
 5,000-byte draft with combining marks. They also verify that crossing either limit retains the editable note.
 The local suite also checks pairing input, the quota reset boundary,
-conversation ordering, answer replay, draft isolation and channel changes. The pointer checks run the actual fallback handler against a small IMGUI event double. They cannot verify
+conversation ordering, answer replay, draft isolation and project changes. The pointer checks run the actual fallback handler against a small IMGUI event double. They cannot verify
 Unity dispatch order, keyboard focus or raw input. They do not launch Unity.
 
 To test the voice card in Game View, a macOS development player or a WebGL development player, copy

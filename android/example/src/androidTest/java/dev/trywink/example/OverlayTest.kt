@@ -78,6 +78,82 @@ class OverlayTest {
     }
 
     @Test
+    fun collapsingWinkReturnsFocusOnlyToTheEligibleHost() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitHost { it.hasWindowFocus() && it.isLaidOut }
+            scenario.inspect { root ->
+                val first = View(this).apply { isFocusableInTouchMode = true }
+                val other = View(this).apply { isFocusableInTouchMode = true }
+                root.addView(first, 0, FrameLayout.LayoutParams(24, 24))
+                root.addView(other, 0, FrameLayout.LayoutParams(24, 24))
+                fun open() {
+                    assertTrue(first.requestFocus())
+                    assertSame(first, currentFocus)
+                    root.click("Wink")
+                    assertFalse(first.hasFocus())
+                }
+                open()
+                root.click("Close panel")
+                assertSame(first, currentFocus)
+                open()
+                root.click("Open local tools")
+                root.click("Close Wink")
+                assertSame(first, currentFocus)
+                open()
+                assertTrue(other.requestFocus())
+                root.click("Close panel")
+                assertSame(other, currentFocus)
+                open()
+                first.isEnabled = false
+                root.click("Close panel")
+                assertFalse(first.hasFocus())
+                first.isEnabled = true
+                open()
+                first.visibility = View.INVISIBLE
+                root.click("Close panel")
+                assertFalse(first.hasFocus())
+                first.visibility = View.VISIBLE
+                open()
+                root.removeView(first)
+                root.click("Close panel")
+                assertFalse(first.hasFocus())
+            }
+        }
+    }
+
+    @Test
+    fun restoringFocusCanSynchronouslyRefreshTheMark() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitHost { it.hasWindowFocus() && it.isLaidOut }
+            scenario.inspect { root ->
+                val host = View(this).apply { isFocusableInTouchMode = true }
+                root.addView(host, 0, FrameLayout.LayoutParams(24, 24))
+                assertTrue(host.requestFocus())
+                var restored = 0
+                host.setOnFocusChangeListener { _, focused ->
+                    if (focused) {
+                        restored++
+                        Wink.voiceSource(null)
+                    }
+                }
+                repeat(2) { cycle ->
+                    root.click("Wink")
+                    assertFalse(host.hasFocus())
+                    root.click("Close panel")
+                    assertSame(host, currentFocus)
+                    assertEquals(cycle + 1, restored)
+                    assertEquals("Wink marks after focus callback", 1,
+                        root.all().count { it.contentDescription == "Wink" })
+                }
+                root.click("Wink")
+                root.click("Open local tools")
+                root.click("Write")
+                assertFalse(root.find("Send").isEnabled)
+            }
+        }
+    }
+
+    @Test
     fun backClosesTheDraftThenTheBarWithoutLeavingTheHost() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.inspect { root ->
@@ -914,6 +990,97 @@ class OverlayTest {
                 root.click("Close panel")
                 root.click("Write")
                 assertFalse(root.all().any { it.contentDescription == "Local capture" })
+            }
+        }
+    }
+
+    @Test
+    @androidx.test.filters.SdkSuppress(minSdkVersion = 30)
+    fun compactDrawingSeparatesActionsAndMark() {
+        val density = instrumentation.targetContext.resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).roundToInt()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitHost { it.hasWindowFocus() && it.isLaidOut }
+            val sizes = listOf(360 to 320, 320 to 200, 240 to 180, 400 to 247, 400 to 248,
+                568 to 320, 692 to 225, 692 to 226)
+            for ((width, height) in sizes) {
+                var fits = false
+                scenario.inspect { root ->
+                    fits = dp(width) <= root.width
+                    if (fits) {
+                        val overlay = root.getChildAt(1)
+                        overlay.layoutParams = FrameLayout.LayoutParams(dp(width), dp(height))
+                        overlay.dispatchApplyWindowInsets(android.view.WindowInsets.Builder().build())
+                    }
+                }
+                if (!fits) continue
+                scenario.inspect { root ->
+                    val overlay = root.getChildAt(1)
+                    assertEquals(dp(width), overlay.width - overlay.paddingLeft - overlay.paddingRight)
+                    assertEquals(dp(height), overlay.height - overlay.paddingTop - overlay.paddingBottom)
+                    val mark = root.find("Wink").parent as View
+                    val reverse = height == 248 || width == 320
+                    val x = if (reverse) 1f else overlay.width - 1f
+                    val y = if (reverse) 1f else overlay.height - 1f
+                    root.drag(mark.x + mark.width / 2f, mark.y + mark.height / 2f, x, y)
+                }
+                scenario.inspect { root ->
+                    root.click("Wink")
+                    root.click("Open local tools")
+                    root.click("Draw")
+                }
+                scenario.inspect { root ->
+                    val overlay = root.getChildAt(1) as ViewGroup
+                    val bar = overlay.getChildAt(0) as ViewGroup
+                    val flat = height < 248
+                    val reverse = height == 248 || width == 320
+                    val mark = root.find("Wink")
+                    val draw = root.find("Stop drawing")
+                    val erase = root.find("Erase strokes")
+                    val write = root.find("Write")
+                    val group = draw.parent as ViewGroup
+                    assertSame(group, erase.parent)
+                    assertSame(group, write.parent)
+                    assertSame(bar, mark.parent)
+                    assertSame(mark, bar.getChildAt(if (reverse) 0 else 1))
+                    assertEquals(dp(if (flat) minOf(240, width - 32) else 72), bar.width)
+                    assertEquals(dp(if (flat) 72 else 232), bar.height)
+                    assertTrue(bar.left >= dp(8) && bar.top >= dp(8))
+                    assertTrue(bar.right <= overlay.width - dp(8) && bar.bottom <= overlay.height - dp(8))
+                    val gap = if (flat) {
+                        if (reverse) group.left - mark.right else mark.left - group.right
+                    } else {
+                        if (reverse) group.top - mark.bottom else mark.top - group.bottom
+                    }
+                    assertEquals(dp(8), gap)
+                    assertEquals(dp(4), if (flat) erase.left - draw.right else erase.top - draw.bottom)
+                    assertEquals(dp(4), if (flat) write.left - erase.right else write.top - erase.bottom)
+                    if (flat) {
+                        assertEquals(dp(48), draw.height)
+                        assertTrue(draw.width <= dp(48))
+                        assertTrue(draw.left >= dp(4) && group.width - write.right >= dp(4))
+                    } else {
+                        assertEquals(dp(6), draw.top)
+                        assertEquals(dp(6), group.height - write.bottom)
+                        assertEquals(dp(44), draw.height)
+                    }
+                    for (view in listOf(draw, erase, write, mark)) {
+                        val bounds = Rect()
+                        assertTrue(view.getGlobalVisibleRect(bounds))
+                        assertEquals(view.width, bounds.width())
+                        assertEquals(view.height, bounds.height())
+                    }
+                    val bitmap = Bitmap.createBitmap(overlay.width, overlay.height, Bitmap.Config.ARGB_8888)
+                    bitmap.eraseColor(Color.WHITE)
+                    overlay.draw(Canvas(bitmap))
+                    openFileOutput("drawing-${width}x$height.png", 0).use {
+                        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+                    }
+                    bitmap.recycle()
+                    assertFalse(erase.isEnabled)
+                    root.click("Stop drawing")
+                    root.click("Close Wink")
+                }
             }
         }
     }

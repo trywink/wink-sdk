@@ -1,4 +1,5 @@
 #if os(iOS)
+import Combine
 import SwiftUI
 import UIKit
 
@@ -83,6 +84,7 @@ extension Wink {
 extension Wink {
     private static let secondsBetweenChecks: TimeInterval = 0.3
     private static var topTimer: Timer?
+    static let sceneCheck = PassthroughSubject<Void, Never>()
 
     /// Moves the overlay when its window goes.
     ///
@@ -108,6 +110,7 @@ extension Wink {
                 // A sheet of the app has a window of its own, and nothing tells when it comes or goes.
                 install()
                 #endif
+                sceneCheck.send()
                 guard let overlay, let window = overlay.superview, window.subviews.last !== overlay else { return }
                 window.bringSubviewToFront(overlay)
             }

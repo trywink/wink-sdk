@@ -46,6 +46,24 @@ const imports = ["NativeClient", "GameRecording", "VoiceRecording", "AttachmentV
   .map(match => match[1]);
 assert.deepEqual(Object.keys(bridge).filter(key => key.startsWith("wink_")).sort(), imports.sort());
 
+assert.equal(bridge.wink_display_axis(), 0);
+scope.screen = { orientation: { type: "portrait-primary" } };
+scope.window = { innerWidth: 1200, innerHeight: 400 };
+assert.equal(bridge.wink_display_axis(), 1);
+scope.screen.orientation.type = "portrait-secondary";
+assert.equal(bridge.wink_display_axis(), 1);
+scope.screen.orientation.type = "landscape-primary";
+assert.equal(bridge.wink_display_axis(), 2);
+scope.screen.orientation.type = "landscape-secondary";
+assert.equal(bridge.wink_display_axis(), 2);
+delete scope.screen.orientation;
+assert.equal(bridge.wink_display_axis(), 0);
+scope.window.orientation = -90;
+assert.equal(bridge.wink_display_axis(), 2);
+scope.window.orientation = 0;
+assert.equal(bridge.wink_display_axis(), 1);
+delete scope.window;
+delete scope.screen;
 assert.equal(bridge.wink_canvas_scale(), 0);
 for (const scale of [1, 2, 3]) {
   scope.Module = { canvas: {

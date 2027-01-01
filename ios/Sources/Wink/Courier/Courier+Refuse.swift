@@ -83,8 +83,13 @@ extension Courier {
     /// - Returns: False when it could not be written, and so it is as it was.
     @discardableResult
     func fail(_ id: String, reason: String = "", isExpired: Bool = false) -> Bool {
-        guard record.write(note: reason, of: id, in: .failed, at: Date()) else { return false }
-        if isExpired { record.add(id, to: .expired) }
+        // A late receipt needs this marker to distinguish local expiry from remote failure.
+        let needsMarker = isExpired && !record.contains(id, in: .expired)
+        if needsMarker, !record.add(id, to: .expired) { return false }
+        guard record.write(note: reason, of: id, in: .failed, at: Date()) else {
+            if needsMarker { record.remove(id, from: .expired) }
+            return false
+        }
         settle(id)
         return true
     }

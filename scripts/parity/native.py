@@ -113,12 +113,13 @@ def run(family):
         return "legacy"
     gate.check_bindings(family)
     roots = (family + "/", "scripts/parity/", "ios/Sources/", "scripts/engine-client/")
-    gate.check_native_sources({p for p in paths if p.startswith(roots)})
+    webgl_files = gate.WEBGL_MODULES if family == "unity" else set()
+    gate.check_native_sources({p for p in paths if p.startswith(roots) or p in webgl_files})
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp).resolve()
         (root / "tmp").mkdir()
         for path in sorted(paths):
-            include_webgl = family == "unity" and path in gate.WEBGL_MODULES
+            include_webgl = path in webgl_files
             include_android = family == "android" and path.startswith(("ios/Sources/Wink/Fonts/", "LICENSE.md"))
             if not (path.startswith(family + "/") or include_webgl or include_android):
                 continue

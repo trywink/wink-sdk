@@ -10,8 +10,8 @@ extension Wink {
 
     /// Pairs this device with a computer, from the invitation that the computer gave.
     ///
-    /// This device has one channel at a time, and refuses another one of the same Wink Cloud until it is unpaired. What it had of the
-    /// channel that this one replaces is deleted.
+    /// This device pairs with one project at a time. Unpair it before switching projects on the same Wink Cloud.
+    /// Pairing again deletes the previous project’s data from this app.
     ///
     /// - Parameters:
     ///   - reference: The invitation. It can be used once, and is never saved.

@@ -3,8 +3,7 @@ import AVFoundation
 
 /// A voice note under way: what records it, and the audio session of the app, which is left as it was.
 ///
-/// It starts and stops off the main thread, because both take a while, and it is asked for its loudness on it. The recorder of the
-/// system allows that, although it does not say so.
+/// Sampling and stopping share one serial queue. A busy main thread can delay drawing the levels without delaying their measurement.
 final class NoteRecording: @unchecked Sendable {
     /// The audio session of the app before the note.
     struct SessionSettings: Sendable {
@@ -33,6 +32,8 @@ final class NoteRecording: @unchecked Sendable {
     ]
 
     let countdown = RecordingCountdown(.voice)
+    private let sampling = DispatchQueue(label: "dev.trywink.voice.levels", qos: .userInitiated)
+    private var meter: DispatchSourceTimer?
     private let recorder: AVAudioRecorder
     private let previousSettings: SessionSettings
 
@@ -71,15 +72,24 @@ final class NoteRecording: @unchecked Sendable {
         }
     }
 
-    /// Returns how loud it is now, in decibels.
-    func power() -> Float {
-        recorder.updateMeters()
-        return recorder.averagePower(forChannel: 0)
+    /// Reads the power off the main thread and delivers each reading in order.
+    func measure(every interval: TimeInterval, receive: @escaping @MainActor @Sendable (Float) -> Void) {
+        let timer = DispatchSource.makeTimerSource(queue: sampling)
+        timer.schedule(deadline: .now() + interval, repeating: interval, leeway: .milliseconds(2))
+        timer.setEventHandler { [weak self] in
+            guard let self else { return }
+            recorder.updateMeters()
+            let power = recorder.averagePower(forChannel: 0)
+            DispatchQueue.main.async { receive(power) }
+        }
+        meter = timer
+        timer.activate()
     }
 
     /// Stops, and returns the note, or nil when nothing was recorded.
     func stop() -> URL? {
-        recorder.stop()
+        meter?.cancel()
+        sampling.sync { recorder.stop() }
         previousSettings.restore()
         let file = recorder.url
         let attributes = try? FileManager.default.attributesOfItem(atPath: file.path)

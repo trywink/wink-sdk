@@ -103,7 +103,7 @@ export function refreshUsage(session, shownID) {
 export function setUpUsage() {
   queueQuota = $(".queueQuota");
   field(".usageTitle").textContent = L("Plan Limits");
-  field(".usageNote").textContent = L("Shared across all channels and devices.");
+  field(".usageNote").textContent = L("Shared across all projects and devices.");
   showMedia = addBalance(L("Media"));
   showMessages = addBalance(L("Text only"));
   resetLabel = document.createElement("small");

@@ -92,7 +92,7 @@ async function retryOnce(item, request) {
     return;
   }
   const files = await copyRetryFiles(kept);
-  if (!files || (request && (!request.canStart() || !retryableRow(item)))) return;
+  if (!files || (request && !request.canStart()) || !retryableRow(item)) return;
   const row = item.thread ? replyToRepeat(item) : item;
   if (!row) return;
   const { id, ch, text, kind, refersTo, inReplyTo, thread, answers, option } = row;

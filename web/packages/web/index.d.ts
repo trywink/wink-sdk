@@ -1,10 +1,10 @@
 // The web SDK's API.
 
 export interface Wink {
-  /** Start Wink Cloud. Pairing resolves the channel and its owning account. */
+  /** Start Wink Cloud. Pairing resolves the project and its owning account. */
   start(config: {
     cloud: string;
-    /** Which project this page is, when several share an address. Each has its own channel. */
+    /** Which project this page is, when several share an address. Each has its own pairing. */
     project?: string;
   }): Promise<void>;
   /** `task`: a new task, once started. Resolves to its id (null when refused). */

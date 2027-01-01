@@ -54,7 +54,7 @@ async function reidentify(item, offset, request) {
   const kept = await store.get(item.id);
   if (!kept || kept.moved) return undefined;
   const wantedID = newID();
-  const files = await copyRetryFiles(kept);
+  const files = retryFilesAvailable(item, kept, true) ? await copyRetryFiles(kept) : null;
   if (!files) {
     if (!item.resend) holdRefusal(item, { reason: "badFile", clockOffset: offset });
     return undefined;
