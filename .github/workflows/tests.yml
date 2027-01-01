@@ -111,7 +111,7 @@ jobs:
       - name: Check all overlay pages in Chrome
         # Avoid competing for the compositor while measuring individual captured frames.
         env:
-          WINK_WEB_WORKERS: '1'
+          WINK_WEB_SERIAL_PROFILES: '1'
         run: |
           node --test scripts/parity/web-suite.test.mjs
           node scripts/parity/web-suite.mjs --overlay
