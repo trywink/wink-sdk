@@ -80,14 +80,14 @@ import UIKit
         let id = try #require(courier.send(text: "completed", attachments: []))
         #expect(courier.record.add(id, to: .done))
         try Data("draft".utf8).write(to: folder.appendingPathComponent(Courier.draftFile))
-        PanelAnswers.requests.withLock { $0 = [] }
+        PanelAnswers.clear(session)
         courier.transport = relay
         for _ in 0..<3 {
             await courier.setDeliveryActive(true)
             await courier.refresh()
             await courier.setDeliveryActive(false)
         }
-        #expect(PanelAnswers.requests.withLock { $0.isEmpty })
+        #expect(PanelAnswers.requests(in: session).isEmpty)
         #expect(await relay.socket == nil)
         #expect(courier.shownLight() != .green)
     }
@@ -98,14 +98,14 @@ import UIKit
         defer { session.cancelAll() }
         let relay = try device(session: session)
         PanelAnswers.device.withLock { $0 = relay.diagnosticID }
-        PanelAnswers.requests.withLock { $0 = [] }
+        PanelAnswers.clear(session)
         let courier = Courier(folder: folder, transport: relay)
         await courier.refresh()
         #expect(courier.resting)
         async let first: Void = relay.snapshot()
         async let second: Void = relay.snapshot()
         _ = try await (first, second)
-        #expect(PanelAnswers.requests.withLock { $0 } == ["session", "session", "usage", "envelopes"])
+        #expect(PanelAnswers.requests(in: session) == ["session", "session", "usage", "envelopes"])
         #expect(courier.resting && courier.knownPanel?.checked != nil)
         #expect(courier.knownPanel?.usage?.remainingPercent == "85%")
         #expect(courier.knownPanel?.aliases?.device.alias == "Old")
@@ -114,7 +114,7 @@ import UIKit
         await relay.foreground(true, resume: false)
         await courier.refresh()
         #expect(courier.resting && courier.link == nil)
-        #expect(PanelAnswers.requests.withLock { $0.count } == 4)
+        #expect(PanelAnswers.requests(in: session).count == 4)
     }
 
     @Test func aManualCheckDrainsTheCursorEvenWithAnOpenSilentSocket() async throws {
@@ -123,11 +123,11 @@ import UIKit
         defer { session.cancelAll() }
         let relay = try device(session: session)
         PanelAnswers.device.withLock { $0 = relay.diagnosticID }
-        PanelAnswers.requests.withLock { $0 = [] }
+        PanelAnswers.clear(session)
         await relay.observe({ _ in true }, deliveryFinished: { true })
         _ = await relay.silentSocket()
         try await relay.snapshot()
-        #expect(PanelAnswers.requests.withLock { $0 } == ["session", "session", "usage", "envelopes"])
+        #expect(PanelAnswers.requests(in: session) == ["session", "session", "usage", "envelopes"])
         #expect(await relay.socket == nil)
         #expect(await relay.syncDeadline == nil)
         #expect(await relay.resting)
@@ -163,7 +163,7 @@ import UIKit
         defer { session.cancelAll() }
         let relay = try device(session: session)
         let courier = Courier(folder: folder, transport: relay)
-        PanelAnswers.requests.withLock { $0 = [] }
+        PanelAnswers.clear(session)
         await courier.refresh()
         let deadline = Date().addingTimeInterval(60)
         await relay.block(for: "suspended", until: deadline)
@@ -173,7 +173,7 @@ import UIKit
         #expect(await !relay.refresh())
         await #expect(throws: RelayFailure.self) { try await relay.authorize() }
         #expect(courier.blockedUntil == deadline && courier.resting)
-        #expect(PanelAnswers.requests.withLock { $0.isEmpty })
+        #expect(PanelAnswers.requests(in: session).isEmpty)
         #expect(await relay.socket == nil)
     }
 
@@ -184,7 +184,7 @@ import UIKit
         let relay = try device(session: session)
         let courier = Courier(folder: folder, transport: relay)
         PanelAnswers.device.withLock { $0 = relay.diagnosticID }
-        PanelAnswers.requests.withLock { $0 = [] }
+        PanelAnswers.clear(session)
         await relay.observe { courier.take($0) }
         try await relay.authorize()
         let deadline = Int64(Date().timeIntervalSince1970 + 43_200) * 1000
@@ -198,13 +198,13 @@ import UIKit
         await relay.foreground(true)
         #expect(await !relay.refresh())
         #expect(await relay.socket == nil)
-        #expect(PanelAnswers.requests.withLock { $0 } == ["session", "session"])
+        #expect(PanelAnswers.requests(in: session) == ["session", "session"])
         // The user checks after the administrator has lifted the suspension early.
         await relay.allowNextSnapshot()
         try await relay.snapshot()
         #expect(courier.blockedUntil == nil && courier.pairing == .paired)
         #expect(courier.resting && courier.knownPanel?.checked != nil)
-        #expect(PanelAnswers.requests.withLock { $0 } == ["session", "session", "session", "session", "usage", "envelopes"])
+        #expect(PanelAnswers.requests(in: session) == ["session", "session", "session", "session", "usage", "envelopes"])
         #expect(await relay.socket == nil)
     }
 
@@ -218,23 +218,23 @@ import UIKit
         let relay = try device(session: session)
         let courier = Courier(folder: folder, transport: relay)
         PanelAnswers.device.withLock { $0 = relay.diagnosticID }
-        PanelAnswers.requests.withLock { $0 = [] }
+        PanelAnswers.clear(session)
         await courier.refresh()
         await relay.block(for: "inactive", until: nil)
         await relay.foreground(false)
         await relay.foreground(true)
         #expect(await !relay.refresh())
-        #expect(PanelAnswers.requests.withLock { $0.isEmpty })
+        #expect(PanelAnswers.requests(in: session).isEmpty)
         PanelAnswers.denySession.withLock { $0 = true }
         await #expect(throws: RelayFailure.self) { try await relay.snapshot() }
-        #expect(PanelAnswers.requests.withLock { $0 } == ["session", "session"])
+        #expect(PanelAnswers.requests(in: session) == ["session", "session"])
         #expect(courier.blockedUntil == .distantFuture && courier.resting)
         #expect(await relay.token == nil)
         PanelAnswers.denySession.withLock { $0 = false }
         await relay.allowNextSnapshot()
         try await relay.snapshot()
         #expect(courier.blockedUntil == nil && courier.resting)
-        #expect(PanelAnswers.requests.withLock { $0 } == ["session", "session", "session", "session", "usage", "envelopes"])
+        #expect(PanelAnswers.requests(in: session) == ["session", "session", "session", "session", "usage", "envelopes"])
         #expect(await relay.socket == nil)
     }
 
@@ -263,7 +263,7 @@ import UIKit
         let id = try #require(courier.send(text: "Keep it", attachments: []))
         courier.transport = relay
         _ = await courier.connectedTransport()
-        PanelAnswers.requests.withLock { $0 = [] }
+        PanelAnswers.clear(session)
         courier.clockOffset = offset
         courier.automaticDelivery = true
         defer { courier.cancelWake() }
@@ -274,7 +274,7 @@ import UIKit
         courier.cancelWake()
         await courier.refresh()
         #expect(courier.wakeDeadline == until.addingTimeInterval(offset))
-        #expect(PanelAnswers.requests.withLock { $0.isEmpty })
+        #expect(PanelAnswers.requests(in: session).isEmpty)
         await relay.block(for: "inactive", until: nil)
         #expect(courier.wakeDeadline == nil && courier.blockedUntil == .distantFuture)
         #expect(courier.record.hasManifest(id))
@@ -603,10 +603,28 @@ private final class PanelAnswers: URLProtocol, @unchecked Sendable {
     static let denySession = Mutex(false)
     static let unknownPath = Mutex<String?>(nil)
     static let device = Mutex("")
-    static let requests = Mutex<[String]>([])
+    // A previous session can still finish a poll after cancelAll. Keep its requests in its own log.
+    private static let logHeader = "X-Test-Panel-Session"
+    private static let logs = Mutex<[String: [String]]>([:])
+
+    private static func key(_ session: URLSession) -> String {
+        session.configuration.httpAdditionalHeaders![logHeader] as! String
+    }
+
+    static func clear(_ session: URLSession) {
+        let id = key(session)
+        logs.withLock { $0[id] = [] }
+    }
+
+    static func requests(in session: URLSession) -> [String] {
+        let id = key(session)
+        return logs.withLock { $0[id] ?? [] }
+    }
+
     static func session() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [PanelAnswers.self]
+        configuration.httpAdditionalHeaders = [logHeader: UUID().uuidString]
         return URLSession(configuration: configuration)
     }
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -614,7 +632,8 @@ private final class PanelAnswers: URLProtocol, @unchecked Sendable {
     override func stopLoading() {}
     override func startLoading() {
         let url = request.url!
-        Self.requests.withLock { $0.append(url.lastPathComponent) }
+        let id = request.value(forHTTPHeaderField: Self.logHeader)!
+        Self.logs.withLock { $0[id, default: []].append(url.lastPathComponent) }
         func names(_ alias: String, _ revision: Int) -> String {
             let channel = String(repeating: "0", count: 32)
             let device = #"{"id":"\#(Self.device.withLock { $0 })","alias":"\#(alias)","revision":\#(revision)}"#
@@ -661,6 +680,20 @@ extension RelayDevice {
 }
 
 extension LastPanelTests {
+    @Test func aPreviousPollDoesNotCountTowardTheNextPanel() async throws {
+        guard #available(macOS 26, iOS 26, *) else { return }
+        let previous = PanelAnswers.session()
+        let current = PanelAnswers.session()
+        defer {
+            previous.cancelAll()
+            current.cancelAll()
+        }
+        PanelAnswers.clear(current)
+        _ = try await previous.data(from: URL(string: "https://down.invalid/envelopes")!)
+        #expect(PanelAnswers.requests(in: previous) == ["envelopes"])
+        #expect(PanelAnswers.requests(in: current).isEmpty)
+    }
+
     @Test func aPlanWithoutWeeklyQuotaClearsTheOldBalanceAndStillReceives() async throws {
         guard #available(macOS 26, iOS 26, *) else { return }
         let session = PanelAnswers.session()
@@ -671,13 +704,13 @@ extension LastPanelTests {
         }
         let relay = try device(session: session)
         PanelAnswers.device.withLock { $0 = relay.diagnosticID }
-        PanelAnswers.requests.withLock { $0 = [] }
+        PanelAnswers.clear(session)
         let courier = Courier(folder: folder, transport: relay)
         await courier.refresh()
         let old = try usage()
         courier.remember { $0.usage = old }
         try await relay.snapshot()
-        #expect(PanelAnswers.requests.withLock { $0 } == ["session", "session", "usage", "aliases", "envelopes"])
+        #expect(PanelAnswers.requests(in: session) == ["session", "session", "usage", "aliases", "envelopes"])
         #expect(courier.knownPanel?.aliases?.device.alias == "Old")
         #expect(courier.knownPanel?.usage == nil)
         #expect(courier.resting)
@@ -696,9 +729,9 @@ extension LastPanelTests {
         await courier.refresh()
         let old = try usage()
         courier.remember { $0.usage = old }
-        PanelAnswers.requests.withLock { $0 = [] }
+        PanelAnswers.clear(session)
         await #expect(throws: RelayFailure.self) { try await relay.snapshot() }
-        #expect(PanelAnswers.requests.withLock { $0 } == ["session"])
+        #expect(PanelAnswers.requests(in: session) == ["session"])
         #expect(courier.knownPanel?.usage == old)
     }
 
@@ -719,7 +752,7 @@ extension LastPanelTests {
         try #require(await relay.blockedUntil == expected)
         let state = try JSONDecoder().decode(RelayState.self, from: Data(contentsOf: folder.appendingPathComponent(RelayState.file)))
         let next = try RelayDevice(folder: folder, state: state, identity: await relay.identity, session: session)
-        PanelAnswers.requests.withLock { $0 = [] }
+        PanelAnswers.clear(session)
         PanelAnswers.denySession.withLock { $0 = true }
         let courier = Courier(folder: folder)
         let id = try #require(courier.send(text: "kept", attachments: []))
@@ -728,7 +761,7 @@ extension LastPanelTests {
         defer { courier.cancelWake() }
         #expect(courier.blockedUntil == expected)
         #expect(courier.resting)
-        #expect(PanelAnswers.requests.withLock { $0.isEmpty })
+        #expect(PanelAnswers.requests(in: session).isEmpty)
         #expect(courier.record.hasManifest(id))
     }
 

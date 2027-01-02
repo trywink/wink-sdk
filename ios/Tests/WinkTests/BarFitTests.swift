@@ -9,6 +9,36 @@ import UIKit
 ///
 /// Run on a simulator.
 @Suite(.serialized, .sharesWink) @MainActor struct BarFitTests {
+    @Test(arguments: [
+        (320.0, 568.0, false), (387, 844, false), (388, 844, false), (390, 844, false),
+        (395, 844, false), (396, 844, true), (440, 956, true), (1194, 834, true), (844, 320, false),
+    ])
+    func panelsNeedRoomBesideTheBar(width: CGFloat, height: CGFloat, fits: Bool) {
+        let model = OverlayModel(state: OverlayState())
+        model.stage = CGSize(width: width, height: height)
+        for x in [CGFloat.zero, width] {
+            model.position = model.snapped(CGPoint(x: x, y: height / 2))
+            model.panel = .queue
+            #expect(!model.opensBesideBar && !model.isOpen)
+            model.panel = .conversation("task")
+            let beside = Platform.isWide && fits
+            #expect(model.opensBesideBar == beside)
+            #expect(model.isOpen == beside)
+            if beside {
+                let place = model.panelPlace(for: .queue)
+                let edge = model.shownMark.x
+                let distance = model.isOnRight ? edge - (place.x + place.width) : place.x - edge
+                #expect(place.width >= 288)
+                #expect(distance >= BarMetrics.width / 2 + OverlayModel.PanelMetrics.gap)
+            }
+            model.panel = .queue
+            #expect(!model.opensBesideBar && !model.isOpen)
+            model.panel = .card
+            #expect(model.opensBesideBar == beside)
+            model.closePanel()
+        }
+    }
+
     @Test func inboxReplacesTheBarEvenAfterResizingOrReturningFromAConversation() {
         let model = OverlayModel(state: OverlayState())
         model.stage = CGSize(width: 320, height: 568)
