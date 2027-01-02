@@ -113,8 +113,15 @@ test("folded drawing tools keep the four-point gap at the compact breakpoint", a
     await page.setViewportSize({ width: 320, height });
     const flat = height < 248;
     const compact = !flat && height < 436;
-    await page.locator(flat ? ".dock.writing.flat .bar" : ".dock.writing:not(.flat) .bar").waitFor();
-    await page.waitForTimeout(350);
+    const mode = flat ? ".flat" : compact ? ".compact:not(.flat)" : ":not(.compact):not(.flat)";
+    const visible = page.locator(`.dock.writing${mode} .bar`);
+    await visible.waitFor();
+    // A busy renderer can start the opening transition after a fixed delay has elapsed.
+    await page.waitForFunction(
+      el => getComputedStyle(el).transform === "none" && !el.getAnimations().length,
+      await visible.elementHandle(),
+      { timeout: 5000 }
+    );
     const group = await bar.locator(".g2").boundingBox();
     const slot = await bar.locator(".slot").boundingBox();
     const faces = await bar.locator(".g2 .face").evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));
