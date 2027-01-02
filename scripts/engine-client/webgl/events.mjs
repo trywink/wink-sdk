@@ -28,7 +28,16 @@ export function canRewrite(row) {
     (!receipt || (ranks[receipt.state] < 3 && !m.thread));
 }
 
-export function task(emit, row, sending = false) {
+// Match native display hints without changing the saved answer or its explicit option.
+function highlights(m, entries) {
+  if (m.option != null || !m.answers || !m.thread) return "";
+  const question = entries.find(e => e.id === m.answers && e.kind === "question" && e.thread === m.thread);
+  if (!question?.options?.length) return "";
+  const words = new Set((m.text || "").split(", "));
+  return question.options.slice(0, 8).flatMap((word, i) => words.has(word) ? [i] : []).join(",");
+}
+
+export function task(emit, row, sending = false, entries = []) {
   const { manifest: m, receipt: r, files } = row;
   const state = ranks[r?.state] === 3 ? r.state : row.failure ? "failed" : r ? "received" : "pending";
   if (row.echo) return;
@@ -38,6 +47,7 @@ export function task(emit, row, sending = false) {
     thread: m.thread || m.id,
     kind: m.kind || "instruction",
     selected: String(m.option ?? ""),
+    matched: highlights(m, entries),
     answers: m.answers || "",
     refersTo: m.refersTo || "",
     media: media[0] || "",

@@ -550,6 +550,7 @@ test("opening shows the last confirmed light until Wink Cloud answers or the att
   await p.check();
   await p.until(async () => !(await stored())[id], "the light is forgotten");
   await p.open();
+  await p.until(async () => (await lights()).length > 0, "the first Inbox light after revocation");
   assert.ok((await lights()).at(-1).startsWith("needs-link"), JSON.stringify(await lights()));
   assert.deepEqual(p.errors, []);
 });
