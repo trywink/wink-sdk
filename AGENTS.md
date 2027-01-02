@@ -1,5 +1,9 @@
 # Wink SDK for coding agents
 
+## iPad panel placement
+
+Run BarFitTests on an iPad simulator when changing panel placement. Check the snapped bar on both sides, safe area margins and the gap before clamping a panel to its minimum width. Inbox always replaces the bar. At 320×568 and 390×844, open both a question and a reply from Inbox and check that the full Conversation title fits without the bar. Keep the bar alongside when the panel fits at 440×956.
+
 ## Required Apple delivery regression
 
 Run the [resumed upload regression](scripts/parity/critical/macos/mediaBadComplete.mjs) with `node --test scripts/parity/critical/macos/mediaBadComplete.mjs` on an arm64 Mac with the swift-macos Xcode toolchain, Node 22.13+ and Python 3 before changing Courier, Relay or upload recovery. Keep all three native modules named .mjs. Ubuntu recursively discovers *.test.mjs and cannot execute Darwin arm64 probes. Keep both explicit swift-macos steps mandatory.

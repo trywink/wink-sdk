@@ -112,6 +112,8 @@ extension OverlayModel {
     enum PanelMetrics {
         static let maximumWidth: CGFloat = 440
         static let minimumWidth: CGFloat = 280
+        /// Keep room for the conversation title between Back and the task arrows.
+        static let conversationWidth: CGFloat = 288
         /// Between a panel and what is next to it: the bar, the keyboard, or the top of the safe area.
         static let gap: CGFloat = 8
         /// Between a panel and the sides of the screen, at least.
@@ -135,7 +137,10 @@ extension OverlayModel {
     /// Inbox always has the screen to itself.
     ///
     /// Other panels can share it with a standing bar on iPad and Mac.
-    var opensBesideBar: Bool { panel != .queue && Platform.isWide && wholeBarRoom >= BarMetrics.compactHeight }
+    var opensBesideBar: Bool {
+        let minimum = conversationID == nil ? PanelMetrics.minimumWidth : PanelMetrics.conversationWidth
+        return panel != .queue && Platform.isWide && wholeBarRoom >= BarMetrics.compactHeight && widthBesideBar >= minimum
+    }
 
     /// Returns where the panel of a button goes: towards the middle of the screen, as high as its button is.
     func panelPlace(for anchor: Anchor) -> PanelPlace {
