@@ -14,6 +14,10 @@ The shared wake keeps only the earliest deadline. Skipping another held task wit
 
 Run the [clock correction regression](scripts/parity/critical/macos/clockCorrection.mjs) with `node --test scripts/parity/critical/macos/clockCorrection.mjs`. Comparing relay timestamps computed with different offsets can keep a later timer. Compare pending timers on the device clock. After correcting the offset from -90 to zero, the shorter new hold must preempt the old timer and both retries must keep their original bytes and device deadlines.
 
+## Next.js production isolation
+
+Keep the adapter import inside the development branch in both example routes. An early 404 alone can leave a dynamic import in the production server bundle. After installing the browser suite dependencies, run `node --test scripts/parity/browser/next-production.test.mjs` and keep the installation examples in sync.
+
 ## Web upload regression
 
 Run the [web completion regression](scripts/parity/critical/webBadComplete.test.mjs) with `node --test scripts/parity/critical/webBadComplete.test.mjs` after provisioning web dependencies. A loop-local attempt count resets on every send, so a repeated 400 bad_file at completion can keep reserving uploads without an envelope. The proposed bound is one replacement per attachment across sends, including a cut in that replacement. Run the [fresh upload regression](scripts/parity/critical/webFresh.test.mjs) too. A guard based only on an existing upload ID misses the first refusal of a fresh upload. Require exactly two reservations across four sends and one envelope only if the replacement succeeds. Preserve the ciphertext and never turn a lost envelope response into permission to send a new task.
