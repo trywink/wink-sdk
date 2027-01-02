@@ -335,6 +335,14 @@ class OverlayTest {
                 root.click("Wink")
                 root.click("Open local tools")
                 root.click("Inbox")
+            }
+            scenario.awaitHost { root -> root.find("Close panel").isLaidOut }
+            scenario.inspect { root ->
+                val close = root.find("Close panel")
+                val visible = Rect()
+                assertTrue(close.getGlobalVisibleRect(visible))
+                assertEquals(close.width, visible.width())
+                assertEquals(close.height, visible.height())
                 assertTrue(root.find("All · 2").isShown)
                 assertTrue(root.find("Second drawing").isShown)
                 root.click("First drawing")
