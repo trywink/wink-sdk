@@ -1407,6 +1407,8 @@ internal class Overlay(private val activity: Activity, private val content: Fram
         val compactLocal = mode == Mode.DRAFT && Wink.delivery == null &&
             height - paddingTop - paddingBottom <= dp(344) && resources.configuration.fontScale > 1.5f
         val column = LinearLayout(context).apply {
+            // The header extends 4 dp into the end padding for the Close touch target.
+            if (inbox) clipToPadding = false
             orientation = LinearLayout.VERTICAL
             isClickable = true
             val top = dp(if (compactLocal) 12 else 16)

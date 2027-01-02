@@ -373,7 +373,9 @@ internal class ConversationCard(
             submit.setTextColor(ink)
             submit.background = InsetDrawable(ui.shape(if (submit.isEnabled) ui.pink else ui.surface, 18), 0, dp(4), 0, dp(4))
             submit.alpha = if (submit.isEnabled) 1f else 0.62f
-            submit.setPadding(dp(if (compactSend) 13 else 9), 0, dp(if (compactSend) 13 else 14), 0)
+            // Round the whole compact target once at fractional screen densities.
+            val end = if (compactSend) dp(44) - dp(13) - arrow.bounds.width() else dp(14)
+            submit.setPadding(dp(if (compactSend) 13 else 9), 0, end, 0)
         }
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
