@@ -340,7 +340,10 @@ async function hosts(env, withBrowser) {
   const tests = await run(["run", "test:node", "-w", "@trywink/web"], env);
   const sealed = await run(["run", "test:sealed", "--ignore-scripts"], env);
   // browser.mjs checks its own summaries and images. Do not inject npm's node:test reporter into it.
-  if (withBrowser) await execute(process.execPath, ["scripts/parity/browser.mjs"]);
+  if (withBrowser) {
+    await execute(process.execPath, ["--test", "scripts/parity/browser/next-production.test.mjs"]);
+    await execute(process.execPath, ["scripts/parity/browser.mjs"]);
+  }
   const count = checkNode([...adapters, ...tests]);
   console.log(`${count} Node cases passed. Playwright covered Chrome, Firefox and WebKit.`);
   console.log(checkSealed(sealed));
