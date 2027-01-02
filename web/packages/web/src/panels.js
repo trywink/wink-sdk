@@ -151,8 +151,8 @@ function placeBeside(panel, { page, button, safe }) {
 }
 
 function placeInMiddle(panel, { page, safe, timeHeight, phone }) {
-  // The free Inbox and composer use the phone overlay's safe-area margins.
-  if (phone && (panel === queueBox || panel === card)) {
+  // The free Inbox, conversation and composer use the phone overlay's safe-area margins.
+  if (phone) {
     const left = Math.max(EDGE, safe.left);
     const room = Math.max(0, page.width - left - Math.max(EDGE, safe.right));
     const width = Math.min(WIDEST, room);
@@ -179,7 +179,7 @@ function placeInMiddle(panel, { page, safe, timeHeight, phone }) {
 
 // One that is written in stays whole: inside the safe area, and over the keyboard.
 function keepInSight(panel, { page, safe, height, timeHeight, phone }) {
-  const phoneCard = phone && panel === card;
+  const phoneCard = phone && (panel === card || panel === replyCard);
   const margin = height < COMPACT ? 4 : EDGE;
   const highest = (phoneCard ? safe.top + 8 : Math.max(margin, safe.top)) + timeHeight;
   const lowest = phoneCard ? Math.min(height - 8, page.height - safe.bottom - 12) : Math.min(height - margin, page.height - safe.bottom);

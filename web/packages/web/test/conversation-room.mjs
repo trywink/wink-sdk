@@ -93,7 +93,7 @@ for (const [width, height, safe, expected, hasTouch = false] of [
   [844, 390, { bottom: 21, left: 47, right: 47 }, { x: 202, y: 8, width: 440 }, true],
   [473, 340, { top: 24, bottom: 34, left: 40, right: 8 }, { x: 40, y: 32, width: 417 }, true],
 ]) {
-  test(`the free Inbox clears the safe area at ${width} with left inset ${safe.left ?? 0}`, async () => {
+  test(`the free conversation and Inbox clear the safe area at ${width} with left inset ${safe.left ?? 0}`, async () => {
     const page = await openConversation(browser, { width, height }, lines(3), { safe, hasTouch });
     try {
       if (hasTouch) {
@@ -105,6 +105,11 @@ for (const [width, height, safe, expected, hasTouch = false] of [
         });
         await page.waitForFunction(w => document.documentElement.clientWidth === w, width);
       }
+      const conversation = page.locator(".replycard.shown");
+      await conversation.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+      const frame = await conversation.boundingBox();
+      assert.deepEqual({ x: frame.x, y: frame.y, width: frame.width }, expected);
+      assert.ok(frame.y + frame.height <= height - (safe.bottom ?? 0) - 12);
       await page.locator('[data-option="back-reply"]').click();
       await page.locator(".replycard.shown").waitFor({ state: "hidden" });
       const sheet = page.locator(".sheet.shown");
