@@ -136,7 +136,7 @@ extension OverlayModel {
     ///
     /// Other panels can share it with a standing bar on iPad and Mac.
     var opensBesideBar: Bool {
-        return panel != .queue && Platform.isWide && wholeBarRoom >= BarMetrics.compactHeight && widthBesideBar >= PanelMetrics.minimumWidth
+        panel != .queue && Platform.isWide && wholeBarRoom >= BarMetrics.compactHeight && widthBesideBar >= PanelMetrics.minimumWidth
     }
 
     /// Returns where the panel of a button goes: towards the middle of the screen, as high as its button is.
