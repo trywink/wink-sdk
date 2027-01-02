@@ -55,6 +55,9 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
         .catch(() => emit("error", code));
       return 1;
     }
+    function emitTask(row, sending = false) {
+      task(emit, row, sending, s.data?.entries);
+    }
     function find(id) {
       return s.data?.rows.find(r => r.manifest.id === id);
     }
@@ -112,7 +115,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
           if (!s.live || t !== s.transport) return false;
           for (const receipt of said.receipts || []) {
             const row = find(receipt.id);
-            if (row) task(emit, row);
+            if (row) emitTask(row);
             if (row?.echo) {
               if (s.facts.testing !== row.manifest.id) continue;
               if (receipt.state === "done" && receipt.reply === "Echo " + row.manifest.text) finishEcho("confirmed");
@@ -123,7 +126,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
           for (const e of said.entries || []) {
             const row = find(e.about || e.thread);
             if (["task", "message"].includes(e.kind)) {
-              if (row) task(emit, row);
+              if (row) emitTask(row);
             } else if (!row?.echo) entry(emit, e);
           }
           return true;
@@ -155,7 +158,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
         s.facts.lastPath = { channel, device, light, checked };
       }
       const t = (s.transport = transport(s.data.channel));
-      for (const row of s.data.rows) task(emit, row);
+      for (const row of s.data.rows) emitTask(row);
       for (const e of s.data.entries) if (!find(e.about || e.thread)?.echo) entry(emit, e);
       await t.connect(said => receive(t, said), { local: !s.enabled });
       if (!s.live) t.stop?.();
@@ -244,7 +247,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
       if (!s.enabled || s.facts?.status !== "paired" || s.facts.blocked) return;
       if (unsavedAcceptance && s.data.rows.includes(unsavedAcceptance)) {
         await save();
-        task(emit, unsavedAcceptance);
+        emitTask(unsavedAcceptance);
       }
       unsavedAcceptance = null;
       for (const row of s.data.rows.slice()) {
@@ -255,7 +258,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
           row.failure = "attachments";
           row.notice = "";
           await save();
-          task(emit, row);
+          emitTask(row);
           continue;
         }
         const attempted = row.attempted;
@@ -269,7 +272,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
           }
           return;
         }
-        task(emit, row, true);
+        emitTask(row, true);
         const result = outcomeOf(await s.transport.send(row.manifest, row.files, row.before).catch(() => "unreachable"));
         if (!s.live) return;
         if (row.receipt || result.is === "accepted" || result.is === "taken") {
@@ -306,7 +309,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
             await new Promise(resolve => setTimeout(resolve, 50 * (attempt + 1)));
           }
         }
-        task(emit, row);
+        emitTask(row);
       }
       if (s.data.rows.some(row => row.pending)) schedule(5000);
     }
@@ -333,7 +336,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
         s.echoTimer = setTimeout(() => finishEcho("timeout"), 45000);
         emit("echo", "queued");
       } else emit("queued", action, id);
-      task(emit, row);
+      emitTask(row);
       schedule(0);
     }
     function send(text, bytes, kind, voice, target, question, option = -1) {
@@ -419,7 +422,7 @@ export function client({ sealedTransport, referenceChannel, unlinkedTransport, c
           } else throw Error();
         } else throw Error();
         if (!actionQueued) await save(null, edit);
-        if (find(id)) task(emit, row);
+        if (find(id)) emitTask(row);
         emit("action", name, id);
       });
     }

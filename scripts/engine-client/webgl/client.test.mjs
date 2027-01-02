@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { client } from "./client.mjs";
-import { panel } from "./events.mjs";
+import { panel, task } from "./events.mjs";
 
 async function until(check) {
   for (let n = 0; n < 200; n++) {
@@ -963,4 +963,20 @@ test("committed cancellation succeeds when storage fills after commit", async t 
   assert.equal(cancellation.pending, true);
   assert.equal(event.type, "action");
   assert.equal(event.id, id);
+});
+
+test("WebGL answer highlights stay local to the question and never restore a selection", () => {
+  const question = { id: "q", thread: "root", kind: "question", options: ["Red", "Green", "Blue"] };
+  function hints(overrides = {}, entry = question) {
+    const manifest = { id: "a", thread: "root", answers: "q", text: "Red, Blue", ...overrides };
+    let event;
+    task((...args) => { event = args.at(-1); }, { manifest, files: [] }, false, [entry]);
+    return [event.selected, event.matched];
+  }
+  assert.deepEqual(hints(), ["", "0,2"]);
+  assert.deepEqual(hints({ option: 0 }), ["0", ""]);
+  assert.deepEqual(hints({ thread: "other" }), ["", ""]);
+  assert.deepEqual(hints({ answers: "other" }), ["", ""]);
+  assert.deepEqual(hints({ text: "Redwood, Blueberry" }), ["", ""]);
+  assert.deepEqual(hints({}, { ...question, kind: "message" }), ["", ""]);
 });
