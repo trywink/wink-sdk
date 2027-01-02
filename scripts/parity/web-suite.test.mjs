@@ -334,6 +334,10 @@ test("the CLI rejects missing browsers, npm errors, empty runs and omissions in 
     if (readFileSync(other, "utf8") === process.env.WINK_WEB_EVIDENCE) throw Error("shared reports");
   `);
   mkdirSync(join(root, "scripts/parity"), { recursive: true });
+  const browserDir = join(root, "scripts/parity/browser");
+  mkdirSync(browserDir, { recursive: true });
+  const productionTest = join(browserDir, "next-production.test.mjs");
+  writeFileSync(productionTest, 'import test from "node:test"; test("production import excluded", () => {});');
   writeFileSync(join(root, "scripts/parity/browser.mjs"), 'process.exit(process.env.WINK_WEB_EVIDENCE || process.env.NODE_OPTIONS ? 7 : 9)');
   reject(noop, /browser.mjs failed \(9\)/, {}, build, ["--with-browser"]);
   for (const consumer of ["node", "overlay"]) {
@@ -356,6 +360,9 @@ test("the CLI rejects missing browsers, npm errors, empty runs and omissions in 
   `);
   const missing = { MISSING: join(root, "missing-webkit") };
   reject(noop, /missing-webkit/, missing, build, ["--hosts"]);
+  writeFileSync(productionTest, 'throw Error("production import retained")');
+  reject(noop, /next-production\.test\.mjs failed \(1\)/, {}, build, ["--hosts"]);
+  writeFileSync(productionTest, 'import test from "node:test"; test("production import excluded", () => {});');
   reject(noop, /browser.mjs failed \(9\)/, {}, build, ["--hosts"]);
   assert.throws(() => readFileSync(marker), { code: "ENOENT" });
 
