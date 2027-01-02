@@ -42,6 +42,6 @@ Leave missing checks open and explain what is pending. -->
 
 <!-- List any part you did not write, with its source and license. Write "None" if it is all yours. -->
 
-## Contributor agreement (required)
+## Contributor agreement (required except for the licensor)
 
 - [ ] I have read the [Wink contributor agreement, version 1](https://github.com/trywink/wink-sdk/blob/main/CLA.md), and I agree to it for this contribution. I wrote it, or I have the right to submit it, and I have my employer's permission if I need it.

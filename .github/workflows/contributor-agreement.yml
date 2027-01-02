@@ -13,15 +13,20 @@ jobs:
     name: Contributor agreement
     runs-on: ubuntu-24.04
     steps:
-      - name: The box is ticked
-        if: ${{ !contains(fromJSON('["OWNER", "MEMBER"]'), github.event.pull_request.author_association) }}
+      - name: Check the contribution author and agreement
         env:
+          AUTHOR_ID: ${{ github.event.pull_request.user.id }}
           BODY: ${{ github.event.pull_request.body }}
           AGREEMENT: >-
             I have read the [Wink contributor agreement, version 1](https://github.com/${{ github.repository }}/blob/main/CLA.md),
             and I agree to it for this contribution. I wrote it, or I have the right to submit it, and I have my
             employer's permission if I need it.
         run: |
+          # Only the licensor (miguelangel-dev) is exempt, regardless of who edits or reruns the PR.
+          if [ "$AUTHOR_ID" = "25568562" ]; then
+            echo "The pull request author is the licensor."
+            exit 0
+          fi
           body=$(tr -d '\r' <<< "$BODY")
           if grep -Fxq -e "- [x] $AGREEMENT" -e "- [X] $AGREEMENT" <<< "$body"; then
             echo "Agreement accepted."
