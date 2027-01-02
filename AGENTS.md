@@ -2,7 +2,7 @@
 
 ## iPad panel placement
 
-Run BarFitTests on an iPad simulator when changing panel placement. Check the snapped bar on both sides, safe area margins and the gap before clamping a panel to its minimum width. Inbox always replaces the bar. At 320×568 and 390×844, open both a question and a reply from Inbox and check that the full Conversation title fits without the bar. Keep the bar alongside when the panel fits at 440×956.
+Run BarFitTests on an iPad simulator when changing panel placement. Check the snapped bar on both sides, safe area margins and the gap before clamping a panel to its minimum width. Inbox always replaces the bar. At 320×568 and 390×844, open both a question and a reply from Inbox and check that the full Conversation title fits without the bar. Open the composer at the same sizes and compare it with iPhone. Keep the bar alongside when the panel fits at 440×956.
 
 ## Required Apple delivery regression
 

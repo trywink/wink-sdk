@@ -10,10 +10,10 @@ import UIKit
 /// Run on a simulator.
 @Suite(.serialized, .sharesWink) @MainActor struct BarFitTests {
     @Test(arguments: [
-        (320.0, 568.0, false, false), (387, 844, false, false), (388, 844, false, true), (390, 844, false, true),
-        (395, 844, false, true), (396, 844, true, true), (440, 956, true, true), (1194, 834, true, true), (844, 320, false, false),
+        (320.0, 568.0, false), (387, 844, false), (388, 844, false), (390, 844, false),
+        (395, 844, false), (396, 844, true), (440, 956, true), (1194, 834, true), (844, 320, false),
     ])
-    func conversationNeedsRoomBesideTheBar(width: CGFloat, height: CGFloat, fits: Bool, cardFits: Bool) {
+    func panelsNeedRoomBesideTheBar(width: CGFloat, height: CGFloat, fits: Bool) {
         let model = OverlayModel(state: OverlayState())
         model.stage = CGSize(width: width, height: height)
         for x in [CGFloat.zero, width] {
@@ -34,7 +34,7 @@ import UIKit
             model.panel = .queue
             #expect(!model.opensBesideBar && !model.isOpen)
             model.panel = .card
-            #expect(model.opensBesideBar == (Platform.isWide && cardFits))
+            #expect(model.opensBesideBar == beside)
             model.closePanel()
         }
     }
