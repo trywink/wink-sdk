@@ -120,7 +120,7 @@ test("folded drawing tools keep the four-point gap at the compact breakpoint", a
     await page.waitForFunction(
       el => getComputedStyle(el).transform === "none" && !el.getAnimations().length,
       await visible.elementHandle(),
-      { timeout: 5000 }
+      { timeout: 5000 },
     );
     const group = await bar.locator(".g2").boundingBox();
     const slot = await bar.locator(".slot").boundingBox();
