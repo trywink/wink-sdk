@@ -42,6 +42,16 @@ for (const path of ["next-app/app/layout.jsx", "next-pages/pages/_app.jsx"]) {
   });
 }
 
+for (const path of ["next-app/app/api/wink/[...asset]/route.js", "next-pages/pages/api/wink/[...asset].js"]) {
+  test(path + " excludes the adapter from production", async () => {
+    const entry = "../../../examples/" + path;
+    assert.match(await compile(entry, "development"), /@trywink\/next/);
+    const production = await compile(entry, "production");
+    assert.doesNotMatch(production, /@trywink\/next/);
+    assert.match(production, /404/);
+  });
+}
+
 test("Next adapters only expose SDK assets in development", async t => {
   const old = { ...process.env };
   t.after(() => {
